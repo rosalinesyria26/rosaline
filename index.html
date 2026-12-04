@@ -1541,7 +1541,7 @@ function renderHome(){
     const has=p.price!==''&&p.price!=null, out=p.out!=null?!!p.out:!(Number(p.qty)>0);
     return `<div class="gcard" data-hp="${p.id}">
       <div class="gimg">${p.photo?`<img src="${p.photo}" alt="" loading="lazy">`:'<span class="noph">بدون صورة</span>'}${out?'<span class="sold">نفدت الكمية</span>':''}${p.spin>1?`<span class="v3d">📷 ${p.spin}</span>`:''}</div>
-      <div class="ginfo${out?'':' hasadd'}"><div class="gtxt"><div class="gname">${esc(p.name)}</div>${(()=>{const sq=window.STOREFILE&&!out&&p.qty!=null?`<span class="gq">المتوفر: ${fq(p.qty)}</span>`:''; return (p.code||sq)?`<div class="gcode">${esc(p.code||'')}${p.code&&sq?' · ':''}${sq}</div>`:'';})()}
+      <div class="ginfo${out?'':' hasadd'}"><div class="gtxt"><div class="gname">${esc(p.name)}</div>${(()=>{const sq=!out&&p.qty!=null&&p.qty!==''?`<span class="gq">المتوفر: ${fq(p.qty)}</span>`:''; return (p.code||sq)?`<div class="gcode">${esc(p.code||'')}${p.code&&sq?' · ':''}${sq}</div>`:'';})()}
       <div class="gprice ${has?'':'na'}">${has?fmtS(p.price)+S:'لم يُحدد السعر'}</div></div>${out?'':`<button type="button" class="gadd${CART[p.id]?' incart':''}" data-cadd="${p.id}" aria-label="أضيفي للسلة">${CART[p.id]?'✓ '+CART[p.id]:'＋🛒'}</button>`}</div></div>`;}).join('');
   cartSync();
 }
