@@ -207,6 +207,13 @@ body.hasbar .home{padding-bottom:80px}
 body.mson{padding-bottom:130px}
 .spinbox{margin-top:14px;padding:12px;border:1px dashed var(--brand);border-radius:12px;background:var(--brand-soft)}
 .spinbox .meta{margin:4px 0 2px}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.sgrid .st{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.sgrid .st img{width:100%;height:100%;object-fit:cover;display:block}
+.sgrid .st.main{outline:3px solid var(--brand);outline-offset:-3px}
+.sgrid .st .tag{position:absolute;top:3px;right:3px;background:var(--brand);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px}
+.sgrid .st button{position:absolute;bottom:3px;border:0;border-radius:8px;font-size:11px;font-weight:700;padding:3px 6px;font-family:inherit;background:rgba(255,255,255,.92)}
+.sgrid .st button.del{left:3px;color:var(--danger)}.sgrid .st button.mk{right:3px;color:var(--brand)}
 .viewer{position:fixed;inset:0;background:#0d1419;z-index:40;display:none;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
 .viewer.open{display:flex}
 .viewer .vtop{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:#fff}
@@ -358,6 +365,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <div class="spinbox" id="spinBox">
       <b>🖼️ صور إضافية للمنتج</b>
       <div class="meta" id="spinInfo"></div>
+      <div class="sgrid" id="spinGrid"></div>
       <div class="pick" id="spinPick">
         <label class="pickbtn primary">📸 إضافة صور<input type="file" id="spinIn" accept="image/*" multiple></label>
         <button type="button" class="pickbtn" id="spinView" style="border:1px solid var(--line)">👁️ معاينة</button>
@@ -1588,7 +1596,7 @@ function renderHome(){
   $('homeGrid').innerHTML=list.map(p=>{
     const has=p.price!==''&&p.price!=null, out=p.out!=null?!!p.out:!(Number(p.qty)>0);
     return `<div class="gcard" data-hp="${p.id}">
-      <div class="gimg">${p.photo?`<img src="${p.photo}" alt="" loading="lazy">`:'<span class="noph">بدون صورة</span>'}${out?'<span class="sold">نفدت الكمية</span>':''}${p.spin>1?`<span class="v3d">📷 ${p.spin}</span>`:''}</div>
+      <div class="gimg">${p.photo?`<img src="${p.photo}" alt="" loading="lazy">`:'<span class="noph">بدون صورة</span>'}${out?'<span class="sold">نفدت الكمية</span>':''}${p.spin>=1?`<span class="v3d">📷 ${(Number(p.spin)||0)+(p.photo?1:0)}</span>`:''}</div>
       <div class="ginfo${out?'':' hasadd'}"><div class="gtxt"><div class="gname">${esc(p.name)}</div>${(()=>{const sq=!out&&p.qty!=null&&p.qty!==''?`<span class="gq">المتوفر: ${fq(p.qty)}</span>`:''; return (p.code||sq)?`<div class="gcode">${esc(p.code||'')}${p.code&&sq?' · ':''}${sq}</div>`:'';})()}
       <div class="gprice ${has?'':'na'}">${has?fmtS(p.price)+S:'لم يُحدد السعر'}</div></div>${out?'':`<button type="button" class="gadd${CART[p.id]?' incart':''}" data-cadd="${p.id}" aria-label="أضيفي للسلة">${CART[p.id]?'✓ '+CART[p.id]:'＋🛒'}</button>`}</div></div>`;}).join('');
   cartSync();
@@ -1781,7 +1789,7 @@ async function loadSpin(pid){
   try{const snap=await spinCol(pid).orderBy('i').get(); spinCache[pid]=snap.docs.map(d=>d.data().img).filter(Boolean);}catch{spinCache[pid]=[];}
   return spinCache[pid];
 }
-const hasGallery=p=>!!p&&Number(p.spin)>1;
+const hasGallery=p=>!!p&&Number(p.spin)>=(p.photo?1:2);
 let V={frames:[],idx:0,z:1,tx:0,ty:0,g:null,lastTap:0};
 async function openViewer(p){
   if(!p||!(p.photo||hasGallery(p)))return;
@@ -1831,26 +1839,44 @@ $('vZin').onclick=()=>zoomBy(1.5); $('vZout').onclick=()=>zoomBy(1/1.5);
   window.addEventListener('mousemove',e=>{ if(md&&V.z>1){V.tx=md.tx+e.clientX-md.x;V.ty=md.ty+e.clientY-md.y;applyT();} });
   window.addEventListener('mouseup',e=>{ if(md&&V.z===1&&V.frames.length>1){const dx=e.clientX-md.x; if(Math.abs(dx)>50){V.idx+=dx<0?1:-1;applyV();}} md=null; });
 })();
-function updSpinBox(){
-  const p=editing;
+async function spinDocs(pid){ try{ const sn=await spinCol(pid).orderBy('i').get(); return sn.docs.map(d=>({id:d.id,i:Number(d.data().i)||0,img:d.data().img})).filter(x=>x.img); }catch(e){ return []; } }
+let spinList=[];
+async function updSpinBox(){
+  const p=editing; $('spinGrid').innerHTML='';
   if(!p){ $('spinInfo').textContent='احفظ المنتج أولاً، ثم افتحه لإضافة صور أخرى له.'; $('spinPick').style.display='none'; $('spinDel').hidden=true; return; }
   $('spinPick').style.display='';
-  const n=p.spin||0;
-  $('spinInfo').textContent=n?`${n} صور محفوظة. عند الضغط على صورة المنتج تتقلّب بينها.`:'أضف صوراً أخرى للمنتج (من جهات مختلفة أو بألوان أخرى). اختر الصور كلها مرة واحدة، حتى 20 صورة.';
+  const pid=p.id; spinList=await spinDocs(pid); if(!editing||editing.id!==pid)return;
+  const n=spinList.length;
+  $('spinInfo').textContent=n?`الصورة الرئيسية + ${n} صورة إضافية. الرئيسية تظهر في الشاشة الرئيسية، والعميل يتصفح الباقي عند فتح المنتج.`:'أضف صوراً أخرى للمنتج (من جهات مختلفة أو بألوان أخرى). يمكنك إضافتها دفعة واحدة أو صورة صورة، حتى 12 صورة.';
   $('spinDel').hidden=!n;
+  const main=p.photo?`<div class="st main"><img src="${p.photo}" alt=""><span class="tag">الرئيسية</span></div>`:'';
+  $('spinGrid').innerHTML=main+spinList.map(x=>`<div class="st"><img src="${x.img}" alt=""><button type="button" class="mk" data-smain="${x.id}" title="اجعلها الرئيسية">⭐</button><button type="button" class="del" data-sdel="${x.id}">✕</button></div>`).join('');
 }
-$('spinView').onclick=()=>{ if(editing&&hasGallery(editing)) openViewer(editing); else toast('أضف صورتين على الأقل'); };
-$('spinIn').addEventListener('change',async e=>{
-  const files=[...(e.target.files||[])].sort((a,b)=>(a.lastModified-b.lastModified)||a.name.localeCompare(b.name)).slice(0,20);
-  e.target.value=''; if(!files.length||!editing)return;
-  if(files.length<2){toast('اختر صورتين على الأقل');return;}
-  const pid=editing.id; toast(`جاري حفظ ${files.length} صورة…`);
+async function spinSync(pid,n){ await col.doc(pid).update({spin:n,spinAt:Date.now(),updated:Date.now()}); delete spinCache[pid]; editing={...editing,spin:n}; }
+$('spinGrid').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-sdel]'), m=e.target.closest('[data-smain]'); if(!editing||(!d&&!m))return; const pid=editing.id;
   try{
-    const old=await spinCol(pid).get(); for(const d of old.docs) await spinCol(pid).doc(d.id).delete();
-    const imgs=[];
-    for(let i=0;i<files.length;i++){ const d=await shrink(files[i],560,0.65); imgs.push(d); await spinCol(pid).doc('f'+String(i).padStart(2,'0')).set({i,img:d}); }
-    await col.doc(pid).update({spin:files.length,spinAt:Date.now(),updated:Date.now()});
-    spinCache[pid]=imgs; editing={...editing,spin:files.length}; updSpinBox(); toast('تم حفظ الصور ✓');
+    if(d){ if(!d.dataset.ok){d.dataset.ok='1'; d.textContent='تأكيد'; setTimeout(()=>{if(d.isConnected){delete d.dataset.ok; d.textContent='✕';}},3000); return;}
+      await spinCol(pid).doc(d.dataset.sdel).delete(); await spinSync(pid,spinList.length-1); toast('حُذفت الصورة'); }
+    if(m){ const x=spinList.find(y=>y.id===m.dataset.smain); if(!x)return; const old=editing.photo||'';
+      await col.doc(pid).update({photo:x.img,updated:Date.now()});
+      if(old) await spinCol(pid).doc(x.id).set({i:x.i,img:old}); else await spinCol(pid).doc(x.id).delete();
+      editing={...editing,photo:x.img}; photoData=x.img; showPhoto();
+      await spinSync(pid,old?spinList.length:spinList.length-1); toast('تم تعيين الصورة الرئيسية ✓'); }
+    updSpinBox();
+  }catch(err){ toast('تعذّر الحفظ'); }
+});
+$('spinView').onclick=()=>{ if(editing&&hasGallery(editing)) openViewer(editing); else toast('أضف صورة إضافية واحدة على الأقل'); };
+$('spinIn').addEventListener('change',async e=>{
+  const files=[...(e.target.files||[])].sort((a,b)=>(a.lastModified-b.lastModified)||a.name.localeCompare(b.name));
+  e.target.value=''; if(!files.length||!editing)return;
+  const pid=editing.id; const cur=await spinDocs(pid); const room=12-cur.length;
+  if(room<=0){toast('الحد الأقصى 12 صورة إضافية');return;}
+  const use=files.slice(0,room); if(files.length>room) toast(`سيتم حفظ ${room} صورة فقط (الحد 12)`); else toast(`جاري حفظ ${use.length} صورة…`);
+  try{
+    let next=cur.reduce((m,x)=>Math.max(m,x.i),-1)+1;
+    for(const f of use){ const d=await shrink(f,560,0.65); await spinCol(pid).doc('f'+String(next).padStart(3,'0')+'-'+Date.now().toString(36)).set({i:next,img:d}); next++; }
+    await spinSync(pid,cur.length+use.length); updSpinBox(); toast('تم حفظ الصور ✓');
   }catch(err){ toast(err?.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّر حفظ الصور'); }
 });
 $('spinDel').onclick=async()=>{
@@ -2361,7 +2387,7 @@ function shrinkURL(src,max,q){return new Promise(res=>{ if(!src){res('');return;
   img.onerror=()=>res(src); img.src=src;});}
 async function buildSnapItems(){ const out=[];
   for(const p of items){ const d=pubOf(p); const photo=await shrinkURL(d.photo,520,0.72); let gal;
-    if(d.spin>1){ try{const sn=await spinCol(p.id).orderBy('i').get(); gal=[]; for(const x of sn.docs){const im=x.data().img; if(im) gal.push(await shrinkURL(im,520,0.72));}}catch(e){gal=undefined;} }
+    if(d.spin>=1){ try{const sn=await spinCol(p.id).orderBy('i').get(); gal=[]; for(const x of sn.docs){const im=x.data().img; if(im) gal.push(await shrinkURL(im,520,0.72));}}catch(e){gal=undefined;} }
     out.push({id:p.id,name:d.name,code:d.code,cat:d.cat,price:d.price,out:d.out,qty:Math.max(0,Number(p.qty)||0),spin:gal?gal.length:0,created:d.created,photo,...(gal?{gal}:{})}); }
   return out; }
 let pubBusy=false, pubFailAt=0, itemsLive=false, pubDue=0, pubWarned=false;
