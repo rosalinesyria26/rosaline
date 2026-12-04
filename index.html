@@ -153,6 +153,10 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .ginfo.hasadd{display:flex;align-items:center;gap:6px}.gtxt{flex:1;min-width:0}
 .gadd{flex:none;margin:0;min-width:40px;height:36px;border-radius:10px;border:0;background:var(--brand);color:#fff;font-size:14px;font-weight:700;padding:0 8px;font-family:inherit;white-space:nowrap}
 .gadd.incart{background:#1f9d55}
+.sflag{--fw:57px;--fh:38px;position:relative;width:var(--fw);height:var(--fh);flex:none;margin-inline:auto;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+.sflag i{position:absolute;top:0;height:100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='200' fill='%23007A3D'/%3E%3Crect y='200' width='900' height='200' fill='%23fff'/%3E%3Crect y='400' width='900' height='200' fill='%23000'/%3E%3Cpath fill='%23CE1126' d='M270.0,238.0L283.9,280.8L329.0,280.8L292.5,307.3L306.4,350.2L270.0,323.7L233.6,350.2L247.5,307.3L211.0,280.8L256.1,280.8ZM450.0,238.0L463.9,280.8L509.0,280.8L472.5,307.3L486.4,350.2L450.0,323.7L413.6,350.2L427.5,307.3L391.0,280.8L436.1,280.8ZM630.0,238.0L643.9,280.8L689.0,280.8L652.5,307.3L666.4,350.2L630.0,323.7L593.6,350.2L607.5,307.3L571.0,280.8L616.1,280.8Z'/%3E%3C/svg%3E");background-size:var(--fw) var(--fh);background-repeat:no-repeat;animation:sfw 1.7s ease-in-out infinite;will-change:transform}
+@keyframes sfw{0%,100%{transform:translateY(calc(var(--a) * -1px));filter:brightness(1.08)}50%{transform:translateY(calc(var(--a) * 1px));filter:brightness(.84)}}
+@media (prefers-reduced-motion:reduce){.sflag i{animation:none}}
 body:not(.storefile) .gadd,body:not(.storefile) #cbar{display:none!important}
 .obadge{display:inline-block;min-width:20px;padding:1px 7px;margin-inline-start:6px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;text-align:center}
 #menuBtn{position:relative}#menuBtn .mdot{position:absolute;top:-4px;left:-4px;min-width:18px;height:18px;border-radius:999px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;line-height:18px;padding:0 4px;display:none}
@@ -218,7 +222,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 </head>
 <body class="guest">
 <header>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1 style="line-height:0"><img id="hdrLogo" alt="روزالين ROSALINE" style="height:52px;width:auto;display:block;mix-blend-mode:multiply"></h1><div style="display:flex;align-items:center;gap:8px"><button class="bkbtn" id="bkBtn" hidden>💾 نسخة احتياطية</button><button class="burger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span><b class="mdot" id="mDot"></b></button></div></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1 style="line-height:0"><img id="hdrLogo" alt="روزالين ROSALINE" style="height:52px;width:auto;display:block;mix-blend-mode:multiply"></h1><div class="sflag" id="sFlag" role="img" aria-label="علم سوريا"></div><div style="display:flex;align-items:center;gap:8px"><button class="bkbtn" id="bkBtn" hidden>💾 نسخة احتياطية</button><button class="burger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span><b class="mdot" id="mDot"></b></button></div></div>
   <div class="sub" id="sub">جاري التحميل…</div>
   <div class="tabs" hidden><button class="tab on" data-v="stock">المخزن</button><button class="tab" data-v="purchase">الشراء</button><button class="tab" data-v="sale">البيع</button><button class="tab" data-v="prices">الأصناف</button></div>
 </header>
@@ -616,7 +620,7 @@ function render(){
   $('exportBtn').hidden = !downloads || !items.length || view!=='stock';
   $('stockHub').style.display = view==='stock' ? '' : 'none';
   document.querySelector('main').hidden = view==='home';
-  $('homeView').hidden = view!=='home';
+  $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = view==='home'?'':'hidden';
   if(view==='home') renderHome();
   const pv=view==='prices', iv=view==='purchase'||view==='sale', bv=view==='budget', ev=view==='expenses', cv=view==='customers', ov=view==='orders';
   $('list').hidden=pv||iv||bv||ev||cv||ov; $('plView').hidden=!pv; $('invView').hidden=!iv; $('budView').hidden=!bv; $('expView').hidden=!ev; $('custView').hidden=!cv; $('ordView').hidden=!ov;
@@ -2421,6 +2425,9 @@ draw();syncC();
 }</`+`script></body></html>`;
 }
 // ---------- boot ----------
+(()=>{const f=$('sFlag'); if(!f)return; const N=48, FW=57; let h='';
+  for(let k=0;k<N;k++){const x=k*FW/N, a=(0.35+2.1*k/(N-1)).toFixed(2); h+=`<i style="left:${x.toFixed(2)}px;width:${(FW/N+0.7).toFixed(2)}px;background-position:-${x.toFixed(2)}px 0;--a:${a};animation-delay:-${(k*0.034).toFixed(3)}s"></i>`;}
+  f.innerHTML=h;})();
 if(window.STOREFILE)document.body.classList.add('storefile');
 if(SNAP&&Array.isArray(SNAP.items)){ items=SNAP.items.slice(); }
 let RESTORE_Y=null; try{const v=sessionStorage.getItem('rz_view'); if(v&&['home','stock','purchase','sale','prices','budget','expenses','customers','orders'].includes(v)){view=v; RESTORE_Y=Number(sessionStorage.getItem('rz_y'))||0;} sessionStorage.removeItem('rz_view'); sessionStorage.removeItem('rz_y');}catch(e){}
