@@ -494,7 +494,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button class="ditem" data-go="coupons">🎟️ أكواد الخصم</button>
   <button class="ditem" data-go="purchase">🧾 المشتريات</button>
   <button class="ditem" data-go="expenses">💸 المصاريف</button>
-  <button class="ditem" data-go="cash">💰 الصندوق وشام كاش</button>
+  <button class="ditem" data-go="cash">💰 الصندوق</button>
   <button class="ditem" data-go="stock">📦 المخزن</button>
   <button class="ditem" data-go="rate">💱 سعر الصرف</button>
   <button class="ditem" data-go="budget">📈 الميزانية</button>
@@ -742,7 +742,7 @@ function render(){
   if(cv){ $('empty').hidden=true; renderCustomers(); }
   cartSync();
   if(bv){ $('empty').hidden=true; renderBudget(); }
-  $('viewTitle').textContent={stock:'📦 المخزن',purchase:'🧾 المشتريات',sale:'🛍️ المبيعات',prices:'🏷️ الأصناف',budget:'📈 الميزانية',expenses:'💸 المصاريف',cash:'💰 الصندوق وشام كاش',customers:'👥 العملاء',orders:'📥 طلبات الشراء'}[view]||'';
+  $('viewTitle').textContent={stock:'📦 المخزن',purchase:'🧾 المشتريات',sale:'🛍️ المبيعات',prices:'🏷️ الأصناف',budget:'📈 الميزانية',expenses:'💸 المصاريف',cash:'💰 الصندوق',customers:'👥 العملاء',orders:'📥 طلبات الشراء'}[view]||'';
   if(iv){ $('empty').hidden=true; renderInvList(); }
   if(pv){ $('empty').hidden=true; if(!(document.activeElement&&document.activeElement.classList.contains('pin'))) renderPL(); }
   if(typeof msDecorate==='function') msDecorate();
