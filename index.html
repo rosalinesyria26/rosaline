@@ -945,7 +945,7 @@ function renderInvList(){
     <div class="inv ${i.status==='cancelled'?'cx':''}" data-inv="${i.id}">
       <div style="flex:1;min-width:0">
         <div><span class="no">${esc(i.no)}</span> ${i.status==='cancelled'?'<span class="badge red">ملغاة</span>':`<span class="badge">${i.pay==='credit'?'آجل':'نقداً'}</span>`}</div>
-        <div class="meta">${fdate(i.date)}${i.supplier?' · '+esc(i.supplier):''} · ${(i.lines||[]).length} صنف</div>
+        <div class="meta">${fdt(i.date,i.created)}${i.supplier?' · '+esc(i.supplier):''} · ${(i.lines||[]).length} صنف</div>
         <div class="meta">قيد رقم ${esc(i.entryNo||'')}</div>
       </div>
       <div class="amt">${mf(k,i.total)}${cu(k)}</div>
@@ -1161,7 +1161,7 @@ function openDetail(k,i){
   $('det').innerHTML=`
     <h2>فاتورة ${c.t} ${esc(i.no)} ${cx?'<span class="badge red">ملغاة</span>':''}</h2>
     <div class="kv">
-      <span>التاريخ</span><span>${fdate(i.date)}</span>
+      <span>التاريخ</span><span>${fdt(i.date,i.created)}</span>
       <span>${c.party}</span><span>${esc(i.supplier||'—')}</span>
       ${i.ref?`<span>${c.ref}</span><span>${esc(i.ref)}</span>`:''}
       ${i.region?`<span>المنطقة</span><span>${esc(i.region)}</span>`:''}
@@ -1177,7 +1177,7 @@ function openDetail(k,i){
     <div class="totbar"><span>الإجمالي</span><span>${mf(k,i.total)}${cu(k)}</span></div>
     ${sale?`<div class="kv" style="margin-top:8px"><span>تكلفة البضاعة</span><span>${fmtS(i.cogs)}${S}${i.rate?` <small style="color:var(--muted)">(سعر الصرف ${fmtS(i.rate)})</small>`:''}</span>${(()=>{const dl=delivOf(i.id), ds=dl.reduce((a,e)=>a+expS(e),0); return ds>0?`<span>مصاريف التوصيل</span><span>${fmtS(ds)}${S} <small style="color:var(--muted)">(${dl.length} مصروف)</small></span><span>إجمالي التكلفة</span><span>${fmtS((Number(i.cogs)||0)+ds)}${S}</span>`:'';})()}<span>${delivSum(i.id)>0?'صافي الربح':'الربح'}</span><span style="font-weight:700;color:${profit-delivSum(i.id)<0?'var(--danger)':'var(--ok)'}">${fmtS(profit-delivSum(i.id))}${S}</span></div>
     ${i.status!=='cancelled'?`<button type="button" class="btn" id="addDeliv" style="width:100%;margin-top:8px">🚚 إضافة مصاريف توصيل لهذه الفاتورة</button>`:''}`:''}
-    <div class="secttl">القيد رقم ${esc(i.entryNo)} — بتاريخ ${fdate(i.date)}</div>
+    <div class="secttl">القيد رقم ${esc(i.entryNo)} — بتاريخ ${fdt(i.date,i.created)}</div>
     <table class="dt"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th></tr></thead><tbody>
       ${entryRows(k,i).map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]===''?'':mf(k,r[1])}</td><td>${r[2]===''?'':mf(k,r[2])}</td></tr>`).join('')}
     </tbody></table>
@@ -1202,7 +1202,7 @@ function openDetail(k,i){
   if($('addDeliv'))$('addDeliv').onclick=()=>{ reDet=i.id; $('detWrap').classList.remove('open'); openExp(i.id); window.scrollTo(0,0); };
   $('pdfInv').onclick=()=>exportPDF(k,[i],`فاتورة-${c.t}-${i.no}.pdf`);
   $('copyInv').onclick=async()=>{
-    const t=`فاتورة ${c.t} ${i.no}\nالتاريخ: ${fdate(i.date)}\n${c.party}: ${i.supplier||'—'}${i.ref?'\n'+c.ref+': '+i.ref:''}\n\n`+
+    const t=`فاتورة ${c.t} ${i.no}\nالتاريخ: ${fdt(i.date,i.created)}\n${c.party}: ${i.supplier||'—'}${i.ref?'\n'+c.ref+': '+i.ref:''}\n\n`+
       (i.lines||[]).map(l=>`- ${l.name}: ${fq(l.qty)} ${l.unit||''} × ${mf(k,unitPrice(k,l))} = ${mf(k,l.total)}`).join('\n')+
       (sale&&i.discAmt>0?`\n\nقبل الخصم: ${fmtS(i.listTotal)}${S}\nالخصم${i.coupon&&i.coupon.code?' (كود '+i.coupon.code+')':''}: ${fmtS(i.discAmt)}${S} (${pct(i.discPct)})`:'')+`\n\nالإجمالي: ${mf(k,i.total)}${cu(k)}`+(sale?'':`\nالقيد: ${i.entryNo}`);
     try{await navigator.clipboard.writeText(t);toast('تم النسخ ✓');}catch{const b=$('invCopyBox');b.style.display='block';b.value=t;b.select();}
@@ -1277,7 +1277,7 @@ function pdfPageHTML(k,i){
       <div><div style="font-size:24px;font-weight:700;color:#094363">فاتورة ${c.t}</div>
         <div style="color:#5f7180;direction:ltr;text-align:right;font-family:Georgia,serif">${sale?'Sales Invoice':'Purchase Invoice'}</div></div>
       <div style="text-align:left;font-size:14px;line-height:1.8">
-        <div>رقم الفاتورة: <b>${esc(i.no)}</b></div><div>التاريخ: <b>${fdate(i.date)}</b></div>
+        <div>رقم الفاتورة: <b>${esc(i.no)}</b></div><div>التاريخ: <b>${fdt(i.date,i.created)}</b></div>
       </div>
     </div>
     <div style="margin-top:16px;background:#e6eef3;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.9">
@@ -1392,7 +1392,7 @@ function statementTables(st,pid,forPdf){
   h+=ttl('الحركات التفصيلية')+(st.ledger.length?`${forPdf?'':'<div class="scroll">'}<table ${tbl}><thead><tr>
     <th style="${th}">التاريخ</th><th style="${th}">المستند</th><th style="${th}">البيان</th>${pid?'':`<th style="${th}">الصنف</th>`}<th style="${th}">وارد</th><th style="${th}">صادر</th><th style="${th}">السعر</th><th style="${th}">القيمة</th><th style="${th}">الرصيد</th></tr></thead><tbody>
     ${st.ledger.map(m=>{bal[m.pid]=r3((bal[m.pid]??0)+m.inQ-m.outQ);
-      return `<tr><td style="${td}white-space:nowrap">${fdate(m.date)}</td><td style="${td}white-space:nowrap">${esc(m.no)}</td><td style="${td}">${m.k==='sale'?'بيع':'شراء'}${m.party?' – '+esc(m.party):''}</td>${pid?'':`<td style="${td}">${esc(m.name)}</td>`}
+      return `<tr><td style="${td}white-space:nowrap">${fdt(m.date,m.created)}</td><td style="${td}white-space:nowrap">${esc(m.no)}</td><td style="${td}">${m.k==='sale'?'بيع':'شراء'}${m.party?' – '+esc(m.party):''}</td>${pid?'':`<td style="${td}">${esc(m.name)}</td>`}
       <td class="qin" style="${td}">${m.inQ?fq(m.inQ):''}</td><td class="qout" style="${td}">${m.outQ?fq(m.outQ):''}</td><td style="${td}">${mf(m.k,m.price)}${cu(m.k)}</td><td style="${td}">${mf(m.k,m.value)}${cu(m.k)}</td><td style="${td}font-weight:600">${fq(bal[m.pid])}</td></tr>`;}).join('')}
     </tbody></table>${forPdf?'':'</div>'}`:(forPdf?'<div style="color:#5f7180;margin-top:6px">لا توجد حركات في هذه الفترة</div>':'<div class="empty" style="padding:20px">لا توجد حركات في هذه الفترة</div>'));
   return h;
@@ -1427,7 +1427,7 @@ $('stPdf').onclick=()=>{
     ${pdfHeader()}
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px">
       <div><div style="font-size:22px;font-weight:700;color:#094363">كشف حساب المخزن</div><div style="color:#5f7180;direction:ltr;text-align:right;font-family:Georgia,serif">Inventory Statement</div></div>
-      <div style="text-align:left;line-height:1.8"><div>الفترة: <b>${periodText(from,to)}</b></div><div>المنتج: <b>${pname?esc(pname):'كل المنتجات'}</b></div><div>تاريخ الإصدار: <b>${fdate(todayStr())}</b></div></div>
+      <div style="text-align:left;line-height:1.8"><div>الفترة: <b>${periodText(from,to)}</b></div><div>المنتج: <b>${pname?esc(pname):'كل المنتجات'}</b></div><div>تاريخ الإصدار: <b>${fdate(todayStr())+' · '+ftime(Date.now())}</b></div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${cards}</div>
     ${statementTables(st,pid,true)}
@@ -1465,7 +1465,7 @@ $('bkXlsx').onclick=async()=>{
     const add=(rows,name,widths)=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{'—':'لا توجد بيانات'}]);
       if(widths)ws['!cols']=widths.map(w=>({wch:w})); X.utils.book_append_sheet(wb,ws,name);};
     add([
-      {'البيان':'تاريخ النسخة','القيمة':fdate(todayStr())},
+      {'البيان':'تاريخ النسخة','القيمة':fdate(todayStr())+' · '+ftime(Date.now())},
       {'البيان':'عدد الأصناف','القيمة':b.products},
       {'البيان':'إجمالي القطع في المخزن','القيمة':r3(b.units)},
       {'البيان':'قيمة المخزون (د.ك)','القيمة':r3(b.stockVal)},
@@ -1482,18 +1482,18 @@ $('bkXlsx').onclick=async()=>{
       'قيمة المخزون (د.ك)':r3((Number(p.qty)||0)*(Number(p.cost)||0)),'حد التنبيه':p.min??'','ملاحظات':p.note||''})),'الأصناف',[28,12,14,8,8,14,14,10,12,10,28]);
     for(const k of ['purchase','sale']){
       const sale=k==='sale', t=K[k].t;
-      add(chrono(k).map(i=>{const r={'رقم الفاتورة':i.no,'رقم القيد':i.entryNo,'التاريخ':fdate(i.date),[K[k].party]:i.supplier||'',[K[k].ref]:i.ref||'',
+      add(chrono(k).map(i=>{const r={'رقم الفاتورة':i.no,'رقم القيد':i.entryNo,'التاريخ':fdt(i.date,i.created),[K[k].party]:i.supplier||'',[K[k].ref]:i.ref||'',
         'الدفع':i.pay==='credit'?'آجل':'نقداً','عدد الأصناف':(i.lines||[]).length,'العملة':sale?'ل.س':'د.ك','الإجمالي':r3(Number(i.total)||0)};
         if(sale){r['تكلفة البضاعة']=r3(Number(i.cogs)||0);r['الربح']=r3((Number(i.total)||0)-(Number(i.cogs)||0));}
         r['الحالة']=i.status==='cancelled'?'ملغاة':'مرحّلة'; r['ملاحظات']=i.note||''; return r;}),`فواتير ال${t}`,[12,12,12,20,16,8,10,12,12,12,8,24]);
       const lines=[]; for(const i of chrono(k)) for(const l of i.lines||[]){
-        const r={'رقم الفاتورة':i.no,'التاريخ':fdate(i.date),'الصنف':l.name,'الوحدة':l.unit||'','الكمية':Number(l.qty)||0,'سعر الوحدة':r3(Number(unitPrice(k,l))||0),'الإجمالي':r3(Number(l.total)||0)};
+        const r={'رقم الفاتورة':i.no,'التاريخ':fdt(i.date,i.created),'الصنف':l.name,'الوحدة':l.unit||'','الكمية':Number(l.qty)||0,'سعر الوحدة':r3(Number(unitPrice(k,l))||0),'الإجمالي':r3(Number(l.total)||0)};
         if(sale){r['تكلفة الوحدة']=r3(Number(l.ucost)||0);r['الربح']=r3((Number(l.total)||0)-(Number(l.qty)||0)*(Number(l.ucost)||0));}
         r['الحالة']=i.status==='cancelled'?'ملغاة':'مرحّلة'; lines.push(r);}
       add(lines,`أصناف فواتير ال${t}`,[12,12,28,8,8,12,12,12,12,8]);
     }
     const entries=[]; for(const k of ['purchase','sale']) for(const i of chrono(k)){ if(i.status==='cancelled')continue;
-      for(const r of entryRows(k,i)) entries.push({'رقم القيد':i.entryNo,'التاريخ':fdate(i.date),'المستند':i.no,'الحساب':r[0],'مدين':r[1]===''?'':r3(r[1]),'دائن':r[2]===''?'':r3(r[2])});}
+      for(const r of entryRows(k,i)) entries.push({'رقم القيد':i.entryNo,'التاريخ':fdt(i.date,i.created),'المستند':i.no,'الحساب':r[0],'مدين':r[1]===''?'':r3(r[1]),'دائن':r[2]===''?'':r3(r[2])});}
     add(entries,'القيود',[12,12,12,34,12,12]);
     wb.Workbook={Views:[{RTL:true}]};
     const out=X.write(wb,{bookType:'xlsx',type:'array'});
@@ -1509,7 +1509,7 @@ $('bkPdf').onclick=()=>{
   const page=(title,en,body)=>`<div style="width:794px;min-height:1123px;box-sizing:border-box;padding:32px 38px;background:#fff;color:#122430;direction:rtl;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px">
     ${pdfHeader()}<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:14px 0 8px">
     <div><div style="font-size:19px;font-weight:700;color:#094363">${title}</div><div style="color:#5f7180;direction:ltr;text-align:right;font-family:Georgia,serif">${en}</div></div>
-    <div style="color:#5f7180">نسخة احتياطية بتاريخ ${fdate(todayStr())}</div></div>${body}</div>`;
+    <div style="color:#5f7180">نسخة احتياطية بتاريخ ${fdate(todayStr())+' · '+ftime(Date.now())}</div></div>${body}</div>`;
   const chunk=(arr,n)=>{const o=[];for(let i=0;i<arr.length;i+=n)o.push(arr.slice(i,i+n));return o.length?o:[[]];};
   // summary
   const cards=[['عدد الأصناف',b.products,false],['إجمالي القطع',b.units,false],['قيمة المخزون',b.stockVal,true],['فواتير الشراء',b.purchCount,false],['إجمالي المشتريات',b.purchTot,true],
@@ -1525,7 +1525,7 @@ $('bkPdf').onclick=()=>{
     chunk(chrono(k),6).forEach((grp,ix,all)=>pages.push(page(`فواتير ال${t}${all.length>1?` (${ix+1}/${all.length})`:''}`,sale?'Sales Invoices':'Purchase Invoices',
       grp.length?grp.map(i=>`<div style="border:1px solid #dde4ea;border-radius:10px;padding:10px 12px;margin-top:10px;${i.status==='cancelled'?'opacity:.6':''}">
         <div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#094363">${esc(i.no)} · قيد ${esc(i.entryNo)}${i.status==='cancelled'?' <span style="color:#b42318">(ملغاة)</span>':''}</span><span>${mf(k,i.total)}${cu(k)}</span></div>
-        <div style="color:#5f7180;margin:2px 0 6px">${fdate(i.date)} · ${K[k].party}: ${esc(i.supplier||'—')}${i.ref?' · '+esc(i.ref):''} · ${i.pay==='credit'?'آجل':'نقداً'}${sale?` · الربح ${fmtS((Number(i.total)||0)-(Number(i.cogs)||0))}${S}`:''}</div>
+        <div style="color:#5f7180;margin:2px 0 6px">${fdt(i.date,i.created)} · ${K[k].party}: ${esc(i.supplier||'—')}${i.ref?' · '+esc(i.ref):''} · ${i.pay==='credit'?'آجل':'نقداً'}${sale?` · الربح ${fmtS((Number(i.total)||0)-(Number(i.cogs)||0))}${S}`:''}</div>
         <table style="width:100%;border-collapse:collapse;font-size:11px">${(i.lines||[]).map(l=>`<tr><td style="${td}">${esc(l.name)}</td><td style="${td}">${fq(l.qty)} ${esc(l.unit||'')}</td><td style="${td}">${mf(k,unitPrice(k,l))}</td><td style="${td}font-weight:600">${mf(k,l.total)}</td></tr>`).join('')}</table>
       </div>`).join(''):`<div style="color:#5f7180;margin-top:10px">لا توجد فواتير ${t}</div>`)));
   }
@@ -1857,7 +1857,7 @@ function renderExpenses(){
       ${EXP_CATS.map(c=>`<div class="bcard"><span>${c}</span><b>${fmtS(tot[c]||0)}${S}</b></div>`).join('')}
     </div>
     <div class="ebox" style="margin-top:12px">${list.length?list.map(e=>`<div class="erow">
-      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}<div class="meta">${fdate(e.date)}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}<div class="meta">${fdt(e.date,e.created)}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
       <b style="white-space:nowrap">${e.cur==='KWD'?fmt(e.amount)+KD:fmtS(e.amount)+S}</b>
       <button class="xbtn" data-delexp="${e.id}">🗑️</button></div>`).join(''):'<div class="erow meta">لا توجد مصاريف</div>'}</div>
     <div class="meta" style="margin:10px 0">المصاريف المسجلة بالدينار تُحسب بالليرة بسعر الصرف الحالي، وتُطرح من الأرباح في صفحة الميزانية.</div>`;
@@ -1947,7 +1947,7 @@ function expReportHTML(r,forPdf){
     </tbody></table>${wrapC}`:`<div class="meta">لا توجد مصاريف في هذه الفترة</div>`);
   let run=0;
   h+=ttl('تفاصيل المصاريف')+(r.list.length?`${wrapO}<table ${forPdf?tbl:'class="dt wide"'}><thead><tr><th style="${th}">#</th><th style="${th}">التاريخ</th><th style="${th}">النوع</th><th style="${th}">البيان</th><th style="${th}">المبلغ</th><th style="${th}">بالليرة</th><th style="${th}">التراكمي</th></tr></thead><tbody>
-    ${r.list.map((e,i)=>{run+=expS(e);return `<tr><td style="${td}">${i+1}</td><td style="${td}white-space:nowrap">${fdate(e.date)}</td><td style="${td}">${esc(catOf(e).replace('مصاريف ',''))}</td><td style="${td}">${e.desc?esc(e.desc):(e.saleNo?'':'—')}${e.saleNo?`${e.desc?' · ':''}🔗 ${esc(e.saleNo)}`:''}</td><td style="${td}white-space:nowrap">${amt(e)}</td><td style="${td}">${fmtS(expS(e))}</td><td style="${td}">${fmtS(run)}</td></tr>`;}).join('')}
+    ${r.list.map((e,i)=>{run+=expS(e);return `<tr><td style="${td}">${i+1}</td><td style="${td}white-space:nowrap">${fdt(e.date,e.created)}</td><td style="${td}">${esc(catOf(e).replace('مصاريف ',''))}</td><td style="${td}">${e.desc?esc(e.desc):(e.saleNo?'':'—')}${e.saleNo?`${e.desc?' · ':''}🔗 ${esc(e.saleNo)}`:''}</td><td style="${td}white-space:nowrap">${amt(e)}</td><td style="${td}">${fmtS(expS(e))}</td><td style="${td}">${fmtS(run)}</td></tr>`;}).join('')}
     <tr class="tot"><td style="${td}${totS}" colspan="5">الإجمالي</td><td style="${td}${totS}">${fmtS(r.tot)}</td><td style="${td}${totS}"></td></tr></tbody></table>${wrapC}`:'');
   return h;
 }
@@ -1983,7 +1983,7 @@ $('erPdf').onclick=()=>{
     ${pdfHeader()}
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px">
       <div><div style="font-size:22px;font-weight:700;color:#094363">تقرير المصاريف</div><div style="color:#5f7180;direction:ltr;text-align:right;font-family:Georgia,serif">Expenses Report</div></div>
-      <div style="text-align:left;line-height:1.8"><div>الفترة: <b>${periodText(from,to)}</b></div><div>النوع: <b>${cat?esc(cat):'كل الأنواع'}</b></div><div>تاريخ الإصدار: <b>${fdate(todayStr())}</b></div></div>
+      <div style="text-align:left;line-height:1.8"><div>الفترة: <b>${periodText(from,to)}</b></div><div>النوع: <b>${cat?esc(cat):'كل الأنواع'}</b></div><div>تاريخ الإصدار: <b>${fdate(todayStr())+' · '+ftime(Date.now())}</b></div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${cards}</div>
     ${r.max?`<div style="margin-top:10px;color:#5f7180">أكبر مصروف: <b style="color:#122430">${fmtS(expS(r.max))}${S}</b> · ${esc(catOf(r.max))}${r.max.desc?' · '+esc(r.max.desc):''} · ${fdate(r.max.date)}</div>`:''}
@@ -2063,7 +2063,7 @@ function renderCustDetail(){
       <div style="flex:1;min-width:0">${esc(x.name)}<div class="meta">الكمية ${fq(x.q)}</div></div><b style="white-space:nowrap">${fmtS(x.t)}${S}</b></div>`;}).join(''):'<div class="erow meta">—</div>'}</div>
     <div class="secttl">الفواتير</div>
     <div class="ebox">${invs.map(i=>`<div class="erow" data-cinv="${i.id}" style="cursor:pointer;${i.status==='cancelled'?'opacity:.55':''}">
-      <div style="flex:1;min-width:0"><b>${esc(i.no)}</b> <span class="meta">${fdate(i.date)}</span>
+      <div style="flex:1;min-width:0"><b>${esc(i.no)}</b> <span class="meta">${fdt(i.date,i.created)}</span>
         <div class="meta">${(i.lines||[]).length} صنف · ${i.pay==='credit'?'<span style="color:var(--danger)">آجل</span>':'نقداً'}${i.status==='cancelled'?' · ملغاة':''}</div></div>
       <b style="white-space:nowrap">${fmtS(i.total)}${S}</b><span class="meta">‹</span></div>`).join('')}</div>`;
 }
@@ -2080,13 +2080,13 @@ $('custPdf').onclick=()=>{
   const invs=c.invs.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(Number(a.seq)||0)-(Number(b.seq)||0));
   let run=0;
   const rows=invs.map(i=>{const cx=i.status==='cancelled'; if(!cx&&i.pay==='credit')run+=Number(i.total)||0;
-    return `<tr style="${cx?'color:#9aa7b2;text-decoration:line-through':''}"><td style="${td}white-space:nowrap">${fdate(i.date)}</td><td style="${td}">${esc(i.no)}</td><td style="${td}">${(i.lines||[]).map(l=>esc(l.name)+' ×'+fq(l.qty)).join('، ')}</td><td style="${td}">${i.pay==='credit'?'آجل':'نقداً'}${cx?' (ملغاة)':''}</td><td style="${td}font-weight:600">${fmtS(i.total)}</td><td style="${td}">${fmtS(run)}</td></tr>`;}).join('');
+    return `<tr style="${cx?'color:#9aa7b2;text-decoration:line-through':''}"><td style="${td}white-space:nowrap">${fdt(i.date,i.created)}</td><td style="${td}">${esc(i.no)}</td><td style="${td}">${(i.lines||[]).map(l=>esc(l.name)+' ×'+fq(l.qty)).join('، ')}</td><td style="${td}">${i.pay==='credit'?'آجل':'نقداً'}${cx?' (ملغاة)':''}</td><td style="${td}font-weight:600">${fmtS(i.total)}</td><td style="${td}">${fmtS(run)}</td></tr>`;}).join('');
   const cards=[['إجمالي المشتريات',fmtS(c.total)+S],['عدد الفواتير',String(c.n)],['آجل (عليه)',fmtS(c.credit)+S]].map(([l,v])=>`<div style="background:#e6eef3;border-radius:8px;padding:8px 10px"><div style="font-size:15px;font-weight:700;color:#094363">${v}</div><div style="font-size:11px;color:#5f7180">${l}</div></div>`).join('');
   const html=`<div style="width:794px;box-sizing:border-box;padding:36px 40px;background:#fff;color:#122430;direction:rtl;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:13px">
     ${pdfHeader()}
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px">
       <div><div style="font-size:22px;font-weight:700;color:#094363">كشف حساب عميل</div><div style="color:#5f7180;direction:ltr;text-align:right;font-family:Georgia,serif">Customer Statement</div></div>
-      <div style="text-align:left;line-height:1.8"><div>العميل: <b>${esc(c.name)}</b></div>${c.phone?`<div>الهاتف: <b style="direction:ltr;display:inline-block">${esc(c.phone)}</b></div>`:''}${c.region||c.address?`<div>العنوان: <b>${[c.region,c.address].filter(Boolean).map(esc).join('، ')}</b></div>`:''}<div>تاريخ الإصدار: <b>${fdate(todayStr())}</b></div></div>
+      <div style="text-align:left;line-height:1.8"><div>العميل: <b>${esc(c.name)}</b></div>${c.phone?`<div>الهاتف: <b style="direction:ltr;display:inline-block">${esc(c.phone)}</b></div>`:''}${c.region||c.address?`<div>العنوان: <b>${[c.region,c.address].filter(Boolean).map(esc).join('، ')}</b></div>`:''}<div>تاريخ الإصدار: <b>${fdate(todayStr())+' · '+ftime(Date.now())}</b></div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${cards}</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:16px"><tr><th style="${th}">التاريخ</th><th style="${th}">الفاتورة</th><th style="${th}">الأصناف</th><th style="${th}">الدفع</th><th style="${th}">المبلغ (ل.س)</th><th style="${th}">رصيد الآجل</th></tr>${rows}
@@ -2096,7 +2096,7 @@ $('custPdf').onclick=()=>{
   exportPagesPDF([html],`كشف-حساب-${c.name.replace(/[\\/:*?"<>|\s]+/g,'-')}-${todayStr()}.pdf`);
 };
 function fillSaleSel(sel){ const list=docs.sale.filter(i=>i.status!=='cancelled').slice().sort((a,b)=>(Number(b.seq)||0)-(Number(a.seq)||0));
-  $('eSale').innerHTML='<option value="">— بدون ربط —</option>'+list.map(i=>`<option value="${esc(i.id)}">${esc(i.no)} · ${esc(i.supplier||'بدون اسم')} · ${fdate(i.date)} · ${fmtS(i.total)}${S}</option>`).join(''); $('eSale').value=sel||''; }
+  $('eSale').innerHTML='<option value="">— بدون ربط —</option>'+list.map(i=>`<option value="${esc(i.id)}">${esc(i.no)} · ${esc(i.supplier||'بدون اسم')} · ${fdt(i.date,i.created)} · ${fmtS(i.total)}${S}</option>`).join(''); $('eSale').value=sel||''; }
 function syncSaleRow(){ $('eSaleRow').hidden=$('eCat').value!=='مصاريف توصيل'; }
 $('eCat').addEventListener('change',syncSaleRow);
 let reDet=null;
