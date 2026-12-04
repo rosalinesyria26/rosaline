@@ -633,6 +633,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button type="button" class="oib pri" id="oiShare">📤 مشاركة صورة الطلب</button>
   <a class="oib" id="oiSave" download="rosaline-order.jpg">💾 حفظ الصورة في الهاتف</a>
   <a class="oib" id="oiChat" target="_blank" rel="noopener">فتح المحادثة</a>
+  <div class="meta" id="oiChatNote" style="text-align:center;margin:-2px 0 6px"></div>
   <div class="oistep" id="oiSteps"></div>
   <div class="actions"><button type="button" class="btn primary" id="oiClose">رجوع</button></div>
 </div></div>
@@ -1755,7 +1756,7 @@ $('ctCodeBtn').onclick=async()=>{ const st=$('ctCodeSt'); const r=await cpnCheck
 ['ctN','ctP','ctA','ctM'].forEach(id=>$(id).addEventListener('input',()=>{cartLinks(); try{localStorage.setItem('rz_cust',JSON.stringify({n:$('ctN').value.trim(),p:$('ctP').value.trim(),a:$('ctA').value.trim()}));}catch(e){}}));
 function cartGuard(e){ if(!cartLines().length){e.preventDefault(); toast('السلة فارغة'); return false;} return true; }
 // ---------- order as an image (طلب شراء) ----------
-let oiBlob=null, oiUrl='', oiNo='', oiVia='wa';
+let oiBlob=null, oiPng=null, oiUrl='', oiNo='', oiVia='wa';
 function orderNo(){const d=new Date(),z=n=>String(n).padStart(2,'0'); return 'RZ-'+String(d.getFullYear()).slice(2)+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds());}
 function ldImg(src){return new Promise(r=>{if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src;});}
 function wrapT(g,t,w){const out=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(' ')){const tst=line?line+' '+word:word; if(g.measureText(tst).width>w&&line){out.push(line);line=word;}else line=tst;} out.push(line);} return out;}
@@ -1815,14 +1816,16 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
     CART={}; cartSave(); try{localStorage.removeItem('rz_cpn');}catch(e){}
     if(SNAP&&Array.isArray(SNAP.items)&&CATMODE) items=applyHolds(SNAP.items.slice());
     $('ctM').value=''; renderHome(); cartSync(); cartDraw(); }
+  oiPng=null; try{ const bm=await createImageBitmap(oiBlob); const cv=document.createElement('canvas'); cv.width=bm.width; cv.height=bm.height; cv.getContext('2d').drawImage(bm,0,0); oiPng=await new Promise(r=>cv.toBlob(r,'image/png')); }catch(err){ oiPng=null; }
   if(oiUrl)URL.revokeObjectURL(oiUrl); oiUrl=URL.createObjectURL(oiBlob);
   $('oiImg').src=oiUrl; $('oiSave').href=oiUrl; $('oiSave').download='طلب-'+oiNo+'.jpg';
-  const msg='مرحباً روزالين 🌸 أرسلت لكم طلب الشراء رقم '+oiNo+(CPN?' — كود الخصم: '+CPN.code+' ('+CPN.pct+'%)':'')+' (الصورة مرفقة)';
+  const msg='مرحباً روزالين 🌸 هذه صورة طلب الشراء رقم '+oiNo+(CPN?' — كود الخصم: '+CPN.code+' ('+CPN.pct+'%)':'');
   const ch=$('oiChat');
-  if(via==='wa'){ ch.href='https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(msg); ch.textContent='💬 فتح محادثة واتساب روزالين'; ch.target='_blank'; }
-  else { ch.href=igHref(); ch.textContent='📷 فتح إنستغرام روزالين'; ch.target=ch.href.startsWith('intent:')?'_self':'_blank'; }
+  if(via==='wa'){ ch.href='https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(msg); ch.textContent='💬 نسخ الصورة وفتح محادثة واتساب روزالين'; ch.target='_blank'; }
+  else { ch.href=igHref(); ch.textContent='📷 نسخ الصورة وفتح إنستغرام روزالين'; ch.target=ch.href.startsWith('intent:')?'_self':'_blank'; }
   const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([oiBlob],'o.jpg',{type:'image/jpeg'})]}));}catch(err){return false;}})();
-  $('oiShare').hidden=!canShare;
+  $('oiShare').hidden=!canShare; $('oiShare').textContent=via==='wa'?'📤 إرسال صورة الطلب عبر واتساب':'📤 إرسال صورة الطلب عبر إنستغرام';
+  $('oiChatNote').textContent='المحادثة تُفتح بدون صورة — بعد فتحها اضغطي مطولاً في خانة الكتابة واختاري «لصق» لإرسال الصورة، أو أرفقيها من المعرض.';
   $('oiSteps').innerHTML=(canShare?'<b>الأسرع:</b> اضغطي «مشاركة صورة الطلب» واختاري '+(via==='wa'?'واتساب ثم محادثة روزالين':'إنستغرام ثم دايركت روزالين')+'.<br><b>أو:</b> ':'')+'احفظي الصورة، ثم افتحي المحادثة وأرفقي الصورة من المعرض وأرسليها.';
   $('oiWrap').classList.add('open'); $('oiWrap').scrollTop=0;
   CPN=null; $('ctCode').value=''; $('ctCodeSt').textContent='';
@@ -1830,8 +1833,9 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
 $('ctWa').addEventListener('click',e=>sendOrder(e,'wa'));
 $('ctIg').addEventListener('click',e=>sendOrder(e,'ig'));
 $('oiClose').onclick=()=>$('oiWrap').classList.remove('open');
+$('oiChat').addEventListener('click',()=>{ if(!oiPng||!navigator.clipboard||!window.ClipboardItem)return; try{ navigator.clipboard.write([new ClipboardItem({'image/png':oiPng})]).then(()=>toast('تم نسخ صورة الطلب ✓ الصقيها في المحادثة'),()=>{}); }catch(err){} });
 $('oiShare').onclick=async()=>{ if(!oiBlob)return; const f=new File([oiBlob],'طلب-'+oiNo+'.jpg',{type:'image/jpeg'});
-  try{ await navigator.share({files:[f],title:'طلب شراء '+oiNo,text:'طلب شراء من متجر روزالين — رقم '+oiNo}); }catch(err){ if(err&&err.name!=='AbortError')toast('تعذّرت المشاركة، احفظي الصورة وأرسليها'); } };
+  try{ await navigator.share({files:[f]}); }catch(err){ if(err&&err.name!=='AbortError')toast('تعذّرت المشاركة، احفظي الصورة وأرسليها'); } };
 $('oiSave').addEventListener('click',async e=>{ if(downloads&&oiBlob&&!window.STOREFILE){ e.preventDefault(); try{await downloads.save({filename:'طلب-'+oiNo+'.jpg',data:oiBlob}); toast('تم حفظ الصورة ✓');}catch(err){toast('اضغطي مطولاً على الصورة واختاري حفظ');} } });
 {const ic=[...pdfFooter().matchAll(/src="(data:[^"]+)"/g)].map(m=>m[1]); $('ctWaI').src=ic[0]||''; $('ctIgI').src=ic[1]||'';}
 $('homeGrid').onclick=e=>{const a=e.target.closest('[data-cadd]'); if(a){cartAdd(a.dataset.cadd);return;} const c=e.target.closest('[data-hp]'); if(!c)return; const p=items.find(x=>x.id===c.dataset.hp); if(!p)return; openViewer(p);};
