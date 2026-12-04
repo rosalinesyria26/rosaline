@@ -458,6 +458,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <input class="in" id="rateIn" type="number" inputmode="decimal" step="any" min="0" placeholder="مثال: 360">
     <div class="meta" id="rateInfo" style="margin-top:6px"></div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="rateAll" style="width:20px;height:20px;accent-color:var(--brand)"> إعادة حساب تكلفة وربح كل فواتير البيع السابقة بهذا السعر</label>
+    <div class="secttl">💰 سعر البيع التلقائي</div>
+    <label>سعر البيع = نسبة من سعر الشراء (%)</label>
+    <input class="in" id="mkIn" type="number" inputmode="decimal" step="any" min="1" placeholder="250">
+    <div class="meta" id="mkInfo" style="margin-top:6px"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink)"><input type="checkbox" id="mkAuto" style="width:20px;height:20px;accent-color:var(--brand)"> تحديد سعر البيع تلقائياً مع كل فاتورة شراء</label>
+    <button type="button" class="btn" id="mkApply" style="width:100%;margin-top:10px;border-color:var(--brand);color:var(--brand)">تطبيق النسبة على أسعار كل المنتجات الآن</button>
     <div class="actions">
       <button type="button" class="btn" id="rateClose">إلغاء</button>
       <button type="button" class="btn primary" id="rateSave">حفظ</button>
@@ -599,6 +605,8 @@ const fmt = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:3,
 const fmtS = n => (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const S=' ل.س', KD=' د.ك';
 let RATE=0; // new Syrian pounds per 1 KWD
+let MARKUP=250, AUTOP=true; // selling price = purchase cost × MARKUP% (converted to SYP, rounded to 50)
+const autoPriceOf=costK=>{ const c=Number(costK); if(!(c>0)||!(RATE>0)||!(MARKUP>0))return null; return Math.max(50,Math.round(c*RATE*MARKUP/100/50)*50); };
 const toS = kwd => (Number(kwd)||0)*RATE;
 const fq = n => { n=Number(n)||0; return Number.isInteger(n)? String(n) : n.toFixed(2); };
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600);}
@@ -1135,7 +1143,8 @@ $('invForm').onsubmit=async e=>{
       }else{
         const oldC=(p&&p.cost!==''&&p.cost!=null)?Number(p.cost):null, newQ=oldQ+a.qty;
         const avg=oldC==null||oldQ===0? a.val/a.qty : (oldQ*oldC+a.val)/newQ;
-        await col.doc(pid).update({qty:r3(newQ),cost:r3(avg),lastCost:a.last,updated:Date.now()});
+        const ap=AUTOP?autoPriceOf(r3(avg)):null;
+        await col.doc(pid).update({qty:r3(newQ),cost:r3(avg),lastCost:a.last,...(ap!=null?{price:ap}:{}),updated:Date.now()});
       }
     }
     closeInvForm(); toast(k==='sale'?`تم حفظ ${inv.no} وخصمها من المخزن ✓`:`تم حفظ ${inv.no} وترحيلها للمخزن ✓`);
@@ -1718,15 +1727,25 @@ $('oiSave').addEventListener('click',async e=>{ if(downloads&&oiBlob&&!window.ST
 $('homeGrid').onclick=e=>{const a=e.target.closest('[data-cadd]'); if(a){cartAdd(a.dataset.cadd);return;} const c=e.target.closest('[data-hp]'); if(!c)return; const p=items.find(x=>x.id===c.dataset.hp); if(!p)return; openViewer(p);};
 // ---------- exchange rate ----------
 let settingsRef=null;
-function openRate(){ $('rateAll').checked=false; $('rateIn').value=RATE||''; $('rateInfo').textContent=RATE?`السعر الحالي: 1 د.ك = ${fmtS(RATE)} ل.س`:'لم يُحدد سعر الصرف بعد.'; $('rateWrap').classList.add('open'); }
+function mkInfoUpd(){ const m=Number($('mkIn').value)||0, r=Number($('rateIn').value)||RATE; $('mkInfo').textContent=m>0&&r>0?`مثال: منتج سعر شرائه 1 د.ك ← سعر البيع ${fmtS(Math.round(r*m/100/50)*50)} ل.س (مقرّب لأقرب 50)`:'اكتب سعر الصرف والنسبة'; }
+function openRate(){ $('mkIn').value=MARKUP; $('mkAuto').checked=AUTOP; $('rateAll').checked=false; $('rateIn').value=RATE||''; setTimeout(mkInfoUpd,0); $('rateInfo').textContent=RATE?`السعر الحالي: 1 د.ك = ${fmtS(RATE)} ل.س`:'لم يُحدد سعر الصرف بعد.'; $('rateWrap').classList.add('open'); }
 $('rateClose').onclick=()=>$('rateWrap').classList.remove('open');
+$('mkIn').addEventListener('input',mkInfoUpd); $('rateIn').addEventListener('input',mkInfoUpd);
+async function saveMarkup(){ const m=Number($('mkIn').value); if(!(m>0))throw new Error('mk'); MARKUP=m; AUTOP=$('mkAuto').checked; const ss=await settingsRef.get(); await settingsRef.set({...(ss.exists?ss.data():{}),markup:m,autoPrice:AUTOP}); }
+$('mkApply').onclick=async e=>{ if(!settingsRef||!col){toast('التخزين غير متاح الآن');return;} const m=Number($('mkIn').value); if(!(m>0)){toast('اكتب نسبة صحيحة');return;}
+  if(!(RATE>0)||(Number($('rateIn').value)&&Number($('rateIn').value)!==RATE)){toast('احفظ سعر الصرف أولاً');return;}
+  if(!confirmTap(e.target,'اضغط مرة أخرى لتغيير أسعار كل المنتجات'))return;
+  e.target.disabled=true; try{ await saveMarkup(); let n=0;
+    for(const p of items){ const ap=autoPriceOf(p.cost); if(ap!=null&&Number(p.price)!==ap){ await col.doc(p.id).update({price:ap,updated:Date.now()}); n++; } }
+    toast(n?`تم تحديث سعر ${n} منتج ✓`:'كل الأسعار مطابقة للنسبة'); }
+  catch(err){toast('تعذّر التحديث');} finally{e.target.disabled=false;} };
 $('rateSave').onclick=async()=>{
   const v=Number($('rateIn').value); if(!(v>0)){toast('اكتب سعر صرف صحيح');return;}
   if(!settingsRef){toast('التخزين غير متاح الآن');return;}
   $('rateSave').disabled=true;
   if(RATE>0&&(v/RATE>5||RATE/v>5)&&!$('rateSave').dataset.ok){$('rateSave').dataset.ok='1';$('rateInfo').innerHTML=`<b style="color:var(--danger)">السعر الجديد يختلف كثيراً عن السابق (${fmtS(RATE)}). تأكد من الرقم ثم اضغط حفظ مرة أخرى.</b>`;$('rateSave').disabled=false;return;}
   delete $('rateSave').dataset.ok;
-  try{ const ss=await settingsRef.get(); await settingsRef.set({...(ss.exists?ss.data():{}),rate:v}); RATE=v;
+  try{ const ss=await settingsRef.get(); const mk=Number($('mkIn').value); await settingsRef.set({...(ss.exists?ss.data():{}),rate:v,...(mk>0?{markup:mk}:{}),autoPrice:$('mkAuto').checked}); RATE=v; if(mk>0)MARKUP=mk; AUTOP=$('mkAuto').checked;
     let n=0;
     if($('rateAll').checked){
       for(const i of docs.sale){
@@ -2561,7 +2580,7 @@ render();
     itemsLive=true; render(); clearTimeout(catT); catT=setTimeout(syncCatalog,1500); markPubState(); schedulePub();
   },err=>{clearTimeout(timer);setStatus('توقف الاتصال بالبيانات، أعد فتح الصفحة');});
   settingsRef=db.doc('data/users/'+uid+'/_settings');
-  settingsRef.onSnapshot(d=>{ const r=d.exists?Number(d.data().rate)||0:0; if(r!==RATE){RATE=r; render();} },()=>{});
+  settingsRef.onSnapshot(d=>{ const D=d.exists?d.data():{}; const r=Number(D.rate)||0; if(Number(D.markup)>0)MARKUP=Number(D.markup); if(D.autoPrice!=null)AUTOP=!!D.autoPrice; if(r!==RATE){RATE=r; render();} },()=>{});
   cpnCol=db.doc('data/users/'+uid+'/meta').collection('coupons');
   cpnCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()})); if($('cpWrap').classList.contains('open'))renderCoupons(); schedulePub();},()=>{});
   custCol=db.doc('data/users/'+uid+'/meta').collection('customers');
