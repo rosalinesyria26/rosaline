@@ -149,6 +149,10 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .gname{font-weight:600;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .gcode{font-size:11px;color:var(--muted);margin-top:1px}
 .gq{color:#1f7a45;font-weight:600}
+.cprow{display:flex;gap:8px;margin-top:10px}.cprow .in{flex:1;text-transform:uppercase;letter-spacing:.5px}.cprow .btn{flex:0 0 auto;padding:0 16px}
+.cpst{font-size:13px;margin-top:4px}.cpst.ok{color:#1f7a45}.cpst.bad{color:var(--danger)}
+.cpitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--card);display:flex;align-items:center;gap:10px}
+.cpitem b.code{font-size:16px;letter-spacing:1px;direction:ltr}.cpitem .pc{font-size:20px;font-weight:700;color:var(--brand);min-width:56px;text-align:center}
 .gprice{font-size:14px;font-weight:700;color:var(--brand);margin-top:2px;font-variant-numeric:tabular-nums}
 .gprice.na{font-size:12px;font-weight:500;color:var(--muted)}
 .ginfo.hasadd{display:flex;align-items:center;gap:6px}.gtxt{flex:1;min-width:0}
@@ -437,6 +441,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button class="ditem" data-go="customers">👥 العملاء</button>
   <button class="ditem" data-go="sale">🛍️ المبيعات</button>
   <button class="ditem" data-go="orders">📥 طلبات الشراء<span class="obadge" id="ordBadge" hidden></span></button>
+  <button class="ditem" data-go="coupons">🎟️ أكواد الخصم</button>
   <button class="ditem" data-go="purchase">🧾 المشتريات</button>
   <button class="ditem" data-go="expenses">💸 المصاريف</button>
   <button class="ditem" data-go="stock">📦 المخزن</button>
@@ -499,6 +504,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     </div>
   </div>
 </div>
+<div id="cpWrap">
+  <div class="sheet">
+    <h2>🎟️ أكواد الخصم</h2>
+    <div class="meta" style="font-size:13px;color:var(--muted)">الأكواد تنتقل إلى متجر GitHub مشفّرة. يُدخل العميل الكود في السلة فيظهر الخصم في طلب الشراء.</div>
+    <div class="row" style="margin-top:10px"><div><label>الكود</label><input class="in" id="cpCode" placeholder="مثال: EID15" style="text-transform:uppercase;direction:ltr;text-align:right"></div><div><label>نسبة الخصم %</label><input class="in" id="cpPct" type="number" min="1" max="90" inputmode="numeric" placeholder="10"></div></div>
+    <div class="row"><div><label>ينتهي بتاريخ (آخر يوم يعمل فيه)</label><input class="in" id="cpUntil" type="date"></div><div><label>ملاحظة</label><input class="in" id="cpNote" placeholder="اختياري"></div></div>
+    <button type="button" class="btn primary" id="cpAdd" style="width:100%;margin-top:10px">＋ إضافة الكود</button>
+    <div class="secttl">الأكواد</div>
+    <div id="cpList"></div>
+    <div class="actions"><button type="button" class="btn primary" id="cpClose">رجوع</button></div>
+  </div>
+</div>
 <div id="opWrap">
   <div class="sheet">
     <h2>📋 لصق طلب جديد</h2>
@@ -517,9 +534,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
       <div class="row"><div><label>اسم العميل</label><input class="in" id="opN"></div><div><label>رقم الهاتف</label><input class="in" id="opP" inputmode="tel"></div></div>
       <div><label>العنوان</label><input class="in" id="opA"></div>
       <div><label>ملاحظات</label><input class="in" id="opM"></div>
+      <div class="row"><div><label>كود الخصم</label><input class="in" id="opC" placeholder="اختياري" style="text-transform:uppercase;direction:ltr;text-align:right"></div><div><label>نسبة الخصم %</label><input class="in" id="opD" type="number" min="0" max="90" inputmode="numeric"></div></div>
+      <div class="cpst" id="opCst"></div>
       <div class="secttl">المنتجات المطلوبة</div>
       <div id="opLines"></div>
       <select class="in" id="opAdd" style="margin-top:8px"></select>
+      <div id="opDiscRow" class="kv" style="color:var(--danger);margin-top:8px" hidden></div>
       <div class="totbar"><span>الإجمالي</span><span id="opTot">0</span></div>
       <div class="actions"><button type="button" class="btn" id="opBack">رجوع</button><button type="button" class="btn primary" id="opSave">✅ موافقة وحفظ الطلب</button></div>
     </div>
@@ -546,6 +566,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <h2>🛍️ سلة المشتريات</h2>
     <div id="cartList"></div>
     <div class="kv" style="margin-top:10px;font-size:16px"><span><b>الإجمالي</b></span><span><b id="cartTot"></b></span></div>
+    <div id="cartDisc" hidden></div>
+    <div id="cpBox" hidden><div class="cprow"><input class="in" id="ctCode" placeholder="كود الخصم (إن وُجد)" autocomplete="off"><button type="button" class="btn" id="ctCodeBtn">تطبيق</button></div><div class="cpst" id="ctCodeSt"></div></div>
     <label>الاسم</label><input class="in" id="ctN" autocomplete="name">
     <label>رقم الهاتف</label><input class="in" id="ctP" inputmode="tel" autocomplete="tel">
     <label>العنوان / المنطقة</label><input class="in" id="ctA">
@@ -944,7 +966,7 @@ function openInvForm(k){
   lines=[]; addLine(); drawLines();
   $('invWrap').classList.add('open');
 }
-function closeInvForm(){convOrd=null;closePicker();$('invWrap').classList.remove('open');}
+function closeInvForm(){convOrd=null;convCpn=null;closePicker();$('invWrap').classList.remove('open');}
 $('newInv').onclick=()=>openInvForm(view); $('invCancel').onclick=closeInvForm; $('invBg').onclick=closeInvForm;
 // fill party phone automatically for repeat customers
 $('iSup').addEventListener('change',()=>{ if(curKind!=='sale')return;
@@ -1099,6 +1121,7 @@ $('invForm').onsubmit=async e=>{
       pay:$('iPay').value,note:$('iNote').value.trim(),lines:outLines,total,status:'posted',created:now};
     if(k==='sale'){ inv.cogs=Math.round(outLines.reduce((s,l)=>s+l.qty*l.ucost,0)*100)/100; inv.cur='SYP'; inv.rate=RATE; inv.total=Math.round(outLines.reduce((s,l)=>s+l.total,0)*100)/100;
       if(outLines.every(l=>l.listPrice>0)){ inv.listTotal=Math.round(outLines.reduce((s,l)=>s+l.listPrice*l.qty,0)*100)/100; inv.discAmt=Math.round((inv.listTotal-inv.total)*100)/100; inv.discPct=inv.listTotal>0?Math.round(inv.discAmt/inv.listTotal*1000)/10:0; } }
+    if(k==='sale'&&convCpn&&convCpn.pct) inv.coupon={code:convCpn.code||'',pct:convCpn.pct};
     const nref=cols[k].doc(); await nref.set(inv);
     if(k==='sale'&&convOrd&&ordCol){ try{ await ordCol.doc(convOrd).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){} convOrd=null; }
     const agg={};
@@ -1148,7 +1171,7 @@ function openDetail(k,i){
     <table class="dt"><thead><tr><th>الصنف</th><th>الكمية</th>${sale?'<th>المعروض</th><th>الخصم</th>':''}<th>السعر</th><th>الإجمالي</th></tr></thead><tbody>
       ${(i.lines||[]).map(l=>`<tr><td>${sale?`<div style="display:flex;align-items:center;gap:8px">${linePhoto(l)?`<img src="${linePhoto(l)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;border:1px solid var(--line)">`:'<span style="width:40px;height:40px;border-radius:8px;background:var(--brand-soft);display:grid;place-items:center;flex:none">📦</span>'}<span>${esc(l.name)}</span></div>`:esc(l.name)}${l.isNew?' <span class="badge">جديد</span>':''}</td><td>${fq(l.qty)} ${esc(l.unit||'')}</td>${sale?`<td>${l.listPrice>0?fmtS(l.listPrice):'—'}</td><td style="color:${(l.disc||0)>0?'var(--danger)':'inherit'}">${l.disc!=null?pct(l.disc):'—'}</td>`:''}<td>${mf(k,unitPrice(k,l))}</td><td>${mf(k,l.total)}</td></tr>`).join('')}
     </tbody></table>
-    ${sale&&i.listTotal>0?`<div class="discbar"><span>بالسعر المعروض: ${fmtS(i.listTotal)}${S}</span><span>${i.discAmt>=0?'الخصم':'زيادة'}: <b>${fmtS(Math.abs(i.discAmt))}${S} (${pct(Math.abs(i.discPct))})</b></span></div>`:''}
+    ${sale&&i.listTotal>0?`<div class="discbar"><span>بالسعر المعروض: ${fmtS(i.listTotal)}${S}</span><span>${i.discAmt>=0?'الخصم':'زيادة'}${i.coupon&&i.coupon.code?' (كود '+esc(i.coupon.code)+')':''}: <b>${fmtS(Math.abs(i.discAmt))}${S} (${pct(Math.abs(i.discPct))})</b></span></div>`:''}
     <div class="totbar"><span>الإجمالي</span><span>${mf(k,i.total)}${cu(k)}</span></div>
     ${sale?`<div class="kv" style="margin-top:8px"><span>تكلفة البضاعة</span><span>${fmtS(i.cogs)}${S}${i.rate?` <small style="color:var(--muted)">(سعر الصرف ${fmtS(i.rate)})</small>`:''}</span>${(()=>{const dl=delivOf(i.id), ds=dl.reduce((a,e)=>a+expS(e),0); return ds>0?`<span>مصاريف التوصيل</span><span>${fmtS(ds)}${S} <small style="color:var(--muted)">(${dl.length} مصروف)</small></span><span>إجمالي التكلفة</span><span>${fmtS((Number(i.cogs)||0)+ds)}${S}</span>`:'';})()}<span>${delivSum(i.id)>0?'صافي الربح':'الربح'}</span><span style="font-weight:700;color:${profit-delivSum(i.id)<0?'var(--danger)':'var(--ok)'}">${fmtS(profit-delivSum(i.id))}${S}</span></div>
     ${i.status!=='cancelled'?`<button type="button" class="btn" id="addDeliv" style="width:100%;margin-top:8px">🚚 إضافة مصاريف توصيل لهذه الفاتورة</button>`:''}`:''}
@@ -1179,7 +1202,7 @@ function openDetail(k,i){
   $('copyInv').onclick=async()=>{
     const t=`فاتورة ${c.t} ${i.no}\nالتاريخ: ${fdate(i.date)}\n${c.party}: ${i.supplier||'—'}${i.ref?'\n'+c.ref+': '+i.ref:''}\n\n`+
       (i.lines||[]).map(l=>`- ${l.name}: ${fq(l.qty)} ${l.unit||''} × ${mf(k,unitPrice(k,l))} = ${mf(k,l.total)}`).join('\n')+
-      (sale&&i.discAmt>0?`\n\nقبل الخصم: ${fmtS(i.listTotal)}${S}\nالخصم: ${fmtS(i.discAmt)}${S} (${pct(i.discPct)})`:'')+`\n\nالإجمالي: ${mf(k,i.total)}${cu(k)}`+(sale?'':`\nالقيد: ${i.entryNo}`);
+      (sale&&i.discAmt>0?`\n\nقبل الخصم: ${fmtS(i.listTotal)}${S}\nالخصم${i.coupon&&i.coupon.code?' (كود '+i.coupon.code+')':''}: ${fmtS(i.discAmt)}${S} (${pct(i.discPct)})`:'')+`\n\nالإجمالي: ${mf(k,i.total)}${cu(k)}`+(sale?'':`\nالقيد: ${i.entryNo}`);
     try{await navigator.clipboard.writeText(t);toast('تم النسخ ✓');}catch{const b=$('invCopyBox');b.style.display='block';b.value=t;b.select();}
   };
   $('delInv').onclick=()=>{$('delBox').classList.add('show');$('cxBox')?.classList.remove('show');};
@@ -1266,7 +1289,7 @@ function pdfPageHTML(k,i){
       <tr><th style="${th}width:40px;text-align:center">#</th><th style="${th}">الصنف</th><th style="${th}">الكمية</th>${sale?`<th style="${th}">السعر قبل الخصم</th><th style="${th}">الخصم</th>`:''}<th style="${th}">سعر الوحدة (${cu(k).trim()})</th><th style="${th}">الإجمالي (${cu(k).trim()})</th></tr>
       ${rows}
     </table>
-    ${sale&&i.listTotal>0&&i.discAmt>0?`<div style="display:flex;justify-content:flex-end;gap:18px;margin-top:12px;font-size:14px;color:#5f7180"><span>المجموع قبل الخصم: <b style="color:#122430">${fmtS(i.listTotal)}${S}</b></span><span>الخصم: <b style="color:#b42318">${fmtS(i.discAmt)}${S} (${pct(i.discPct)})</b></span></div>`:''}
+    ${sale&&i.listTotal>0&&i.discAmt>0?`<div style="display:flex;justify-content:flex-end;gap:18px;margin-top:12px;font-size:14px;color:#5f7180"><span>المجموع قبل الخصم: <b style="color:#122430">${fmtS(i.listTotal)}${S}</b></span><span>الخصم${i.coupon&&i.coupon.code?' (كود '+esc(i.coupon.code)+' · '+i.coupon.pct+'%)':''}: <b style="color:#b42318">${fmtS(i.discAmt)}${S} (${pct(i.discPct)})</b></span></div>`:''}
     <div style="display:flex;justify-content:flex-end;margin-top:14px">
       <div style="background:#094363;color:#fff;border-radius:10px;padding:12px 20px;font-size:18px;font-weight:700">الإجمالي: ${mf(k,i.total)}${cu(k)}</div>
     </div>
@@ -1527,7 +1550,7 @@ async function applySeed(uid){
   }catch{}
 }
 // show forms as full pages: hide the main screen while any form is open
-(()=>{const wraps=['sheetWrap','invWrap','detWrap','stWrap','bkWrap','rateWrap','expWrap','erWrap','custWrap','cartWrap','opWrap','ordWrap'].map(id=>$(id)).filter(Boolean);
+(()=>{const wraps=['sheetWrap','invWrap','detWrap','stWrap','bkWrap','rateWrap','expWrap','erWrap','custWrap','cartWrap','opWrap','ordWrap','cpWrap'].map(id=>$(id)).filter(Boolean);
   let y=0;
   const sync=()=>{const any=wraps.some(w=>w.classList.contains('open'));
     if(any&&!document.body.classList.contains('modal')){y=window.scrollY;document.body.classList.add('modal');window.scrollTo(0,0);}
@@ -1545,6 +1568,14 @@ function renderHome(){
       <div class="gprice ${has?'':'na'}">${has?fmtS(p.price)+S:'لم يُحدد السعر'}</div></div>${out?'':`<button type="button" class="gadd${CART[p.id]?' incart':''}" data-cadd="${p.id}" aria-label="أضيفي للسلة">${CART[p.id]?'✓ '+CART[p.id]:'＋🛒'}</button>`}</div></div>`;}).join('');
   cartSync();
 }
+// ---------- discount codes (أكواد الخصم) ----------
+let coupons=[], cpnCol=null, CPN=null;
+const normCode=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,'').toUpperCase();
+async function shaHex(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rosaline-cpn:'+t)); return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+const cpnSig=()=>JSON.stringify(coupons.filter(c=>c.active!==false).map(c=>[normCode(c.code),Number(c.pct)||0,c.until||'']).sort());
+async function cpnSnap(){ const out=[]; for(const c of coupons){ if(c.active===false||!c.code||!(Number(c.pct)>0))continue; out.push({h:await shaHex(normCode(c.code)),pct:Number(c.pct),until:c.until||''}); } return out; }
+const cpnExpired=u=>!!u&&todayStr()>u;
+const cpnDisc=sub=>CPN?Math.round(sub*CPN.pct/100):0;
 // ---------- shopping cart (home showcase) ----------
 let CART={}; try{CART=JSON.parse(localStorage.getItem('rz_cart')||'{}')||{};}catch(e){CART={};}
 const STORE_WA_NO='963946360375', STORE_IG_NAME='rosaline.syria';
@@ -1574,6 +1605,9 @@ function cartDraw(){const L=cartLines(),T=cartTotal();
     <div style="flex:1;min-width:0"><b>${esc(l.p.name)}</b><div class="meta">${esc(l.p.code||'')}${cPrice(l.p)!=null?' · '+fmtS(cPrice(l.p))+S:''}</div><button type="button" class="linkbtn" data-crm="${l.p.id}">حذف</button></div>
     <div class="cq"><button type="button" data-cinc="${l.p.id}">＋</button><b>${l.q}</b><button type="button" data-cdec="${l.p.id}">−</button></div></div>`).join(''):'<div class="meta" style="padding:16px 0;text-align:center">السلة فارغة</div>';
   $('cartTot').textContent=(T.t?fmtS(T.t)+S:'—')+(T.unk?' + منتجات سعرها عند الطلب':'');
+  $('cpBox').hidden=!(SNAP&&Array.isArray(SNAP.coupons)&&SNAP.coupons.length);
+  if(CPN&&T.t){ const d=cpnDisc(T.t); $('cartDisc').hidden=false; $('cartDisc').innerHTML=`<div class="kv" style="color:var(--danger)"><span>خصم (${esc(CPN.code)} · ${CPN.pct}%)</span><span>− ${fmtS(d)}${S}</span></div><div class="kv" style="font-size:17px"><span><b>الإجمالي بعد الخصم</b></span><span><b style="color:#1f7a45">${fmtS(T.t-d)}${S}</b></span></div>`; }
+  else { $('cartDisc').hidden=true; }
   cartLinks();}
 $('cartList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.cinc||b.dataset.cdec||b.dataset.crm;if(!id)return;
   if(b.dataset.cinc){const p=items.find(x=>x.id===id); if((CART[id]||0)>=cartMax(p)){toast('الكمية المتوفرة '+fq(p.qty)+' فقط');return;} CART[id]=(CART[id]||0)+1;} else if(b.dataset.cdec){CART[id]--; if(CART[id]<=0)delete CART[id];} else delete CART[id];
@@ -1582,6 +1616,15 @@ $('cbar').onclick=()=>{ try{const s=JSON.parse(localStorage.getItem('rz_cust')||
   cartDraw(); $('cartWrap').classList.add('open'); window.scrollTo(0,0); };
 $('cartClose').onclick=()=>{$('cartWrap').classList.remove('open'); cartSync();};
 $('cartClear').onclick=()=>{CART={}; cartSync(); cartDraw(); renderHome();};
+async function cpnCheck(raw){ const code=normCode(raw); if(!code)return {err:''}; const list=(SNAP&&SNAP.coupons)||[];
+  let h=''; try{h=await shaHex(code);}catch(e){return {err:'تعذّر التحقق من الكود'};}
+  const c=list.find(x=>x.h===h); if(!c)return {err:'كود الخصم غير صحيح'}; if(cpnExpired(c.until))return {err:'انتهت صلاحية هذا الكود'};
+  return {cpn:{code,pct:Number(c.pct),until:c.until||''}}; }
+$('ctCodeBtn').onclick=async()=>{ const st=$('ctCodeSt'); const r=await cpnCheck($('ctCode').value);
+  if(r.cpn){ CPN=r.cpn; st.className='cpst ok'; st.textContent='✓ تم تطبيق خصم '+CPN.pct+'%'+(CPN.until?' (ساري حتى '+fdate(CPN.until)+')':''); try{localStorage.setItem('rz_cpn',CPN.code);}catch(e){} }
+  else { CPN=null; st.className='cpst bad'; st.textContent=r.err||'اكتبي كود الخصم أولاً'; try{localStorage.removeItem('rz_cpn');}catch(e){} }
+  cartDraw(); };
+(async()=>{ try{ const sc=localStorage.getItem('rz_cpn'); if(sc&&SNAP&&SNAP.coupons){ const r=await cpnCheck(sc); if(r.cpn){CPN=r.cpn; $('ctCode').value=sc; $('ctCodeSt').className='cpst ok'; $('ctCodeSt').textContent='✓ تم تطبيق خصم '+CPN.pct+'%';} else localStorage.removeItem('rz_cpn'); } }catch(e){} })();
 ['ctN','ctP','ctA','ctM'].forEach(id=>$(id).addEventListener('input',()=>{cartLinks(); try{localStorage.setItem('rz_cust',JSON.stringify({n:$('ctN').value.trim(),p:$('ctP').value.trim(),a:$('ctA').value.trim()}));}catch(e){}}));
 function cartGuard(e){ if(!cartLines().length){e.preventDefault(); toast('السلة فارغة'); return false;} return true; }
 // ---------- order as an image (طلب شراء) ----------
@@ -1596,7 +1639,8 @@ async function orderImage(no){
   const logo=await ldImg(LOGO), ph=await Promise.all(L.map(l=>ldImg(l.p.photo)));
   const m=document.createElement('canvas').getContext('2d'); m.font='500 32px '+F;
   const custLines=cust.map(([k,v])=>wrapT(m,v,W-2*P-210));
-  const RH=170, H=330+70+(cust.length?custLines.reduce((s,a)=>s+a.length*46,0)+60:0)+70+L.length*RH+150+110;
+  const DSC=CPN&&T.t?cpnDisc(T.t):0;
+  const RH=170, H=330+70+(cust.length?custLines.reduce((s,a)=>s+a.length*46,0)+60:0)+70+L.length*RH+150+110+(DSC?110:0);
   const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.direction='rtl';
   g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
   let y=40;
@@ -1621,9 +1665,11 @@ async function orderImage(no){
     g.font='500 29px '+F; g.fillStyle='#122430'; g.fillText('الكمية: '+l.q+(pr!=null?'  ×  '+fmtS(pr)+' ل.س':''),tx,top+114);
     g.textAlign='left'; g.font='700 32px '+F; g.fillStyle=BR; g.fillText(pr!=null?fmtS(pr*l.q)+' ل.س':'السعر عند الطلب',P,top+72);
     y+=RH; });
+  if(DSC){ y+=40; g.font='500 30px '+F; g.fillStyle='#122430'; g.textAlign='right'; g.fillText('المجموع',W-P,y); g.textAlign='left'; g.fillText(fmtS(T.t)+' ل.س',P,y);
+    y+=50; g.fillStyle='#b42318'; g.textAlign='right'; g.fillText('خصم كود '+CPN.code+' ('+CPN.pct+'%)',W-P,y); g.textAlign='left'; g.fillText('− '+fmtS(DSC)+' ل.س',P,y); y+=20; }
   y+=30; g.fillStyle=BR; g.beginPath(); g.roundRect?g.roundRect(P,y,W-2*P,96,20):g.rect(P,y,W-2*P,96); g.fill();
-  g.fillStyle='#fff'; g.textAlign='right'; g.font='700 38px '+F; g.fillText('الإجمالي',W-P-30,y+48);
-  g.textAlign='left'; g.fillText((T.t?fmtS(T.t)+' ل.س':'—')+(T.unk?' +':''),P+30,y+48); y+=96;
+  g.fillStyle='#fff'; g.textAlign='right'; g.font='700 38px '+F; g.fillText(DSC?'الإجمالي بعد الخصم':'الإجمالي',W-P-30,y+48);
+  g.textAlign='left'; g.fillText((T.t?fmtS(T.t-DSC)+' ل.س':'—')+(T.unk?' +':''),P+30,y+48); y+=96;
   if(T.unk){ g.textAlign='right'; g.font='400 24px '+F; g.fillStyle='#5f7180'; g.fillText('+ منتجات سعرها عند الطلب',W-P,y+30); }
   y+=80; g.textAlign='center'; g.fillStyle='#5f7180'; g.font='500 27px '+F; g.fillText('واتساب 0946360375   ·   إنستغرام @rosaline.syria',W/2,y);
   g.font='600 28px '+F; g.fillStyle=BR; g.fillText('شكراً لاختيارك روزالين 🌸',W/2,y+48);
@@ -1638,7 +1684,7 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
   if(!oiBlob){toast('تعذّر تجهيز الصورة');return;}
   if(oiUrl)URL.revokeObjectURL(oiUrl); oiUrl=URL.createObjectURL(oiBlob);
   $('oiImg').src=oiUrl; $('oiSave').href=oiUrl; $('oiSave').download='طلب-'+oiNo+'.jpg';
-  const msg='مرحباً روزالين 🌸 أرسلت لكم طلب الشراء رقم '+oiNo+' (الصورة مرفقة)';
+  const msg='مرحباً روزالين 🌸 أرسلت لكم طلب الشراء رقم '+oiNo+(CPN?' — كود الخصم: '+CPN.code+' ('+CPN.pct+'%)':'')+' (الصورة مرفقة)';
   const ch=$('oiChat');
   if(via==='wa'){ ch.href='https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(msg); ch.textContent='💬 فتح محادثة واتساب روزالين'; ch.target='_blank'; }
   else { ch.href=igHref(); ch.textContent='📷 فتح إنستغرام روزالين'; ch.target=ch.href.startsWith('intent:')?'_self':'_blank'; }
@@ -2064,12 +2110,35 @@ $('drawer').addEventListener('click',e=>{
   if(b.dataset.go==='rate'){openRate();return;}
   if(b.dataset.go==='pubstore'){publishStore();return;}
   if(b.dataset.go==='storefile'){makeStoreFile();return;}
+  if(b.dataset.go==='coupons'){openCoupons();return;}
   if(b.dataset.go==='budget'||b.dataset.go==='expenses'||b.dataset.go==='customers'||b.dataset.go==='orders'){view=b.dataset.go;render();window.scrollTo(0,0);return;}
   document.querySelector(`.tab[data-v=${b.dataset.go}]`).click(); window.scrollTo(0,0);
 });
 
+// ---------- coupon management (owner) ----------
+function cpnStatus(c){ if(c.active===false)return ['موقوف','#5f7180']; if(cpnExpired(c.until))return ['منتهي','#b42318']; return ['ساري','#1f7a45']; }
+function renderCoupons(){ const L=coupons.slice().sort((a,b)=>(b.created||0)-(a.created||0));
+  $('cpList').innerHTML=L.length?L.map(c=>{const st=cpnStatus(c); return `<div class="cpitem"><div class="pc">${Number(c.pct)||0}%</div>
+    <div style="flex:1;min-width:0"><b class="code">${esc(c.code)}</b> <span style="font-size:12px;font-weight:700;color:${st[1]}">● ${st[0]}</span>
+    <div style="font-size:12px;color:var(--muted)">${c.until?'ينتهي '+fdate(c.until):'بدون تاريخ انتهاء'}${c.note?' · '+esc(c.note):''}</div></div>
+    <button type="button" class="linkbtn" data-cpt="${c.id}">${c.active===false?'تفعيل':'إيقاف'}</button><button type="button" class="xbtn" data-cpd="${c.id}">حذف</button></div>`;}).join('')
+    :'<div class="empty" style="padding:14px">لا توجد أكواد خصم بعد.</div>'; }
+function openCoupons(){ if(!cpnCol){toast('التخزين غير متاح الآن');return;} $('cpCode').value=''; $('cpPct').value=''; $('cpNote').value='';
+  const d=new Date(); d.setMonth(d.getMonth()+1); $('cpUntil').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  renderCoupons(); $('cpWrap').classList.add('open'); window.scrollTo(0,0); }
+$('cpClose').onclick=()=>$('cpWrap').classList.remove('open');
+$('cpAdd').onclick=async()=>{ const code=normCode($('cpCode').value), pc=Number($('cpPct').value), u=$('cpUntil').value;
+  if(!code||code.length<3){toast('اكتب كوداً من 3 أحرف على الأقل');return;} if(!/^[A-Z0-9\-_]+$/.test(code)){toast('الكود بالأحرف الإنجليزية والأرقام فقط');return;}
+  if(!(pc>0&&pc<=90)){toast('نسبة الخصم بين 1 و 90');return;} if(!u){toast('حدد تاريخ انتهاء الكود');return;}
+  if(coupons.some(c=>normCode(c.code)===code)){toast('هذا الكود موجود مسبقاً');return;}
+  try{ await cpnCol.doc().set({code,pct:Math.round(pc*10)/10,until:u,note:$('cpNote').value.trim(),active:true,created:Date.now()}); toast('تمت إضافة الكود '+code+' ✓'); $('cpCode').value=''; $('cpPct').value=''; $('cpNote').value=''; }
+  catch(e){toast('تعذّر الحفظ');} };
+$('cpList').addEventListener('click',async e=>{ const t=e.target.closest('[data-cpt]'), d=e.target.closest('[data-cpd]');
+  if(t){const c=coupons.find(x=>x.id===t.dataset.cpt); if(c) try{await cpnCol.doc(c.id).update({active:c.active===false});}catch(err){toast('تعذّر الحفظ');} }
+  if(d){ if(!confirmTap(d,'تأكيد؟'))return; try{await cpnCol.doc(d.dataset.cpd).delete();}catch(err){toast('تعذّر الحذف');} } });
+function cpnLookup(code){ const c=coupons.find(x=>normCode(x.code)===normCode(code)); return c||null; }
 // ---------- purchase requests (طلبات الشراء) — owner only ----------
-let orders=[], ordCol=null, ordFilter='new', opLines=[], curOrd=null, convOrd=null, opRaw='';
+let orders=[], ordCol=null, ordFilter='new', opLines=[], curOrd=null, convOrd=null, convCpn=null, opRaw='';
 const AR_D='٠١٢٣٤٥٦٧٨٩';
 const numOf=x=>{const t=String(x??'').replace(/[٠-٩]/g,d=>AR_D.indexOf(d)).replace(/[٬,\s]/g,'').replace('٫','.'); const n=parseFloat(t); return isNaN(n)?null:n;};
 function ordBadges(){ const n=orders.filter(o=>o.status==='new').length;
@@ -2080,8 +2149,9 @@ function findProd(code,name){
   if(n){const p=items.find(x=>(x.name||'').trim()===n)||items.find(x=>x.name&&(n.includes(x.name.trim())||x.name.includes(n))); if(p)return p;}
   return null; }
 function parseOrder(t){
-  const o={name:'',phone:'',addr:'',note:'',lines:[]}; let cur=null;
+  const o={name:'',phone:'',addr:'',note:'',code:'',pct:0,lines:[]}; let cur=null;
   for(const raw of String(t||'').split(/\r?\n/)){ const L=raw.replace(/[‎‏*_]/g,'').trim(); if(!L)continue;
+    let cm=L.match(/(?:كود الخصم|كود خصم|خصم كود)\s*[:：]?\s*([A-Za-z0-9\-_]+)(?:[^0-9٠-٩]*([0-9٠-٩.]+)\s*[%٪])?/); if(cm){o.code=normCode(cm[1]); if(cm[2])o.pct=numOf(cm[2]); if(/^(المجموع|الإجمالي)/.test(L)===false){cur=null; continue;}}
     let m=L.match(/^(الاسم|اسم العميل|الهاتف|رقم الهاتف|التلفون|الموبايل|العنوان|العنوان \/ المنطقة|المنطقة|ملاحظات|ملاحظة)\s*[:：]\s*(.*)$/);
     if(m){const k=m[1],v=m[2].trim(); if(/اسم/.test(k))o.name=v; else if(/هاتف|تلفون|موبايل/.test(k))o.phone=v; else if(/عنوان|منطقة/.test(k))o.addr=o.addr?o.addr+'، '+v:v; else o.note=v; cur=null; continue;}
     m=L.match(/^([0-9٠-٩]+)\s*[.)\-–]\s*(.+)$/);
@@ -2094,13 +2164,22 @@ function parseOrder(t){
     return {pid:p?p.id:'',name:p?p.name:l.name,code:p?(p.code||''):l.code,qty:l.qty,price:l.price!=null?l.price:lp};});
   return o; }
 function opTotal(){return opLines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0);}
+function opPct(){const v=Number($('opD').value); return v>0&&v<=90?v:0;}
+function opTotShow(){ const sub=opTotal(), pc=opPct(), d=Math.round(sub*pc/100);
+  $('opDiscRow').hidden=!pc; if(pc)$('opDiscRow').innerHTML=`<span>المجموع ${fmtS(sub)}${S} · خصم ${pc}%${$('opC').value.trim()?' ('+esc(normCode($('opC').value))+')':''}</span><span>− ${fmtS(d)}${S}</span>`;
+  $('opTot').textContent=fmtS(sub-d)+S; }
+function opCodeCheck(){ const code=normCode($('opC').value), st=$('opCst'); if(!code){st.textContent='';return;}
+  const c=cpnLookup(code); if(!c){st.className='cpst bad'; st.textContent='هذا الكود غير موجود في أكواد الخصم';}
+  else { if(!$('opD').value)$('opD').value=c.pct; const ex=cpnExpired(c.until)||c.active===false; st.className='cpst '+(ex?'bad':'ok'); st.textContent=ex?'⚠︎ الكود '+(c.active===false?'موقوف':'منتهي منذ '+fdate(c.until)):'✓ كود ساري: خصم '+c.pct+'%'; }
+  opTotShow(); }
+$('opC').addEventListener('change',opCodeCheck); $('opD').addEventListener('input',opTotShow);
 function opDraw(){
   $('opLines').innerHTML=opLines.length?opLines.map((l,i)=>{const p=items.find(x=>x.id===l.pid);
     return `<div class="opl">${p&&p.photo?`<img src="${p.photo}" alt="">`:'<span class="ni">👜</span>'}
     <div style="flex:1;min-width:0"><b style="font-size:14px">${esc(l.name)}</b><div style="font-size:12px;color:var(--muted)">${esc(l.code||'')}${p?' · المتوفر '+fq(p.qty):''}</div>${p?'':'<div class="miss">غير موجود في المخزن</div>'}
     <div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px">الكمية <input type="number" min="1" inputmode="numeric" data-oq="${i}" value="${l.qty}"> السعر <input type="number" min="0" inputmode="numeric" data-op="${i}" value="${l.price??''}" style="width:96px"></div></div>
     <button type="button" class="xbtn" data-orm="${i}">حذف</button></div>`;}).join(''):'<div class="empty" style="padding:14px">لم أجد منتجات في الرسالة. أضف المنتجات من القائمة بالأسفل.</div>';
-  $('opTot').textContent=fmtS(opTotal())+S;
+  opTotShow();
   const sorted=[...items].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
   $('opAdd').innerHTML='<option value="">＋ إضافة منتج للطلب</option>'+sorted.map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' ('+esc(p.code)+')':''}</option>`).join('');
 }
@@ -2110,7 +2189,7 @@ function openPaste(){ if(!ordCol){toast('التخزين غير متاح الآن
 $('ordPaste').onclick=openPaste;
 $('opCancel').onclick=()=>$('opWrap').classList.remove('open');
 $('opBack').onclick=()=>{$('opStep2').hidden=true;$('opStep1').hidden=false;};
-function opFill(o){ $('opN').value=o.name||''; $('opP').value=o.phone||''; $('opA').value=o.addr||''; $('opM').value=o.note||''; opLines=o.lines||[];
+function opFill(o){ $('opN').value=o.name||''; $('opP').value=o.phone||''; $('opA').value=o.addr||''; $('opM').value=o.note||''; opLines=o.lines||[]; $('opC').value=o.code||''; $('opD').value=o.pct||''; $('opCst').textContent=''; if(o.code)setTimeout(opCodeCheck,0);
   $('opStep1').hidden=true; $('opStep2').hidden=false; opDraw(); }
 $('opRead').onclick=()=>{ opRaw=$('opTxt').value; const o=parseOrder(opRaw);
   if(!o.lines.length&&!o.name&&!o.phone){ if(!opRaw.trim()){toast('الصق رسالة الطلب أولاً');return;} }
@@ -2128,21 +2207,21 @@ $('opImgIn').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!
   try{ const img=await shrinkBlob(f,1600); if(!img)throw new Error('img');
     const cat=items.slice(0,400).map(p=>(p.code||'-')+' | '+(p.name||'')).join('\n');
     const prompt='أنت تقرأ صورة طلب شراء لمتجر "روزالين" للشنط والساعات والأحذية النسائية. قد تكون الصورة طلب شراء مطبوعاً من المتجر، أو لقطة شاشة لمحادثة واتساب/إنستغرام، أو ورقة مكتوبة باليد.\n'+
-      'استخرج بيانات الطلب وأعد JSON فقط بهذا الشكل بالضبط بدون أي شرح:\n{"name":"","phone":"","address":"","note":"","lines":[{"name":"","code":"","qty":1,"price":null}]}\n'+
-      'القواعد: name اسم العميل، phone رقم هاتفه كما هو، address العنوان أو المنطقة، note الملاحظات. لكل منتج: name اسمه، code كوده إن وُجد، qty الكمية (رقم)، price سعر القطعة الواحدة بالليرة رقماً بدون فواصل أو null إن لم يُذكر. لا تضع الإجمالي كمنتج. اترك الحقل فارغاً "" إن لم يظهر في الصورة. حوّل الأرقام العربية إلى أرقام عادية.\n'+
+      'استخرج بيانات الطلب وأعد JSON فقط بهذا الشكل بالضبط بدون أي شرح:\n{"name":"","phone":"","address":"","note":"","discount_code":"","discount_pct":null,"lines":[{"name":"","code":"","qty":1,"price":null}]}\n'+
+      'القواعد: name اسم العميل، phone رقم هاتفه كما هو، address العنوان أو المنطقة، note الملاحظات. لكل منتج: name اسمه، code كوده إن وُجد، qty الكمية (رقم)، price سعر القطعة الواحدة بالليرة رقماً بدون فواصل أو null إن لم يُذكر. لا تضع الإجمالي أو الخصم كمنتج. discount_code كود الخصم إن ظهر (مثل «خصم كود EID15 (15%)») وdiscount_pct نسبته رقماً، وسعر المنتج هو سعره قبل الخصم. اترك الحقل فارغاً "" إن لم يظهر في الصورة. حوّل الأرقام العربية إلى أرقام عادية.\n'+
       'هذه قائمة منتجات المتجر (الكود | الاسم) لتساعدك على مطابقة الأسماء والأكواد:\n'+cat;
     const r=await SAMPLE.json(prompt,{images:[img],modelTier:'default'});
     const v=(r&&typeof r==='object'&&!Array.isArray(r))?r:{};
     const ls=(Array.isArray(v.lines)?v.lines:[]).map(l=>{const p=findProd(String(l.code||''),String(l.name||'')); const lp=p&&p.price!==''&&p.price!=null?Number(p.price):null; const pr=numOf(l.price);
       return {pid:p?p.id:'',name:p?p.name:String(l.name||''),code:p?(p.code||''):String(l.code||''),qty:Math.max(1,numOf(l.qty)||1),price:pr!=null?pr:lp};}).filter(l=>l.name);
     if(!ls.length&&!v.name&&!v.phone){toast('لم أستطع قراءة طلب من هذه الصورة');return;}
-    opRaw='[صورة] '+(f.name||''); opFill({name:String(v.name||''),phone:String(v.phone||''),addr:String(v.address||''),note:String(v.note||''),lines:ls});
+    opRaw='[صورة] '+(f.name||''); opFill({name:String(v.name||''),phone:String(v.phone||''),addr:String(v.address||''),note:String(v.note||''),code:normCode(v.discount_code||''),pct:numOf(v.discount_pct)||0,lines:ls});
     toast('تمت قراءة الصورة ✓ راجع البيانات قبل الحفظ');
   }catch(err){ console.warn(err); toast(err&&err.code==='not_granted'?'لم يُسمح بالقراءة من الصور':err&&err.code==='rate_limited'?'حاول بعد قليل':'تعذّرت قراءة الصورة'); }
   finally{ btn.disabled=false; btn.textContent='📷 قراءة الطلب من صورة'; st.textContent=old; }
 };
 $('opLines').addEventListener('input',e=>{const q=e.target.dataset.oq,pr=e.target.dataset.op;
-  if(q!=null){opLines[q].qty=Math.max(1,numOf(e.target.value)||1);} if(pr!=null){opLines[pr].price=numOf(e.target.value);} $('opTot').textContent=fmtS(opTotal())+S;});
+  if(q!=null){opLines[q].qty=Math.max(1,numOf(e.target.value)||1);} if(pr!=null){opLines[pr].price=numOf(e.target.value);} opTotShow();});
 $('opLines').addEventListener('click',e=>{const r=e.target.closest('[data-orm]'); if(!r)return; opLines.splice(Number(r.dataset.orm),1); opDraw();});
 $('opAdd').onchange=e=>{const p=items.find(x=>x.id===e.target.value); if(!p)return; const ex=opLines.find(l=>l.pid===p.id);
   if(ex)ex.qty=(Number(ex.qty)||0)+1; else opLines.push({pid:p.id,name:p.name,code:p.code||'',qty:1,price:p.price!==''&&p.price!=null?Number(p.price):null}); opDraw();};
@@ -2151,7 +2230,8 @@ $('opSave').onclick=async()=>{
   const b=$('opSave'); b.disabled=true;
   try{ const seq=orders.reduce((m,o)=>Math.max(m,Number(o.seq)||0),0)+1;
     const ls=opLines.map(l=>{const q=Number(l.qty)||1, pr=l.price==null||l.price===''?null:Number(l.price); return {pid:l.pid||'',name:l.name||'',code:l.code||'',qty:q,price:pr,total:pr==null?0:Math.round(q*pr*100)/100};});
-    const o={seq,no:'OR-'+pad(seq),date:todayStr(),name:$('opN').value.trim(),phone:$('opP').value.trim(),address:$('opA').value.trim(),note:$('opM').value.trim(),lines:ls,total:Math.round(ls.reduce((s,l)=>s+l.total,0)*100)/100,status:'new',created:Date.now(),raw:opRaw.slice(0,4000)};
+    const sub=Math.round(ls.reduce((s,l)=>s+l.total,0)*100)/100, pc=opPct(), dAmt=Math.round(sub*pc/100);
+    const o={seq,no:'OR-'+pad(seq),date:todayStr(),name:$('opN').value.trim(),phone:$('opP').value.trim(),address:$('opA').value.trim(),note:$('opM').value.trim(),lines:ls,sub,...(pc?{disc:{code:normCode($('opC').value),pct:pc,amt:dAmt}}:{}),total:sub-dAmt,status:'new',created:Date.now(),raw:opRaw.slice(0,4000)};
     await ordCol.doc().set(o); $('opWrap').classList.remove('open'); toast(`تم حفظ طلب الشراء ${o.no} ✓`);
     if(view!=='orders'){view='orders';render();} ordFilter='new'; renderOrders();
   }catch(e){toast(e?.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّر حفظ الطلب');}
@@ -2179,7 +2259,8 @@ function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWra
     <div class="okv"><b>التاريخ</b><span>${fdate(o.date)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.note?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
     <table class="dt" style="font-size:13px"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
     ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
-    <tr class="tot"><td colspan="3">الإجمالي${unk?' (بدون المنتجات غير المسعّرة)':''}</td><td>${fmtS(o.total||0)}${S}</td></tr></table>
+    ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
+    <tr class="tot"><td colspan="3">الإجمالي${o.disc?' بعد الخصم':''}${unk?' (بدون المنتجات غير المسعّرة)':''}</td><td>${fmtS(o.total||0)}${S}</td></tr></table>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>`;
   $('ordAct').innerHTML=o.status==='new'
     ? `<button type="button" class="btn" id="ordCx" style="color:var(--danger)">إلغاء الطلب</button><button type="button" class="btn" id="ordClose">رجوع</button><button type="button" class="btn primary" id="ordConv" style="flex-basis:100%">🧾 تحويل إلى فاتورة بيع</button>`
@@ -2198,10 +2279,10 @@ function convertOrder(o){
   if(!ok.length){toast('منتجات هذا الطلب غير موجودة في المخزن');return;}
   $('ordWrap').classList.remove('open');
   openInvForm('sale'); if(!$('invWrap').classList.contains('open'))return;
-  convOrd=o.id;
-  $('iSup').value=o.name||''; $('iRef').value=o.phone||''; $('iAddr').value=o.address||''; $('iNote').value=('طلب '+o.no+(o.note?' — '+o.note:'')).slice(0,200);
+  convOrd=o.id; convCpn=o.disc&&o.disc.pct?{code:o.disc.code||'',pct:o.disc.pct}:null;
+  $('iSup').value=o.name||''; $('iRef').value=o.phone||''; $('iAddr').value=o.address||''; $('iNote').value=('طلب '+o.no+(convCpn?' — كود خصم '+(convCpn.code||'')+' ('+convCpn.pct+'%)':'')+(o.note?' — '+o.note:'')).slice(0,200);
   const c=custByKey(custKey(o.name||'')); if(c&&c.region&&!$('iReg').value)$('iReg').value=c.region;
-  lines=ok.map(l=>{const p=items.find(x=>x.id===l.pid); const pr=l.price!=null?l.price:(p&&p.price!==''&&p.price!=null?p.price:''); return {k:++lineSeq,pid:l.pid,name:'',unit:'',cat:'',price:'',qty:String(l.qty||1),cost:pr===''?'':String(pr)};});
+  lines=ok.map(l=>{const p=items.find(x=>x.id===l.pid); const pr=l.price!=null?l.price:(p&&p.price!==''&&p.price!=null?p.price:''); const np=pr===''?'':(convCpn?Math.round(Number(pr)*(1-convCpn.pct/100)):pr); return {k:++lineSeq,pid:l.pid,name:'',unit:'',cat:'',price:'',qty:String(l.qty||1),cost:np===''?'':String(np)};});
   drawLines();
   if(ok.length<(o.lines||[]).length) toast('بعض المنتجات غير موجودة في المخزن ولم تُضف');
 }
@@ -2223,7 +2304,7 @@ async function syncCatalog(){
 }
 // ---------- public storefront snapshot (embedded in the page itself, for visitors without a Claude account) ----------
 function hashStr(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36);}
-function pubSig(){return hashStr(JSON.stringify(items.slice().sort((a,b)=>a.id<b.id?-1:1).map(p=>{const d=pubOf(p);return [p.id,d.name,d.code,d.cat,d.price,d.out,d.sv,(d.photo||'').length,Math.max(0,Number(p.qty)||0)];})));}
+function pubSig(){return hashStr(JSON.stringify(items.slice().sort((a,b)=>a.id<b.id?-1:1).map(p=>{const d=pubOf(p);return [p.id,d.name,d.code,d.cat,d.price,d.out,d.sv,(d.photo||'').length,Math.max(0,Number(p.qty)||0)];}))+cpnSig());}
 function markPubState(){ if(CATMODE||!col)return; const it=$('pubItem'); if(!it)return;
   const stale=!SNAP||SNAP.sig!==pubSig(); it.textContent='🌐 تحديث صفحة المتجر العامة'+(stale?' •':''); it.style.color=stale?'var(--danger)':''; }
 function shrinkURL(src,max,q){return new Promise(res=>{ if(!src){res('');return;} const img=new Image();
@@ -2253,7 +2334,7 @@ async function publishStore(){
     const art=await claude.use('artifact'); if(!art){pubFailAt=Date.now(); pubDue=Date.now()+30000; if(!pubWarned){pubWarned=true; toast('تحديث صفحة المتجر غير متاح من هنا. افتح التطبيق في المتصفح');} return;}
     toast('جاري تجهيز صفحة المتجر…');
     const out=await buildSnapItems();
-    const snap={at:Date.now(),sig:pubSig(),items:out};
+    const snap={at:Date.now(),sig:pubSig(),items:out,coupons:await cpnSnap()};
     const r=await fetch('index.html',{cache:'no-store'}); if(!r.ok)throw new Error('src');
     const src=await r.text(); const a='<!--'+'SNAP-->', b='<!--'+'ENDSNAP-->';
     const i=src.indexOf(a), j=src.indexOf(b);
@@ -2275,7 +2356,7 @@ async function makeStoreFile(){
   try{
     toast('جاري تجهيز ملف المتجر…');
     const out=await buildSnapItems();
-    const snap={at:Date.now(),sig:pubSig(),items:out};
+    const snap={at:Date.now(),sig:pubSig(),items:out,coupons:await cpnSnap()};
     const r=await fetch('index.html',{cache:'no-store'}); if(!r.ok)throw new Error('src');
     const src=await r.text(); const a='<!--'+'SNAP-->', b='<!--'+'ENDSNAP-->';
     const i=src.indexOf(a), j=src.indexOf(b);
@@ -2466,6 +2547,8 @@ render();
   },err=>{clearTimeout(timer);setStatus('توقف الاتصال بالبيانات، أعد فتح الصفحة');});
   settingsRef=db.doc('data/users/'+uid+'/_settings');
   settingsRef.onSnapshot(d=>{ const r=d.exists?Number(d.data().rate)||0:0; if(r!==RATE){RATE=r; render();} },()=>{});
+  cpnCol=db.doc('data/users/'+uid+'/meta').collection('coupons');
+  cpnCol.onSnapshot(sn=>{coupons=sn.docs.map(d=>({id:d.id,...d.data()})); if($('cpWrap').classList.contains('open'))renderCoupons(); schedulePub();},()=>{});
   custCol=db.doc('data/users/'+uid+'/meta').collection('customers');
   custCol.onSnapshot(sn=>{custProfiles={}; sn.docs.forEach(d=>custProfiles[d.id]=d.data()); if(view==='customers')renderCustomers(); if(custOpen&&$('custWrap').classList.contains('open'))renderCustDetail();},()=>{});
   ordCol=db.doc('data/users/'+uid+'/meta').collection('orders');
