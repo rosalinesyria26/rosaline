@@ -344,7 +344,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     </div>
     <div class="pick">
       <label class="pickbtn primary">📷 تصوير بالكاميرا<input type="file" id="cam" accept="image/*" capture="environment"></label>
-      <label class="pickbtn">🖼️ من الألبوم<input type="file" id="gal" accept="image/*" multiple></label>
+      <label class="pickbtn">🖼️ من الألبوم<input type="file" id="gal" accept="image/*"></label>
     </div>
     <button type="button" class="linkbtn" id="rmPhoto" hidden>إزالة الصورة</button>
     <div class="sgrid" id="phGrid"></div>
@@ -744,7 +744,7 @@ let FP=[], MI=-1, FPloaded=true, FPsids=new Set();
 function drawPh(){
   photoData=MI>=0&&FP[MI]?FP[MI].img:null; showPhoto();
   $('phGrid').innerHTML=FP.map((x,k)=>`<div class="st${k===MI?' main':''}"><img src="${x.img}" alt="">${k===MI?'<span class="tag">⭐ الرئيسية</span>':''}<button type="button" class="mk${k===MI?' on':''}" data-pm="${k}" title="اجعلها الرئيسية">${k===MI?'★':'☆'}</button><button type="button" class="del" data-pd="${k}">✕</button></div>`).join('');
-  $('phHint').textContent=FP.length?`${FP.length} صورة · اضغط ☆ لاختيار الصورة الرئيسية التي تظهر في الشاشة الرئيسية، و✕ للحذف. تُحفظ التغييرات عند الضغط على «حفظ».`:'أضف صورة واحدة أو عدة صور دفعة واحدة من «من الألبوم».';
+  $('phHint').textContent=FP.length?`${FP.length} صورة · لإضافة صورة أخرى اضغط «من الألبوم» مرة ثانية · اضغط ☆ لاختيار الصورة الرئيسية التي تظهر في الشاشة الرئيسية، و✕ للحذف. تُحفظ التغييرات عند الضغط على «حفظ».`:'أضف صور المنتج من «من الألبوم» أو الكاميرا، صورة في كل مرة، وكل صورة تُضاف هنا.';
 }
 $('phGrid').addEventListener('click',e=>{ const m=e.target.closest('[data-pm]'), d=e.target.closest('[data-pd]');
   if(m){ MI=Number(m.dataset.pm); drawPh(); }
