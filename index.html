@@ -367,7 +367,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
       <div class="meta" id="spinInfo"></div>
       <div class="sgrid" id="spinGrid"></div>
       <div class="pick" id="spinPick">
-        <label class="pickbtn primary">📸 إضافة صور<input type="file" id="spinIn" accept="image/*" multiple></label>
+        <label class="pickbtn primary">📸 إضافة صورة<input type="file" id="spinIn1" accept="image/*"></label><label class="pickbtn" style="border:1px solid var(--brand);color:var(--brand)">🖼️ عدة صور<input type="file" id="spinIn" accept="image/*" multiple></label>
         <button type="button" class="pickbtn" id="spinView" style="border:1px solid var(--line)">👁️ معاينة</button>
       </div>
       <button type="button" class="linkbtn" id="spinDel" hidden>حذف الصور الإضافية</button>
@@ -1839,7 +1839,7 @@ $('vZin').onclick=()=>zoomBy(1.5); $('vZout').onclick=()=>zoomBy(1/1.5);
   window.addEventListener('mousemove',e=>{ if(md&&V.z>1){V.tx=md.tx+e.clientX-md.x;V.ty=md.ty+e.clientY-md.y;applyT();} });
   window.addEventListener('mouseup',e=>{ if(md&&V.z===1&&V.frames.length>1){const dx=e.clientX-md.x; if(Math.abs(dx)>50){V.idx+=dx<0?1:-1;applyV();}} md=null; });
 })();
-async function spinDocs(pid){ try{ const sn=await spinCol(pid).orderBy('i').get(); return sn.docs.map(d=>({id:d.id,i:Number(d.data().i)||0,img:d.data().img})).filter(x=>x.img); }catch(e){ return []; } }
+async function spinDocs(pid){ try{ const sn=await spinCol(pid).get(); return sn.docs.map(d=>({id:d.id,i:Number(d.data().i)||0,img:d.data().img})).filter(x=>x.img).sort((a,b)=>a.i-b.i); }catch(e){ console.warn(e); return []; } }
 let spinList=[];
 async function updSpinBox(){
   const p=editing; $('spinGrid').innerHTML='';
@@ -1867,18 +1867,21 @@ $('spinGrid').addEventListener('click',async e=>{
   }catch(err){ toast('تعذّر الحفظ'); }
 });
 $('spinView').onclick=()=>{ if(editing&&hasGallery(editing)) openViewer(editing); else toast('أضف صورة إضافية واحدة على الأقل'); };
-$('spinIn').addEventListener('change',async e=>{
+async function spinAdd(e){
   const files=[...(e.target.files||[])].sort((a,b)=>(a.lastModified-b.lastModified)||a.name.localeCompare(b.name));
-  e.target.value=''; if(!files.length||!editing)return;
+  e.target.value=''; if(!editing)return;
+  if(!files.length){toast('لم تصل الصور من المعرض. جرّب زر «إضافة صورة» واختر صورة واحدة في كل مرة');return;}
   const pid=editing.id; const cur=await spinDocs(pid); const room=12-cur.length;
   if(room<=0){toast('الحد الأقصى 12 صورة إضافية');return;}
   const use=files.slice(0,room); if(files.length>room) toast(`سيتم حفظ ${room} صورة فقط (الحد 12)`); else toast(`جاري حفظ ${use.length} صورة…`);
   try{
     let next=cur.reduce((m,x)=>Math.max(m,x.i),-1)+1;
-    for(const f of use){ const d=await shrink(f,560,0.65); await spinCol(pid).doc('f'+String(next).padStart(3,'0')+'-'+Date.now().toString(36)).set({i:next,img:d}); next++; }
-    await spinSync(pid,cur.length+use.length); updSpinBox(); toast('تم حفظ الصور ✓');
-  }catch(err){ toast(err?.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّر حفظ الصور'); }
-});
+    let ok=0; for(const f of use){ let d; try{ d=await shrink(f,560,0.65); }catch(er){ continue; } if(!d)continue; await spinCol(pid).doc('f'+String(next).padStart(3,'0')+'x'+Date.now().toString(36)).set({i:next,img:d}); next++; ok++; }
+    if(!ok){toast('تعذّرت قراءة الصورة المختارة');return;}
+    await spinSync(pid,cur.length+ok); updSpinBox(); toast(ok>1?`تم حفظ ${ok} صور ✓`:'تم حفظ الصورة ✓');
+  }catch(err){ console.warn(err); toast(err?.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّر حفظ الصور'+(err&&(err.code||err.message)?' ('+String(err.code||err.message).slice(0,60)+')':'')); }
+}
+$('spinIn').addEventListener('change',spinAdd); $('spinIn1').addEventListener('change',spinAdd);
 $('spinDel').onclick=async()=>{
   if(!editing)return; const pid=editing.id;
   if(!$('spinDel').dataset.ok){$('spinDel').dataset.ok='1';$('spinDel').textContent='اضغط مرة أخرى لتأكيد الحذف';return;}
