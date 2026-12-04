@@ -1706,7 +1706,8 @@ const isOut=p=>p.out!=null?!!p.out:!(Number(p.qty)>0);
 // quantities this customer already ordered (kept on this phone until the store data is refreshed)
 function heldList(){ try{ const a=JSON.parse(localStorage.getItem('rz_held')||'[]'); const since=(SNAP&&SNAP.at)||0, now=Date.now();
   return (Array.isArray(a)?a:[]).filter(h=>h&&h.pid&&h.t>since&&now-h.t<3*864e5); }catch(e){ return []; } }
-function applyHolds(list){ if(!window.STOREFILE)return list; const H=heldList(); try{localStorage.setItem('rz_held',JSON.stringify(H));}catch(e){}
+function applyHolds(list){ try{localStorage.removeItem('rz_held');}catch(e){} return list; /* quantities change only via sales invoices in the app */
+  if(!window.STOREFILE)return list; const H=heldList(); try{localStorage.setItem('rz_held',JSON.stringify(H));}catch(e){}
   if(!H.length)return list; const by={}; H.forEach(h=>by[h.pid]=(by[h.pid]||0)+(Number(h.q)||0));
   return list.map(p=>{ if(!by[p.id]||p.qty==null)return p; const q=Math.max(0,(Number(p.qty)||0)-by[p.id]); return {...p,qty:q,out:q<=0?true:p.out}; }); }
 const cPrice=p=>(p.price!==''&&p.price!=null)?Number(p.price):null;
@@ -1810,9 +1811,7 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
   toast('جاري تجهيز طلب الشراء…'); oiVia=via; oiNo=orderNo();
   try{ oiBlob=await orderImage(oiNo); }catch(err){ console.warn(err); oiBlob=null; }
   if(!oiBlob){toast('تعذّر تجهيز الصورة');return;}
-  { // order issued: reserve quantities on this phone, then empty the cart
-    const now=Date.now(); let H=[]; try{H=JSON.parse(localStorage.getItem('rz_held')||'[]')||[];}catch(e){}
-    cartLines().forEach(l=>H.push({pid:l.p.id,q:l.q,t:now,no:oiNo})); try{localStorage.setItem('rz_held',JSON.stringify(H));}catch(e){}
+  { // order issued: empty the cart (stock changes only via sales invoices)
     CART={}; cartSave(); try{localStorage.removeItem('rz_cpn');}catch(e){}
     if(SNAP&&Array.isArray(SNAP.items)&&CATMODE) items=applyHolds(SNAP.items.slice());
     $('ctM').value=''; renderHome(); cartSync(); cartDraw(); }
