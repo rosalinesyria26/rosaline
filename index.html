@@ -915,6 +915,8 @@ let invCol=null, curKind='purchase', lines=[], lineSeq=0;
 const pad=n=>String(n).padStart(4,'0');
 const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const fdate=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`;};
+const ftime=ms=>{if(!ms)return '';const d=new Date(Number(ms));let h=d.getHours();const ap=h<12?'ص':'م';h=h%12||12;return `${h}:${String(d.getMinutes()).padStart(2,'0')} ${ap}`;};
+const fdt=(s,ms)=>{const ds=s||(ms?(()=>{const d=new Date(Number(ms));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;})():'');return fdate(ds)+(ms?' · 🕒 '+ftime(ms):'');};
 const r3=n=>Math.round(n*1000)/1000;
 const nextSeq=k=>docs[k].reduce((m,i)=>Math.max(m,Number(i.seq)||0),0)+1;
 const unitPrice=(k,l)=>k==='sale'?l.price:l.cost;
@@ -1654,7 +1656,7 @@ async function orderImage(no){
   g.fillStyle=BR; g.fillRect(P,y,W-2*P,5); y+=60;
   g.textBaseline='middle'; g.fillStyle=BR; g.font='700 54px '+F; g.textAlign='right'; g.fillText('طلب شراء',W-P,y);
   g.textAlign='left'; g.font='600 30px '+F; g.fillStyle='#122430'; g.fillText(no,P,y-18);
-  g.font='400 26px '+F; g.fillStyle='#5f7180'; g.fillText(fdate(todayStr()),P,y+22); y+=70;
+  g.font='400 26px '+F; g.fillStyle='#5f7180'; g.fillText(fdate(todayStr())+'  ·  '+ftime(Date.now()),P,y+22); y+=70;
   if(cust.length){ const top=y; let yy=y+30;
     g.fillStyle='#f3f6f8'; const bh=custLines.reduce((s,a)=>s+a.length*46,0)+40; g.beginPath(); g.roundRect?g.roundRect(P,top,W-2*P,bh,20):g.rect(P,top,W-2*P,bh); g.fill();
     cust.forEach(([k,v],ix)=>{ g.textAlign='right'; g.font='600 30px '+F; g.fillStyle='#5f7180'; g.fillText(k,W-P-28,yy+4);
@@ -2259,7 +2261,7 @@ function renderOrders(){
   $('ordSum').textContent=orders.length?`${open.length} طلب قيد الانتظار · قيمتها ${fmtS(open.reduce((s,o)=>s+(Number(o.total)||0),0))}${S}`:'';
   $('ordBody').innerHTML=L.length?L.map(o=>`<div class="inv ${o.status==='cancelled'?'cx':''}" data-ord="${o.id}">
       <div style="flex:1;min-width:0"><div><span class="no">${esc(o.no)}</span> ${ostBadge(o)}</div>
-      <div class="meta">${fdate(o.date)}${o.name?' · '+esc(o.name):''}${o.phone?' · '+esc(o.phone):''}</div>
+      <div class="meta">${fdt(o.date,o.created)}${o.name?' · '+esc(o.name):''}${o.phone?' · '+esc(o.phone):''}</div>
       <div class="meta">${(o.lines||[]).length} صنف${o.saleNo?' · فاتورة '+esc(o.saleNo):''}</div></div>
       <div class="amt">${fmtS(o.total||0)}${S}</div></div>`).join('')
     :`<div class="empty">${orders.length?'لا توجد طلبات هنا.':'لا توجد طلبات شراء بعد.<br>عندما يصلك طلب على واتساب أو إنستغرام، انسخه واضغط «لصق طلب جديد».'}</div>`;
@@ -2269,7 +2271,7 @@ $('ordBody').onclick=e=>{const r=e.target.closest('[data-ord]'); if(!r)return; c
 function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWrap').classList.remove('open');return;}
   const unk=(o.lines||[]).some(l=>l.price==null);
   $('ordDet').innerHTML=`<h2 style="margin:0 0 4px">📥 طلب شراء ${esc(o.no)}</h2><div>${ostBadge(o)}</div>
-    <div class="okv"><b>التاريخ</b><span>${fdate(o.date)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.note?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
+    <div class="okv"><b>التاريخ والوقت</b><span>${fdt(o.date,o.created)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.note?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
     <table class="dt" style="font-size:13px"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
     ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
     ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
