@@ -437,6 +437,14 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <div id="lines"></div>
     <button type="button" class="btn" style="width:100%;margin-top:10px" id="addLine">＋ إضافة صنف</button>
     <div class="discbar" id="iDisc" style="display:none"></div>
+    <div id="shipRow" hidden>
+      <button type="button" class="btn" style="width:100%;margin-top:10px;border-color:var(--brand);color:var(--brand)" id="shipBtn">🚚 ربط فاتورة شحن</button>
+      <div id="shipBox" hidden style="margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff">
+        <label style="margin-top:0">فاتورة الشحن (من المصاريف)</label>
+        <select class="in" id="iShip"></select>
+        <div id="iShipInfo" class="meta" style="margin-top:6px"></div>
+      </div>
+    </div>
     <div class="totbar"><span>إجمالي الفاتورة</span><span id="iTotal">0</span></div>
     <div class="actions">
       <button type="button" class="btn" id="invCancel">إلغاء</button>
@@ -1081,6 +1089,7 @@ function openInvForm(k){
   $('iSup').value=''; $('iRef').value=''; $('iReg').value=''; $('iAddr').value=''; $('iPay').value='cash'; $('iNote').value='';
   $('regRow').hidden=k!=='sale'; $('regs').innerHTML=[...new Set(docs.sale.map(i=>i.region).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   $('sups').innerHTML=[...new Set(docs[k].map(i=>i.supplier).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  $('shipRow').hidden=k!=='purchase'; fillShipSel('',''); $('shipBox').hidden=true;
   lines=[]; addLine(); drawLines();
   $('invWrap').classList.add('open');
 }
@@ -1090,6 +1099,7 @@ function editInvoice(k,i){
   editInv=i; $('iTitle').textContent=`تعديل فاتورة ${K[k].t} ${i.no}`; $('iNo').value=i.no; $('iDate').value=i.date||todayStr();
   $('iSup').value=i.supplier||''; $('iRef').value=i.ref||''; $('iReg').value=i.region||''; $('iAddr').value=i.address||''; $('iPay').value=i.pay||'cash'; $('iNote').value=i.note||'';
   lines=(i.lines||[]).map(l=>({k:++lineSeq,pid:l.pid,name:'',unit:'',cat:'',price:'',qty:String(l.qty),cost:String(k==='sale'?l.price:l.cost)})); if(!lines.length)addLine(); drawLines();
+  if(k==='purchase'){ fillShipSel(i.ship?.expId||'',i.id); $('shipBox').hidden=!i.ship; updTotal(); }
   $('invSave').textContent='حفظ التعديل'; window.scrollTo(0,0);
 }
 function closeInvForm(){convOrd=null;convCpn=null;editInv=null;closePicker();$('invWrap').classList.remove('open');}
@@ -1152,6 +1162,7 @@ function updTotal(){
     const d=ok&&lt>0?discInfo(lt,t):null; box.style.display=d?'':'none';
     if(d) box.innerHTML=`<span>بالسعر المعروض: ${fmtS(lt)}${S}</span><span>${d.amt>=0?'الخصم':'زيادة'}: <b>${fmtS(Math.abs(d.amt))}${S} (${pct(Math.abs(d.pct))})</b></span>`; }
   else box.style.display='none';
+  if(curKind==='purchase')shipInfo(t);
   return t;
 }
 $('lines').addEventListener('input',e=>{
@@ -1220,6 +1231,8 @@ $('invForm').onsubmit=async e=>{
     if(l.cost===''||Number(l.cost)<0){toast(`أدخل ${c.priceLabel} في الصنف ${ix+1}`);return;}
   }
   if(k==='sale'&&!(RATE>0)){toast('حدد سعر صرف الدينار بالليرة أولاً من القائمة ☰');return;}
+  const shipE=k==='purchase'&&$('iShip').value?expenses.find(x=>x.id===$('iShip').value):null;
+  if(shipE&&shipKOf(shipE)==null){toast('فاتورة الشحن بالليرة: حدد سعر صرف الدينار أولاً من القائمة ☰');return;}
   if(k==='sale'){
     const need={}; used.forEach(l=>need[l.pid]=(need[l.pid]||0)+Number(l.qty));
     for(const [pid,q] of Object.entries(need)){const p=items.find(x=>x.id===pid);
@@ -1244,20 +1257,22 @@ $('invForm').onsubmit=async e=>{
       else outLines.push({pid,name,unit,qty,cost:up,total,isNew:l.pid==='__new'});
     }
     const total=r3(outLines.reduce((s,l)=>s+l.total,0));
+    const shipInv=shipE?allocShip(outLines,total,shipE):null;
     const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:$('iDate').value,supplier:$('iSup').value.trim(),ref:$('iRef').value.trim(),...(k==='sale'&&$('iReg').value.trim()?{region:$('iReg').value.trim()}:{}),...(k==='sale'&&$('iAddr').value.trim()?{address:$('iAddr').value.trim()}:{}),
       pay:$('iPay').value,note:$('iNote').value.trim(),lines:outLines,total,status:'posted',created:now};
     if(k==='sale'){ inv.cogs=Math.round(outLines.reduce((s,l)=>s+l.qty*l.ucost,0)*100)/100; inv.cur='SYP'; inv.rate=RATE; inv.total=Math.round(outLines.reduce((s,l)=>s+l.total,0)*100)/100;
       if(outLines.every(l=>l.listPrice>0)){ inv.listTotal=Math.round(outLines.reduce((s,l)=>s+l.listPrice*l.qty,0)*100)/100; inv.discAmt=Math.round((inv.listTotal-inv.total)*100)/100; inv.discPct=inv.listTotal>0?Math.round(inv.discAmt/inv.listTotal*1000)/10:0; } }
     if(k==='sale'&&convCpn&&convCpn.pct) inv.coupon={code:convCpn.code||'',pct:convCpn.pct};
+    if(shipInv){ inv.ship=shipInv; inv.landed=r3(total+shipInv.k); }
     if(editInv){ const old=editInv;
       Object.assign(inv,{seq:old.seq,no:old.no,entryNo:old.entryNo,created:old.created||now,edited:now}); if(old.coupon&&!inv.coupon)inv.coupon=old.coupon;
       // 1) undo the old invoice on stock, 2) apply the new lines — one write per product
       const st={}; const S0=pid=>{ if(!st[pid]){ const p=items.find(x=>x.id===pid); st[pid]={q:Math.max(0,Number(p?.qty)||0),c:(p&&p.cost!==''&&p.cost!=null)?Number(p.cost):null,last:p?.lastCost,touched:false,costCh:false}; } return st[pid]; };
-      if(old.status!=='cancelled'){ const oa={}; for(const l of old.lines||[]){ (oa[l.pid]??={q:0,v:0}); oa[l.pid].q+=Number(l.qty)||0; oa[l.pid].v+=Number(l.total)||0; }
+      if(old.status!=='cancelled'){ const oa={}; for(const l of old.lines||[]){ (oa[l.pid]??={q:0,v:0}); oa[l.pid].q+=Number(l.qty)||0; oa[l.pid].v+=Number(l.landed??l.total)||0; }
         for(const [pid,a] of Object.entries(oa)){ const x=S0(pid); x.touched=true;
           if(k==='sale') x.q=r3(x.q+a.q);
           else { const bq=x.q-a.q; if(bq>0&&x.c!=null){ x.c=Math.max(0,(x.q*x.c-a.v)/bq); } x.q=Math.max(0,r3(bq)); x.costCh=true; } } }
-      const na={}; for(const l of outLines){ (na[l.pid]??={q:0,v:0,last:0}); na[l.pid].q+=l.qty; na[l.pid].v+=l.total; na[l.pid].last=unitPrice(k,l); }
+      const na={}; for(const l of outLines){ (na[l.pid]??={q:0,v:0,last:0}); na[l.pid].q+=l.qty; na[l.pid].v+=(l.landed??l.total); na[l.pid].last=unitPrice(k,l); }
       for(const [pid,a] of Object.entries(na)){ const x=S0(pid); x.touched=true;
         if(k==='sale') x.q=Math.max(0,r3(x.q-a.q));
         else { x.c=(x.c==null||x.q===0)?a.v/a.q:(x.q*x.c+a.v)/(x.q+a.q); x.q=r3(x.q+a.q); x.last=a.last; x.costCh=true; } }
@@ -1265,12 +1280,14 @@ $('invForm').onsubmit=async e=>{
         const upd={qty:x.q,updated:Date.now()}; if(k!=='sale'&&x.costCh&&x.c!=null){ upd.cost=r3(x.c); if(x.last!=null)upd.lastCost=x.last; const ap=AUTOP?autoPriceOf(r3(x.c)):null; if(ap!=null)upd.price=ap; }
         await col.doc(pid).update(upd); }
       await cols[k].doc(old.id).set({...inv,status:'posted'});
+      if(k==='purchase') await linkShip(old.ship?.expId,shipInv?.expId,old.id,inv.no);
       closeInvForm(); toast(`تم حفظ تعديل ${inv.no} وتحديث المخزن ✓`); return;
     }
     const nref=cols[k].doc(); await nref.set(inv);
+    if(shipInv) await linkShip('',shipInv.expId,nref.id,inv.no);
     if(k==='sale'&&convOrd&&ordCol){ try{ await ordCol.doc(convOrd).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){} convOrd=null; }
     const agg={};
-    for(const l of outLines){(agg[l.pid]??={qty:0,val:0,last:0}); agg[l.pid].qty+=l.qty; agg[l.pid].val+=l.total; agg[l.pid].last=unitPrice(k,l);}
+    for(const l of outLines){(agg[l.pid]??={qty:0,val:0,last:0}); agg[l.pid].qty+=l.qty; agg[l.pid].val+=(l.landed??l.total); agg[l.pid].last=unitPrice(k,l);}
     for(const [pid,a] of Object.entries(agg)){
       const p=items.find(x=>x.id===pid); const oldQ=Math.max(0,Number(p?.qty)||0);
       if(k==='sale'){
@@ -1291,7 +1308,9 @@ $('invForm').onsubmit=async e=>{
 function entryRows(k,i){
   if(k==='purchase'){
     const cr=i.pay==='credit'?`ح/ الموردين${i.supplier?' – '+i.supplier:''}`:payAcct(i.pay);
-    return [['ح/ المخزون',i.total,''],[cr,'',i.total]];
+    const r=[['ح/ المخزون',i.total,''],[cr,'',i.total]];
+    if(i.ship&&i.ship.k>0) r.push(['ح/ المخزون (تحميل شحن)',i.ship.k,''],['ح/ مصاريف الشحن '+(i.ship.no||''),'',i.ship.k]);
+    return r;
   }
   const dr=i.pay==='credit'?`ح/ العملاء${i.supplier?' – '+i.supplier:''}`:payAcct(i.pay);
   const rows=[[dr,i.total,''],['ح/ المبيعات','',i.total]];
@@ -1319,6 +1338,7 @@ function openDetail(k,i){
     </tbody></table>
     ${sale&&i.listTotal>0?`<div class="discbar"><span>بالسعر المعروض: ${fmtS(i.listTotal)}${S}</span><span>${i.discAmt>=0?'الخصم':'زيادة'}${i.coupon&&i.coupon.code?' (كود '+esc(i.coupon.code)+')':''}: <b>${fmtS(Math.abs(i.discAmt))}${S} (${pct(Math.abs(i.discPct))})</b></span></div>`:''}
     <div class="totbar"><span>الإجمالي</span><span>${mf(k,i.total)}${cu(k)}</span></div>
+    ${!sale&&i.ship?shipDetailHTML(i):''}
     ${sale?`<div class="kv" style="margin-top:8px"><span>تكلفة البضاعة</span><span>${fmtS(i.cogs)}${S}${i.rate?` <small style="color:var(--muted)">(سعر الصرف ${fmtS(i.rate)})</small>`:''}</span>${(()=>{const dl=delivOf(i.id), ds=dl.reduce((a,e)=>a+expS(e),0); return ds>0?`<span>مصاريف التوصيل</span><span>${fmtS(ds)}${S} <small style="color:var(--muted)">(${dl.length} مصروف)</small></span><span>إجمالي التكلفة</span><span>${fmtS((Number(i.cogs)||0)+ds)}${S}</span>`:'';})()}<span>${delivSum(i.id)>0?'صافي الربح':'الربح'}</span><span style="font-weight:700;color:${profit-delivSum(i.id)<0?'var(--danger)':'var(--ok)'}">${fmtS(profit-delivSum(i.id))}${S}</span></div>
     ${i.status!=='cancelled'?`<button type="button" class="btn" id="addDeliv" style="width:100%;margin-top:8px">🚚 إضافة مصاريف توصيل لهذه الفاتورة</button>`:''}`:''}
     <div class="secttl">القيد رقم ${esc(i.entryNo)} — بتاريخ ${fdt(i.date,i.created)}</div>
@@ -1376,6 +1396,7 @@ async function deleteInvoice(k,i){
   try{
     if(i.status!=='cancelled') await reverseStock(k,i);
     await cols[k].doc(i.id).delete();
+    if(k==='purchase'&&i.ship) await linkShip(i.ship.expId,'',i.id,'');
     closeDetail(); toast(`حُذفت ${i.no} نهائياً`);
   }catch{toast('تعذّر الحذف');$('delYes').disabled=false;}
 }
@@ -1389,6 +1410,7 @@ async function cancelInvoice(k,i){
       await col.doc(pid).update({qty:r3(nq),updated:Date.now()});
     }
     await cols[k].doc(i.id).update({status:'cancelled',cancelledAt:Date.now()});
+    if(k==='purchase'&&i.ship) await linkShip(i.ship.expId,'',i.id,'');
     closeDetail(); toast(`أُلغيت ${i.no}`);
   }catch{toast('تعذّر الإلغاء');$('cxYes').disabled=false;}
 }
@@ -1440,6 +1462,7 @@ function pdfPageHTML(k,i){
     <div style="display:flex;justify-content:flex-end;margin-top:14px">
       <div style="background:#094363;color:#fff;border-radius:10px;padding:12px 20px;font-size:18px;font-weight:700">الإجمالي: ${mf(k,i.total)}${cu(k)}</div>
     </div>
+    ${!sale&&i.ship?`<div style="display:flex;justify-content:flex-end;gap:18px;margin-top:10px;font-size:14px;color:#5f7180"><span>الشحن (${esc(i.ship.no||'')}): <b style="color:#122430">${fmt(i.ship.k)}${KD}</b></span><span>الإجمالي شامل الشحن: <b style="color:#094363">${fmt(i.landed)}${KD}</b></span></div><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px"><tr><th style="${th}">الصنف</th><th style="${th}">النسبة</th><th style="${th}">حصة الشحن (د.ك)</th><th style="${th}">التكلفة شامل الشحن</th><th style="${th}">تكلفة الوحدة</th></tr>${(i.lines||[]).map(l=>`<tr><td style="${td}">${esc(l.name)}</td><td style="${td}">${i.total>0?pct(Math.round(l.total/i.total*1000)/10):'—'}</td><td style="${td}">${fmt(l.ship||0)}</td><td style="${td}">${fmt(l.landed??l.total)}</td><td style="${td}">${fmt((l.landed??l.total)/(Number(l.qty)||1))}</td></tr>`).join('')}</table>`:''}
     ${entry}
     ${sale?'<div style="text-align:center;margin-top:40px;color:#5f7180">شكراً لتعاملكم مع متجر روزالين ستور</div>':''}
     ${cx?'<div style="position:absolute;top:45%;left:0;right:0;text-align:center;font-size:110px;font-weight:700;color:rgba(180,35,24,.16);transform:rotate(-20deg)">ملغاة</div>':''}
@@ -1497,7 +1520,7 @@ function allMoves(){
     for(const l of i.lines||[]){
       const sale=k==='sale';
       mv.push({date:i.date||'',created:i.created||0,k,no:i.no,party:i.supplier||'',pid:l.pid,name:l.name,unit:l.unit||'',
-        inQ:sale?0:Number(l.qty),outQ:sale?Number(l.qty):0,price:Number(unitPrice(k,l))||0,value:Number(l.total)||0,
+        inQ:sale?0:Number(l.qty),outQ:sale?Number(l.qty):0,price:Number(unitPrice(k,l))||0,value:Number(sale?l.total:(l.landed??l.total))||0,
         cogs:sale?Number(l.qty)*(Number(l.ucost)||0):0});
     }
   }
@@ -2047,7 +2070,7 @@ function renderExpenses(){
       ${EXP_CATS.map(c=>`<div class="bcard"><span>${c}</span><b>${fmtS(tot[c]||0)}${S}</b></div>`).join('')}
     </div>
     <div class="ebox" style="margin-top:12px">${list.length?list.map(e=>`<div class="erow">
-      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}<div class="meta">${fdt(e.date,e.created)}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}<div class="meta"><b style="color:var(--brand)">${esc(expNo(e))}</b> · ${fdt(e.date,e.created)}${e.purId?` · 🔗 محمّلة على ${esc(e.purNo||'')}`:''}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
       <b style="white-space:nowrap">${e.cur==='KWD'?fmt(e.amount)+KD:fmtS(e.amount)+S}<small style="display:block;font-weight:400;color:var(--muted);font-size:11px">${e.pay==='sham'?'شام كاش':'نقدي'}</small></b>
       <button class="xbtn" data-delexp="${e.id}">🗑️</button></div>`).join(''):'<div class="erow meta">لا توجد مصاريف</div>'}</div>
     <div class="meta" style="margin:10px 0">المصاريف المسجلة بالدينار تُحسب بالليرة بسعر الصرف الحالي، وتُطرح من الأرباح في صفحة الميزانية.</div>`;
@@ -2059,7 +2082,7 @@ const delivSum=id=>delivOf(id).reduce((a,e)=>a+expS(e),0);
 function renderBudget(){
   const f=$('bFrom').value, t=$('bTo').value, inR=d=>(!f||d>=f)&&(!t||d<=t);
   const sales=docs.sale.filter(i=>i.status!=='cancelled'&&inR(i.date||'')), purch=docs.purchase.filter(i=>i.status!=='cancelled'&&inR(i.date||''));
-  const exps=expenses.filter(e=>inR(e.date||''));
+  const exps=expenses.filter(e=>inR(e.date||'')&&!e.purId);
   const rev=sales.reduce((a,i)=>a+(Number(i.total)||0),0), cogs=sales.reduce((a,i)=>a+(Number(i.cogs)||0),0), gp=rev-cogs;
   const expTot=exps.reduce((a,e)=>a+expS(e),0), net=gp-expTot;
   const credit=sales.filter(i=>i.pay==='credit').reduce((a,i)=>a+(Number(i.total)||0),0);
@@ -2298,10 +2321,47 @@ $('expForm').onsubmit=async e=>{
   e.preventDefault(); const amt=Number($('eAmt').value); if(!(amt>0)){toast('اكتب المبلغ');return;}
   $('expSave').disabled=true;
   try{ const sid=$('eCat').value==='مصاريف توصيل'?$('eSale').value:''; const si=sid?docs.sale.find(x=>x.id===sid):null;
-    await expCol.doc().set({date:$('eDate').value,cat:$('eCat').value,desc:$('eDesc').value.trim(),amount:amt,cur:$('eCur').value,pay:$('ePay').value,created:Date.now(),...(si?{saleId:si.id,saleNo:si.no}:{})});
+    await expCol.doc().set({date:$('eDate').value,cat:$('eCat').value,desc:$('eDesc').value.trim(),amount:amt,cur:$('eCur').value,pay:$('ePay').value,seq:nextExpSeq(),created:Date.now(),...(si?{saleId:si.id,saleNo:si.no}:{})});
     $('expWrap').classList.remove('open'); toast('تم حفظ المصروف ✓'); backToDet(); }
   catch{toast('تعذّر الحفظ');} finally{$('expSave').disabled=false;}
 };
+
+// ---------- expense numbers + shipping linked to purchase invoices ----------
+const expNo=e=>'EX-'+pad(e.seq||0);
+const nextExpSeq=()=>expenses.reduce((m,e)=>Math.max(m,Number(e.seq)||0),0)+1;
+let expNumbering=false;
+async function numberExpenses(){ if(expNumbering||!expCol)return; const miss=expenses.filter(e=>!e.seq).sort((a,b)=>(a.created||0)-(b.created||0)); if(!miss.length)return;
+  expNumbering=true; let n=nextExpSeq(); try{ for(const e of miss){ e.seq=n; await expCol.doc(e.id).update({seq:n++}); } }catch(err){} expNumbering=false; }
+const shipKOf=e=>e.cur==='KWD'?(Number(e.amount)||0):(RATE>0?(Number(e.amount)||0)/RATE:null);
+function fillShipSel(sel,curId){
+  const list=expenses.filter(e=>catOf(e)==='مصاريف شحن'&&(!e.purId||e.purId===curId||e.id===sel)).sort((a,b)=>(b.seq||0)-(a.seq||0));
+  $('iShip').innerHTML='<option value="">— بدون شحن —</option>'+list.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(expNo(e))} · ${fdate(e.date)} · ${e.cur==='KWD'?fmt(e.amount)+KD:fmtS(e.amount)+S}${e.desc?' · '+esc(e.desc):''}</option>`).join('');
+  if(!list.length) $('iShip').innerHTML='<option value="">لا توجد فواتير شحن غير مرتبطة — أضفها من المصاريف بنوع «مصاريف شحن»</option>';
+}
+function shipShares(lines,total,k){ // proportional to each line value; last line takes the rounding remainder
+  const base=total>0?lines.map(l=>Number(l.total)||0):lines.map(l=>Number(l.qty)||0); const B=base.reduce((a,v)=>a+v,0)||1; let acc=0;
+  return base.map((v,ix)=>{ if(ix===base.length-1)return r3(k-acc); const sh=r3(k*v/B); acc+=sh; return sh; }); }
+function allocShip(outLines,total,e){ const k=r3(shipKOf(e)); const sh=shipShares(outLines,total,k);
+  outLines.forEach((l,ix)=>{ l.ship=sh[ix]; l.landed=r3(l.total+sh[ix]); });
+  return {expId:e.id,no:expNo(e),amount:Number(e.amount)||0,cur:e.cur||'SYP',k}; }
+function shipInfo(t){ const box=$('iShipInfo'); if(!box)return; const e=expenses.find(x=>x.id===$('iShip').value);
+  $('shipBtn').textContent=e?`🚚 فاتورة الشحن: ${expNo(e)}`:'🚚 ربط فاتورة شحن';
+  if(!e){box.innerHTML='اختر فاتورة شحن لتوزيع قيمتها على الأصناف حسب نسبة قيمة كل صنف.';return;}
+  const k=shipKOf(e); if(k==null){box.innerHTML='<span style="color:var(--danger)">حدد سعر صرف الدينار أولاً لتحويل قيمة الشحن.</span>';return;}
+  const ls=lines.filter(l=>l.pid&&Number(l.qty)>0).map(l=>{const p=items.find(x=>x.id===l.pid); return {name:l.pid==='__new'?(l.name||'منتج جديد'):(p?.name||''),qty:Number(l.qty)||0,total:r3((Number(l.qty)||0)*(Number(l.cost)||0))};});
+  const sh=shipShares(ls,t,r3(k));
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;color:var(--ink);font-weight:600"><span>قيمة الشحن</span><span>${fmt(k)}${KD}${e.cur!=='KWD'?` <small style="color:var(--muted)">(${fmtS(e.amount)}${S})</small>`:''}</span></div>
+    <div style="display:flex;justify-content:space-between;color:var(--brand);font-weight:700;margin:2px 0 6px"><span>الإجمالي شامل الشحن</span><span>${fmt(t+k)}${KD}</span></div>
+    ${ls.length?`<table class="dt" style="font-size:12px"><thead><tr><th>الصنف</th><th>النسبة</th><th>حصة الشحن</th><th>الوحدة بعد الشحن</th></tr></thead><tbody>${ls.map((l,ix)=>`<tr><td>${esc(l.name)}</td><td>${t>0?pct(Math.round(l.total/t*1000)/10):'—'}</td><td>${fmt(sh[ix])}</td><td>${fmt((l.total+sh[ix])/(l.qty||1))}</td></tr>`).join('')}</tbody></table>`:''}
+    <div style="margin-top:4px">يُوزَّع الشحن عند الحفظ ويُضاف إلى تكلفة الأصناف في المخزن.</div>`; }
+$('shipBtn').onclick=()=>{ $('shipBox').hidden=!$('shipBox').hidden; if(!$('shipBox').hidden)updTotal(); };
+$('iShip').addEventListener('change',()=>updTotal());
+async function linkShip(oldId,newId,purId,purNo){ if(!expCol||oldId===newId&&!newId)return;
+  try{ if(oldId&&oldId!==newId) await expCol.doc(oldId).update({purId:'',purNo:''}); if(newId) await expCol.doc(newId).update({purId,purNo}); }catch(err){} }
+function shipDetailHTML(i){ const sp=i.ship;
+  return `<div class="kv" style="margin-top:8px"><span>🚚 فاتورة الشحن</span><span>${esc(sp.no||'')} · ${fmt(sp.k)}${KD}${sp.cur!=='KWD'?` <small style="color:var(--muted)">(${fmtS(sp.amount)}${S})</small>`:''}</span><span><b>الإجمالي شامل الشحن</b></span><span><b>${fmt(i.landed)}${KD}</b></span></div>
+    <div class="secttl">توزيع الشحن على الأصناف</div>
+    <table class="dt"><thead><tr><th>الصنف</th><th>النسبة</th><th>حصة الشحن</th><th>الوحدة بعد الشحن</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${esc(l.name)}</td><td>${i.total>0?pct(Math.round(l.total/i.total*1000)/10):'—'}</td><td>${fmt(l.ship||0)}</td><td>${fmt((l.landed??l.total)/(Number(l.qty)||1))}</td></tr>`).join('')}</tbody></table>`; }
 
 // ---------- cash accounts: النقدي / شام كاش ----------
 let cashCol=null, cashMoves=[], CASHACC='cash';
@@ -2939,7 +2999,7 @@ render();
   cashCol=db.doc('data/users/'+uid+'/meta').collection('cashmoves');
   cashCol.onSnapshot(sn=>{cashMoves=sn.docs.map(d=>({id:d.id,...d.data()})); if(view==='cash')renderCash();},()=>{});
   expCol=db.doc('data/users/'+uid+'/meta').collection('expenses');
-  expCol.onSnapshot(sn=>{expenses=sn.docs.map(d=>({id:d.id,...d.data()})); if(view==='budget')renderBudget(); if(view==='expenses')renderExpenses(); if(view==='cash')renderCash(); if($('erWrap').classList.contains('open'))renderExpReport();},()=>{});
+  expCol.onSnapshot(sn=>{expenses=sn.docs.map(d=>({id:d.id,...d.data()})); numberExpenses(); if(view==='budget')renderBudget(); if(view==='expenses')renderExpenses(); if(view==='cash')renderCash(); if($('erWrap').classList.contains('open'))renderExpReport();},()=>{});
   applySeed(uid);
   for(const k of ['purchase','sale']){
     cols[k]=db.doc('data/users/'+uid+'/meta').collection(K[k].coll);
