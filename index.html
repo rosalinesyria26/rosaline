@@ -517,9 +517,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <div class="actions" style="flex-direction:column">
       <button type="button" class="btn primary" id="bkXlsx">📗 تصدير Excel</button>
       <button type="button" class="btn" id="bkPdf">📕 تصدير PDF</button>
+      <button type="button" class="btn" id="bkJson" style="border-color:var(--brand);color:var(--brand)">💾 تصدير نسخة كاملة (للنقل)</button>
       <button type="button" class="btn" id="bkClose">إغلاق</button>
     </div>
-    <div class="meta" style="margin-top:10px">النسخة تشمل كل الأصناف بأسعارها وكمياتها، وكل فواتير الشراء والبيع بأصنافها وقيودها، مع ملخص المخزون والأرباح. صور المنتجات تظهر مصغّرة في ملف PDF فقط.</div>
+    <div class="meta" style="margin-top:10px">النسخة تشمل كل الأصناف بأسعارها وكمياتها، وكل فواتير الشراء والبيع بأصنافها وقيودها، مع ملخص المخزون والأرباح. صور المنتجات تظهر مصغّرة في ملف PDF فقط.<br>«النسخة الكاملة» ملف واحد فيه كل البيانات بالصور بدقتها الكاملة والمصاريف والصندوق والعملاء والطلبات والأكواد، وهو الملف الذي نستخدمه للنقل إلى Firebase.</div>
   </div>
 </div>
 <div class="drawer-bg" id="drawerBg"></div>
@@ -1651,6 +1652,24 @@ $('bkBtn').onclick=()=>{
   $('bkWrap').classList.add('open');
 };
 $('bkClose').onclick=()=>$('bkWrap').classList.remove('open'); $('bkBg').onclick=$('bkClose').onclick;
+$('bkJson').onclick=async()=>{ const b=$('bkJson'); if(b.disabled)return; if(!downloads){toast('التنزيل غير متاح في هذه الشاشة');return;} if(!col||!db||!UID){toast('البيانات لم تُحمّل بعد');return;}
+  b.disabled=true; const lbl=b.textContent; const step=t=>{b.textContent=t;};
+  try{
+    const meta=db.doc('data/users/'+UID+'/meta'), getAll=async c=>{ const sn=await c.get(); return sn.docs.map(d=>({id:d.id,...d.data()})); };
+    step('جاري تجهيز المنتجات…'); const root=await getAll(col); const products=root.filter(x=>x.name!==undefined), other=root.filter(x=>x.name===undefined);
+    let n=0; for(const p of products){ n++; step(`جاري تجهيز الصور ${n}/${products.length}…`); if(Number(p.spin)>0){ try{ const sn=await col.doc(p.id).collection('spin').get(); p.gallery=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.i)||0)-(Number(b.i)||0)); }catch(e){ p.gallery=[]; } } }
+    step('جاري تجهيز الفواتير والسجلات…');
+    const out={app:'rosaline',v:1,exportedAt:Date.now(),exportedAtText:fdate(todayStr())+' '+ftime(Date.now()),
+      settings:(other.find(x=>x.id==='_settings')||null), rootOther:other.filter(x=>x.id!=='_settings'),
+      products, purchases:await getAll(meta.collection(K.purchase.coll)), sales:await getAll(meta.collection(K.sale.coll)),
+      expenses:await getAll(meta.collection('expenses')), cashMoves:await getAll(meta.collection('cashmoves')),
+      customers:await getAll(meta.collection('customers')), orders:await getAll(meta.collection('orders')), coupons:await getAll(meta.collection('coupons'))};
+    out.counts={products:products.length,photos:products.reduce((a,p)=>a+(p.photo?1:0)+((p.gallery||[]).length),0),purchases:out.purchases.length,sales:out.sales.length,expenses:out.expenses.length,cashMoves:out.cashMoves.length,customers:out.customers.length,orders:out.orders.length,coupons:out.coupons.length};
+    step('جاري الحفظ…'); const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    await downloads.save({filename:`روزالين-نسخة-كاملة-${stamp()}.json`,data:blob});
+    const c=out.counts; toast(`تم ✓ ${c.products} منتج · ${c.photos} صورة · ${c.purchases+c.sales} فاتورة · ${(blob.size/1048576).toFixed(1)} MB`);
+  }catch(err){ if(!err||err.name!=='AbortError') toast('تعذّر تجهيز النسخة، حاول مرة أخرى'); console.warn(err); }
+  finally{ b.disabled=false; b.textContent=lbl; } };
 const stamp=()=>{const d=new Date();return `${todayStr()}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;};
 const n3=v=>v===''||v==null?'':r3(Number(v));
 const sortedItems=()=>items.slice().sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','ar')||(a.name||'').localeCompare(b.name||'','ar'));
