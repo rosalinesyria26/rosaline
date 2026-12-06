@@ -69,9 +69,17 @@ async function testSdk(){
 async function testLive(){
   if(!fb) throw new Error('المكتبة لم تُحمّل');
   const {fs,db}=fb; const id='live-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-  await new Promise((ok,no)=>{ const ref=fs.doc(db,'conntest',id); let un=null;
-    un=fs.onSnapshot(ref,s=>{ if(s.exists()&&!s.metadata.hasPendingWrites){ un&&un(); ok(); } },e=>no(e));
-    fs.setDoc(ref,{net:$('net').value||'?',t:Date.now(),ua:'live'}).catch(no); });
+  // listen first, then change the document from outside (REST) — the listener must receive it live
+  await new Promise((ok,no)=>{ const ref=fs.doc(db,'conntest',id); let wrote=false, un=null;
+    un=fs.onSnapshot(ref,{includeMetadataChanges:true},async s=>{
+      if(s.metadata.fromCache)return;
+      if(!s.exists()&&!wrote){ wrote=true;
+        try{ const body={fields:{net:{stringValue:$('net').value||'?'},t:{integerValue:String(Date.now())},ua:{stringValue:'live'}}};
+          const r=await fetch(`${DB}/conntest?documentId=${id}&key=${CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+          if(!r.ok){ un&&un(); no(new Error('كتابة HTTP '+r.status)); } }catch(e){ un&&un(); no(e); }
+        return; }
+      if(s.exists()){ un&&un(); ok(); }
+    },e=>no(e)); });
 }
 async function testAuth(){
   const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:'test@example.com',continueUri:location.href.split('#')[0]})});
