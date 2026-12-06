@@ -3201,8 +3201,12 @@ render();
     <div style="color:#5f7180;font-size:14px">رقم الطلب</div>
     <div id="okNo" style="font-size:22px;font-weight:700;color:#094363;direction:ltr;margin:2px 0 12px"></div>
     <div id="okTxt" style="color:#122430;font-size:15px;line-height:1.8"></div>
-    <button type="button" class="btn primary" id="okMine" style="width:100%;margin-top:18px">📦 متابعة طلباتي</button>
-    <a class="csend wa" id="okWa" target="_blank" rel="noopener" style="margin-top:8px">💬 تواصل معنا على واتساب</a>
+    <div style="margin-top:18px;font-weight:700;color:#094363">أرسلي صورة طلب الشراء إلينا:</div>
+    <button type="button" class="csend wa" id="okShWa" style="width:100%;border:0;font-family:inherit;cursor:pointer">💬 إرسال صورة الطلب عبر واتساب</button>
+    <button type="button" class="csend ig" id="okShIg" style="width:100%;border:0;font-family:inherit;cursor:pointer">📷 إرسال صورة الطلب عبر إنستغرام</button>
+    <div id="okHint" class="meta" style="margin-top:8px;line-height:1.7"></div>
+    <a id="okSave" class="meta" style="display:inline-block;margin-top:6px;text-decoration:underline">💾 حفظ صورة الطلب في الهاتف</a>
+    <button type="button" class="btn" id="okMine" style="width:100%;margin-top:16px">📦 متابعة طلباتي</button>
     <button type="button" class="btn" id="okClose" style="width:100%;margin-top:8px">متابعة التسوق</button>
   </div>
 </div>
@@ -3267,8 +3271,8 @@ render();
       if($('cartWrap').classList.contains('open')) cartDraw();
       const sc=localStorage.getItem('rz_cpn'); if(sc&&!CPN&&c.length){ cpnCheck(sc).then(r=>{ if(r.cpn){ CPN=r.cpn; $('ctCode').value=sc; $('ctCodeSt').className='cpst ok'; $('ctCodeSt').textContent='✓ تم تطبيق خصم '+CPN.pct+'%'; } }); } },()=>{});
     const wa=$('ctWa'); const btn=document.createElement('button'); btn.type='button'; btn.id='ctDirect'; btn.className='csend'; btn.style.cssText='width:100%;border:0;background:#094363;font-family:inherit;cursor:pointer';
-    btn.textContent='✅ تأكيد الطلب'; wa.before(btn); const or=document.createElement('div'); or.className='meta'; or.style.cssText='text-align:center;margin:10px 0 0'; or.textContent='أو أرسلي الطلب كصورة:'; wa.before(or);
-    const note=$('ctIg').nextElementSibling; if(note&&note.classList.contains('meta')) note.textContent='«تأكيد الطلب» يرسل طلبك إلينا مباشرة، وسنتواصل معك لتأكيد التوصيل.';
+    btn.textContent='✅ تأكيد الطلب'; wa.before(btn); wa.style.display='none'; $('ctIg').style.display='none';
+    const note=$('ctIg').nextElementSibling; if(note&&note.classList.contains('meta')) note.textContent='بعد تأكيد الطلب تُحجز المنتجات لك، ويمكنك إرسال صورة طلب الشراء إلينا عبر واتساب أو إنستغرام.';
     btn.onclick=async()=>{ const L=cartLines(); if(!L.length){toast('السلة فارغة');return;}
       const n=$('ctN').value.trim(), ph=$('ctP').value.trim(); if(!n||!ph){ toast('اكتبي الاسم ورقم الهاتف أولاً'); (n?$('ctP'):$('ctN')).focus(); return; }
       for(const l of L){ if(l.p.qty!=null&&l.q>Number(l.p.qty)){ toast(`الكمية المتوفرة من «${l.p.name}» أصبحت ${fq(l.p.qty)}`); return; } }
@@ -3281,16 +3285,32 @@ render();
         const b=FS.batch(); b.set(ref,o);
         for(const [pid,v] of Object.entries(im)){ const p=items.find(x=>x.id===pid); const nq=Math.max(0,(Number(p&&p.qty)||0)-v.q); b.update(FS.doc('catalog/'+pid),{qty:nq,out:nq<=0,lastOrder:id}); }
         await b.commit();
+        let img=null; try{ img=await orderImage(no); }catch(e){ console.warn(e); } window.__okImg=img; window.__okNo=no;
+        if(img){ try{ if(window.__okUrl)URL.revokeObjectURL(window.__okUrl); window.__okUrl=URL.createObjectURL(img); $('okSave').href=window.__okUrl; $('okSave').download='طلب-'+no+'.jpg'; $('okSave').style.display=''; }catch(e){} } else $('okSave').style.display='none';
+        $('okHint').textContent='';
         const my=myGet(); my.unshift({id,no,at:o.created,total:o.total}); mySet(my);
         try{localStorage.setItem('rz_cust',JSON.stringify({n,p:ph,a:$('ctA').value.trim()}));}catch(e){}
         CART={}; cartSave(); CPN=null; try{localStorage.removeItem('rz_cpn');}catch(e){} $('ctM').value=''; $('ctCode').value=''; $('ctCodeSt').textContent='';
         $('cartWrap').classList.remove('open'); cartSync(); renderHome(); myBtn();
         $('okNo').textContent=no; $('okTxt').innerHTML=`شكراً ${esc(n)} 🌸<br>الإجمالي: <b>${fmtS(o.total)}${S}</b><br>سنتواصل معك على الرقم <b dir="ltr">${esc(ph)}</b> لتأكيد الطلب والتوصيل.`;
-        $('okWa').href='https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent('مرحباً روزالين 🌸 أرسلت طلب الشراء رقم '+no+' من المتجر.');
         $('okWrap').style.display='block'; window.scrollTo(0,0);
       }catch(err){ console.warn(err); toast(/permission/i.test(String(err&&(err.code||err.message)))?'تغيّرت الكميات المتوفرة — حدّثي الصفحة وأعيدي المحاولة':'تعذّر إرسال الطلب، تحقق من الاتصال وأعيدي المحاولة'); }
       finally{ btn.disabled=false; btn.textContent='✅ تأكيد الطلب'; } };
     $('okClose').onclick=()=>{ $('okWrap').style.display='none'; };
+    const shareImg=async via=>{ const img=window.__okImg; const hint=$('okHint');
+      if(!img){ toast('تعذّر تجهيز صورة الطلب'); return; }
+      const f=new File([img],'طلب-'+(window.__okNo||'')+'.jpg',{type:'image/jpeg'});
+      const app=via==='wa'?'واتساب':'إنستغرام', who=via==='wa'?'محادثة «روزالين» ('+STORE_WA_NO.replace(/^963/,'0')+')':'حساب @'+STORE_IG_NAME;
+      if(navigator.canShare&&navigator.canShare({files:[f]})){
+        hint.textContent=`من القائمة اختاري ${app} ثم ${who}، وستُرسل الصورة مباشرة.`;
+        try{ await navigator.share({files:[f]}); }catch(e){ if(e&&e.name!=='AbortError') toast('تعذّرت المشاركة، احفظي الصورة وأرسليها'); }
+        return; }
+      // no file sharing on this browser: copy the image, then open the chat
+      let copied=false; try{ const bm=await createImageBitmap(img); const cv=document.createElement('canvas'); cv.width=bm.width; cv.height=bm.height; cv.getContext('2d').drawImage(bm,0,0);
+        const png=await new Promise(r=>cv.toBlob(r,'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png':png})]); copied=true; }catch(e){}
+      hint.textContent=copied?'تم نسخ صورة الطلب — في المحادثة اضغطي مطولاً على خانة الكتابة واختاري «لصق».':'احفظي صورة الطلب ثم أرفقيها في المحادثة.';
+      window.open(via==='wa'?'https://wa.me/'+STORE_WA_NO:igHref(),'_blank'); };
+    $('okShWa').onclick=()=>shareImg('wa'); $('okShIg').onclick=()=>shareImg('ig');
     $('okMine').onclick=()=>{ $('okWrap').style.display='none'; openMine(); };
     // my orders
     const hm=document.querySelector('.hmeta'); const mb=document.createElement('button'); mb.type='button'; mb.className='hfav'; mb.id='hMine'; mb.textContent='📦 طلباتي'; mb.style.marginInlineEnd='6px';
