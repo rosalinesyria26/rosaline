@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>روزالين — اختبار الاتصال</title>
+<style>
+  :root{--brand:#094363;--bg:#fdfcfa;--line:#dde4ea;--ink:#122430;--muted:#5f7180}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .wrap{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+  h1{color:var(--brand);font-size:22px;margin:0 0 4px}
+  p{color:var(--muted);font-size:14px;line-height:1.7;margin:6px 0 14px}
+  label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+  select,button{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  button{background:var(--brand);color:#fff;border:0;font-weight:700;margin-top:14px}
+  button:disabled{opacity:.6}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px;font-size:15px}
+  .row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .st{font-size:20px;flex:none}
+  .sum{margin-top:16px;padding:16px;border-radius:14px;text-align:center;font-size:18px;font-weight:700;display:none}
+  .ok{background:#e7f6ec;color:#1f7a3f}.bad{background:#fde8e8;color:#b42318}.mid{background:#fff4e0;color:#8a5a00}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>اختبار اتصال متجر روزالين 🌸</h1>
+  <p>هذه صفحة اختبار فقط. اختر شبكة الإنترنت التي تستخدمها الآن، ثم اضغط «ابدأ الاختبار»، وأرسل لقطة شاشة للنتيجة. لا تحتاج VPN، ويُفضّل إطفاؤه إن كان يعمل.</p>
+  <label for="net">شبكة الإنترنت</label>
+  <select id="net">
+    <option value="">— اختر —</option>
+    <option>سيريتل (بيانات الجوال)</option>
+    <option>MTN (بيانات الجوال)</option>
+    <option>إنترنت منزلي / ADSL / Wi‑Fi</option>
+    <option>أخرى</option>
+  </select>
+  <button id="go">ابدأ الاختبار</button>
+  <div id="rows"></div>
+  <div class="sum" id="sum"></div>
+  <p id="foot" style="margin-top:14px;font-size:12px"></p>
+</div>
+<script>
+const CFG={"apiKey":"AIzaSyCo-1yRHdESWof1Gi5Ob8WvHI2ljSvhEFE","authDomain":"rosalinestore-sy.firebaseapp.com","projectId":"rosalinestore-sy","storageBucket":"rosalinestore-sy.firebasestorage.app","messagingSenderId":"500552353431","appId":"1:500552353431:web:d450f428f8b6a13f12cbd2"};
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+const DB=`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents`;
+const $=id=>document.getElementById(id);
+const TESTS=[
+  ['rest','قاعدة البيانات — كتابة وقراءة','firestore.googleapis.com'],
+  ['sdk','تحميل مكتبة Firebase','www.gstatic.com'],
+  ['live','التحديث الفوري (الاستماع المباشر)','قناة Firestore المباشرة'],
+  ['auth','خدمة تسجيل الدخول','identitytoolkit.googleapis.com'],
+];
+const res={};
+function draw(){ $('rows').innerHTML=TESTS.map(([k,t,s])=>{const r=res[k]; return `<div class="row"><div>${t}<small>${s}${r&&r.ms?' · '+r.ms+' ms':''}${r&&r.err?' · '+r.err:''}</small></div><span class="st">${!r?'⏳':r.ok?'✅':'❌'}</span></div>`;}).join(''); }
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('انتهت المهلة')),ms))]);
+async function run(k,fn){ const t0=performance.now(); try{ await timeout(fn(),15000); res[k]={ok:true,ms:Math.round(performance.now()-t0)}; }catch(e){ res[k]={ok:false,err:String(e&&e.message||e).slice(0,80)}; } draw(); }
+async function testRest(){
+  const body={fields:{net:{stringValue:$('net').value||'?'},t:{integerValue:String(Date.now())},ua:{stringValue:navigator.userAgent.slice(0,150)}}};
+  const r=await fetch(`${DB}/conntest?key=${CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json(); res._doc=d.name;
+  const g=await fetch(`https://firestore.googleapis.com/v1/${d.name}?key=${CFG.apiKey}`);
+  if(!g.ok) throw new Error('قراءة HTTP '+g.status);
+}
+let fb=null;
+async function testSdk(){
+  const app=await import(SDK+'firebase-app.js'); const fs=await import(SDK+'firebase-firestore.js');
+  fb={app,fs,a:app.initializeApp(CFG)}; fb.db=fs.getFirestore(fb.a);
+}
+async function testLive(){
+  if(!fb) throw new Error('المكتبة لم تُحمّل');
+  const {fs,db}=fb; const id='live-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  await new Promise((ok,no)=>{ const ref=fs.doc(db,'conntest',id); let un=null;
+    un=fs.onSnapshot(ref,s=>{ if(s.exists()&&!s.metadata.hasPendingWrites){ un&&un(); ok(); } },e=>no(e));
+    fs.setDoc(ref,{net:$('net').value||'?',t:Date.now(),ua:'live'}).catch(no); });
+}
+async function testAuth(){
+  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:'test@example.com',continueUri:location.href.split('#')[0]})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+}
+$('go').onclick=async()=>{
+  if(!$('net').value){ alert('اختر شبكة الإنترنت أولاً'); return; }
+  $('go').disabled=true; $('go').textContent='جاري الاختبار…'; for(const k in res) delete res[k]; $('sum').style.display='none'; draw();
+  await run('rest',testRest); await run('sdk',testSdk); await run('live',testLive); await run('auth',testAuth);
+  const okN=TESTS.filter(([k])=>res[k]&&res[k].ok).length, s=$('sum'); s.style.display='block';
+  if(okN===TESTS.length){ s.className='sum ok'; s.textContent='✅ كل شيء يعمل — المتجر الجديد سيعمل على هذه الشبكة'; }
+  else if(res.rest&&res.rest.ok){ s.className='sum mid'; s.textContent=`⚠️ يعمل جزئياً (${okN} من ${TESTS.length}) — أرسل لقطة شاشة`; }
+  else { s.className='sum bad'; s.textContent='❌ لا يعمل على هذه الشبكة — أرسل لقطة شاشة'; }
+  $('foot').textContent=new Date().toLocaleString('ar')+' · '+$('net').value;
+  $('go').disabled=false; $('go').textContent='إعادة الاختبار';
+};
+draw();
+</script>
+</body>
+</html>
