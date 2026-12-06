@@ -3152,7 +3152,8 @@ render();
 (function(){
   const L=document.getElementById('fbLogin');
   const showLogin=()=>{ L.classList.add('open'); setTimeout(()=>document.getElementById('fbEmail').focus(),50); };
-  FB.authReady.then(u=>{ if(!u&&/admin/.test(location.hash)) showLogin(); });
+  const wantAdmin=()=>/admin/.test(location.hash)||/(^|[?&])admin/.test(location.search);
+  FB.authReady.then(u=>{ if(!u&&wantAdmin()) showLogin(); });
   window.addEventListener('hashchange',()=>{ if(/admin/.test(location.hash)&&!FB.auth.currentUser) showLogin(); });
   document.getElementById('fbCancel').onclick=()=>{ L.classList.remove('open'); history.replaceState(null,'',location.pathname); };
   document.getElementById('fbLoginF').onsubmit=async e=>{ e.preventDefault(); const b=document.getElementById('fbGo'), er=document.getElementById('fbErr');
