@@ -723,12 +723,13 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
 window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
-window.STOREFILE=!localStorage.getItem('rz_admin');
+window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
+window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
   firebase.initializeApp({"apiKey": "AIzaSyCo-1yRHdESWof1Gi5Ob8WvHI2ljSvhEFE", "authDomain": "rosalinestore-sy.firebaseapp.com", "projectId": "rosalinestore-sy", "storageBucket": "rosalinestore-sy.firebasestorage.app", "messagingSenderId": "500552353431", "appId": "1:500552353431:web:d450f428f8b6a13f12cbd2"});
   const fs=firebase.firestore(); try{fs.settings({ignoreUndefinedProperties:true,merge:true});}catch(e){}
   const auth=firebase.auth();
-  const authReady=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u);});});
+  const authReady=new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(window.FB_PREVIEW?null:u);});});
   window.FB={fs,auth,authReady};
   const dl={save:async({filename,data})=>{const a=document.createElement('a'); a.href=URL.createObjectURL(data); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},5000);}};
   window.claude={use:async n=>{ const u=await authReady;
@@ -736,7 +737,7 @@ window.STOREFILE=!localStorage.getItem('rz_admin');
     if(n==='user') return {id:async()=>u?u.uid:'guest', isOwner:async()=>!!u};
     if(n==='downloads') return dl;
     return null; }};
-  authReady.then(u=>{ if(!u&&localStorage.getItem('rz_admin')){ localStorage.removeItem('rz_admin'); } });
+  authReady.then(u=>{ if(!u&&!window.FB_PREVIEW&&localStorage.getItem('rz_admin')){ localStorage.removeItem('rz_admin'); } });
 })();
 </script>
 <script>
@@ -3164,7 +3165,9 @@ render();
       b.disabled=false; b.textContent='دخول'; } };
   // logout item in the side menu
   const bk=document.querySelector('.ditem[data-go="backup"]');
-  if(bk){ const lo=document.createElement('button'); lo.className='ditem'; lo.id='fbLogout'; lo.textContent='🚪 تسجيل الخروج'; bk.after(lo);
+  if(bk){ const pv=document.createElement('button'); pv.className='ditem'; pv.textContent='👁️ عرض المتجر كما يراه العميل'; bk.after(pv);
+    pv.addEventListener('click',e=>{ e.stopPropagation(); window.open(location.pathname+'?store','_blank'); });
+    const lo=document.createElement('button'); lo.className='ditem'; lo.id='fbLogout'; lo.textContent='🚪 تسجيل الخروج'; bk.after(lo);
     lo.addEventListener('click',async e=>{ e.stopPropagation(); if(!confirm('تسجيل الخروج من تطبيق الإدارة؟'))return; localStorage.removeItem('rz_admin'); await FB.auth.signOut(); location.replace(location.pathname); }); }
   // import a full backup exported from the Claude app
   const acts=document.querySelector('#bkWrap .actions');
@@ -3325,7 +3328,7 @@ render();
     for(const m of my){ unsubs.push(FS.doc('pubOrders/'+m.id).onSnapshot(d=>{ const el=document.getElementById('my_'+m.id); if(!el)return; const st=el.querySelector('[data-st]');
       if(!d.exists){ st.textContent='غير موجود'; return; } const x=d.data(); st.textContent=OSTX[x.status]||x.status; st.className='badge'+(x.status==='cancelled'?' red':'');
       if(x.status==='done'){ st.style.cssText='background:#e6f4ec;color:#1f7a45'; } el.querySelector('[data-ln]').textContent=new Date(m.at).toLocaleString('ar')+' · '+(x.lines||[]).map(l=>l.name+' ×'+l.qty).join('، '); },()=>{})); } }
-  FB.authReady.then(u=>{ if(u&&localStorage.getItem('rz_admin')) ownerInit(); else if(window.STOREFILE) guestInit(); });
+  FB.authReady.then(u=>{ if(u&&localStorage.getItem('rz_admin')&&!window.FB_PREVIEW) ownerInit(); else if(window.STOREFILE) guestInit(); });
 })();
 </script>
 </body>
