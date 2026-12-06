@@ -1165,7 +1165,7 @@ function editInvoice(k,i){
   if(k==='purchase'){ fillShipSel(i.ship?.expId||'',i.id); $('shipBox').hidden=!i.ship; updTotal(); }
   $('invSave').textContent='حفظ التعديل'; window.scrollTo(0,0);
 }
-function closeInvForm(){convOrd=null;convCpn=null;editInv=null;closePicker();$('invWrap').classList.remove('open');}
+function closeInvForm(){window.__heldMap=null;convOrd=null;convCpn=null;editInv=null;closePicker();$('invWrap').classList.remove('open');}
 $('newInv').onclick=()=>openInvForm(view); $('invCancel').onclick=closeInvForm; $('invBg').onclick=closeInvForm;
 // fill party phone automatically for repeat customers
 $('iSup').addEventListener('change',()=>{ if(curKind!=='sale')return;
@@ -1299,7 +1299,7 @@ $('invForm').onsubmit=async e=>{
   if(k==='sale'){
     const need={}; used.forEach(l=>need[l.pid]=(need[l.pid]||0)+Number(l.qty));
     for(const [pid,q] of Object.entries(need)){const p=items.find(x=>x.id===pid);
-      const back=editInv&&editInv.status!=='cancelled'?(editInv.lines||[]).filter(x=>x.pid===pid).reduce((a,x)=>a+Number(x.qty),0):0;
+      const back=(editInv&&editInv.status!=='cancelled'?(editInv.lines||[]).filter(x=>x.pid===pid).reduce((a,x)=>a+Number(x.qty),0):0)+heldQ(pid);
       if(!p||q>(Number(p.qty)||0)+back){toast(`الكمية غير كافية: ${p?.name||''} (المتوفر ${fq((Number(p?.qty)||0)+back)})`);return;}}
   }
   $('invSave').disabled=true; $('invSave').textContent='جاري الحفظ…';
@@ -1348,11 +1348,11 @@ $('invForm').onsubmit=async e=>{
     }
     const nref=cols[k].doc(); await nref.set(inv);
     if(shipInv) await linkShip('',shipInv.expId,nref.id,inv.no);
-    if(k==='sale'&&convOrd&&ordCol){ try{ await ordCol.doc(convOrd).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){} convOrd=null; }
+    if(k==='sale'&&convOrd&&ordCol){ window.__heldMap=heldMap(); try{ await ordCol.doc(convOrd).update({status:'done',held:false,saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){} convOrd=null; }
     const agg={};
     for(const l of outLines){(agg[l.pid]??={qty:0,val:0,last:0}); agg[l.pid].qty+=l.qty; agg[l.pid].val+=(l.landed??l.total); agg[l.pid].last=unitPrice(k,l);}
     for(const [pid,a] of Object.entries(agg)){
-      const p=items.find(x=>x.id===pid); const oldQ=Math.max(0,Number(p?.qty)||0);
+      const p=items.find(x=>x.id===pid); const oldQ=Math.max(0,Number(p?.qty)||0)+(k==='sale'?heldQ(pid):0);
       if(k==='sale'){
         await col.doc(pid).update({qty:Math.max(0,r3(oldQ-a.qty)),updated:Date.now()});
       }else{
@@ -2714,7 +2714,7 @@ function renderOrders(){
   $('ordBody').innerHTML=L.length?L.map(o=>`<div class="inv ${o.status==='cancelled'?'cx':''}" data-ord="${o.id}">
       <div style="flex:1;min-width:0"><div><span class="no">${esc(o.no)}</span> ${ostBadge(o)}</div>
       <div class="meta">${fdt(o.date,o.created)}${o.name?' · '+esc(o.name):''}${o.phone?' · '+esc(o.phone):''}</div>
-      <div class="meta">${(o.lines||[]).length} صنف${o.saleNo?' · فاتورة '+esc(o.saleNo):''}</div></div>
+      <div class="meta">${o.src==='store'?'🛒 من المتجر · ':''}${(o.lines||[]).length} صنف${o.saleNo?' · فاتورة '+esc(o.saleNo):''}</div></div>
       <div class="amt">${fmtS(o.total||0)}${S}</div></div>`).join('')
     :`<div class="empty">${orders.length?'لا توجد طلبات هنا.':'لا توجد طلبات شراء بعد.<br>عندما يصلك طلب على واتساب أو إنستغرام، انسخه واضغط «لصق طلب جديد».'}</div>`;
 }
@@ -2728,14 +2728,14 @@ function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWra
     ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
     ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
     <tr class="tot"><td colspan="3">الإجمالي${o.disc?' بعد الخصم':''}${unk?' (بدون المنتجات غير المسعّرة)':''}</td><td>${fmtS(o.total||0)}${S}</td></tr></table>
-    <div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>`;
+    ${o.held?'<div style="font-size:12px;color:#8a5a00;background:#fff4e0;border-radius:10px;padding:8px 10px;margin-top:8px">🔒 طلب من المتجر — كمياته محجوزة من المخزن. عند تحويله إلى فاتورة بيع لا تُخصم مرة ثانية، وعند إلغائه تعود إلى المخزن.</div>':'<div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>'}`;
   $('ordAct').innerHTML=o.status==='new'
     ? `<button type="button" class="btn" id="ordCx" style="color:var(--danger)">إلغاء الطلب</button><button type="button" class="btn" id="ordClose">رجوع</button><button type="button" class="btn primary" id="ordConv" style="flex-basis:100%">🧾 تحويل إلى فاتورة بيع</button>`
     : `<button type="button" class="btn" id="ordDel" style="color:var(--danger)">حذف الطلب</button>${o.status==='cancelled'?'<button type="button" class="btn" id="ordRe">إعادة فتح</button>':''}<button type="button" class="btn primary" id="ordClose">رجوع</button>`;
 }
 $('ordAct').addEventListener('click',async e=>{ const id=e.target.id, o=orders.find(x=>x.id===curOrd); if(!o)return;
   if(id==='ordClose'){$('ordWrap').classList.remove('open');curOrd=null;return;}
-  if(id==='ordCx'){ if(!confirmTap(e.target,'اضغط مرة أخرى للتأكيد'))return; try{await ordCol.doc(o.id).update({status:'cancelled'});toast('تم إلغاء الطلب');}catch(err){toast('تعذّر الحفظ');} return;}
+  if(id==='ordCx'){ if(!confirmTap(e.target,'اضغط مرة أخرى للتأكيد'))return; try{await releaseHold(o); await ordCol.doc(o.id).update({status:'cancelled',held:false});toast('تم إلغاء الطلب');}catch(err){toast('تعذّر الحفظ');} return;}
   if(id==='ordRe'){ try{await ordCol.doc(o.id).update({status:'new'});}catch(err){toast('تعذّر الحفظ');} return;}
   if(id==='ordDel'){ if(!confirmTap(e.target,'اضغط مرة أخرى للحذف'))return; try{await ordCol.doc(o.id).delete(); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم حذف الطلب');}catch(err){toast('تعذّر الحذف');} return;}
   if(id==='ordConv'){ convertOrder(o); }
@@ -2759,7 +2759,7 @@ const CAT_KEYS=['name','code','cat','price','photo','spin','out','created','sv',
 function pubOf(p){const n=Number(p.spin)||0; return {name:p.name||'',code:p.code||'',cat:p.cat||'',price:(p.price===''||p.price==null)?'':Number(p.price),photo:p.photo||'',spin:n,out:!(Number(p.qty)>0),created:p.created||0,sv:n+':'+(p.spinAt||''),qty:Math.max(0,Number(p.qty)||0)};}
 async function clearSpin(ref){const old=await ref.get(); for(const x of old.docs) await ref.doc(x.id).delete();}
 async function syncCatalog(){
-  if(!catMap||!db||CATMODE)return; if(catBusy){catDirty=true;return;} catBusy=true;
+  if(!catMap||!db||CATMODE)return; if(window.FBMODE&&!window.__ordersReady)return; if(catBusy){catDirty=true;return;} catBusy=true;
   try{ do{ catDirty=false; const cat=db.collection('catalog'); const want={}; for(const p of items) want[p.id]=pubOf(p);
     for(const [id,d] of Object.entries(want)){ const have=catMap[id];
       if(have&&CAT_KEYS.every(k=>have[k]===d[k]))continue;
@@ -3045,8 +3045,8 @@ $('msActs').addEventListener('click',async e=>{ const b=e.target.closest('button
       done(`حُذفت ${list.length} فاتورة`+(live.length?' وأُعيدت الكميات للمخزن':'')); return; }
     if(b.id==='msDelE'){ if(!msArm(b,`تأكيد حذف ${ids.length} مصروف؟`))return; b.disabled=true; for(const id of ids) await expCol.doc(id).delete(); done(`حُذف ${ids.length} مصروف`); return; }
     if(b.id==='msCxO'){ const list=orders.filter(o=>ids.includes(o.id)&&o.status==='new'); if(!list.length){toast('لا توجد طلبات قيد الانتظار في التحديد');return;}
-      if(!msArm(b,`تأكيد إلغاء ${list.length} طلب؟`))return; b.disabled=true; for(const o of list) await ordCol.doc(o.id).update({status:'cancelled'}); done(`أُلغي ${list.length} طلب`); return; }
-    if(b.id==='msDelO'){ if(!msArm(b,`تأكيد حذف ${ids.length} طلب؟`))return; b.disabled=true; for(const id of ids) await ordCol.doc(id).delete(); done(`حُذف ${ids.length} طلب`); return; }
+      if(!msArm(b,`تأكيد إلغاء ${list.length} طلب؟`))return; b.disabled=true; for(const o of list){ await releaseHold(o); await ordCol.doc(o.id).update({status:'cancelled',held:false}); } done(`أُلغي ${list.length} طلب`); return; }
+    if(b.id==='msDelO'){ if(!msArm(b,`تأكيد حذف ${ids.length} طلب؟`))return; b.disabled=true; for(const id of ids){ const o=orders.find(x=>x.id===id); if(o&&o.status==='new') await releaseHold(o); await ordCol.doc(id).delete(); } done(`حُذف ${ids.length} طلب`); return; }
   }catch(err){ console.warn(err); toast('تعذّر تنفيذ العملية على بعض العناصر'); b.disabled=false; }
 });
 { const _o=renderOrders; renderOrders=function(){ _o.apply(this,arguments); msDecorate(); };
@@ -3191,6 +3191,121 @@ render();
       }catch(e){ toast('توقف الاستيراد: '+(e&&e.message||e)); }
       finally{ ib.disabled=false; ib.textContent=lbl; } };
   }
+})();
+</script>
+
+<div id="okWrap" style="position:fixed;inset:0;z-index:55;background:var(--bg,#fdfcfa);display:none;overflow:auto">
+  <div style="max-width:480px;margin:0 auto;padding:40px 20px;text-align:center">
+    <div style="font-size:56px">✅</div>
+    <h2 style="color:#094363;margin:8px 0 4px">تم استلام طلبك</h2>
+    <div style="color:#5f7180;font-size:14px">رقم الطلب</div>
+    <div id="okNo" style="font-size:22px;font-weight:700;color:#094363;direction:ltr;margin:2px 0 12px"></div>
+    <div id="okTxt" style="color:#122430;font-size:15px;line-height:1.8"></div>
+    <button type="button" class="btn primary" id="okMine" style="width:100%;margin-top:18px">📦 متابعة طلباتي</button>
+    <a class="csend wa" id="okWa" target="_blank" rel="noopener" style="margin-top:8px">💬 تواصل معنا على واتساب</a>
+    <button type="button" class="btn" id="okClose" style="width:100%;margin-top:8px">متابعة التسوق</button>
+  </div>
+</div>
+<div id="myWrap" style="position:fixed;inset:0;z-index:55;background:var(--bg,#fdfcfa);display:none;overflow:auto">
+  <div style="max-width:520px;margin:0 auto;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#094363;margin:0">📦 طلباتي</h2><button type="button" class="btn" id="myClose" style="flex:none;padding:8px 16px">رجوع</button></div>
+    <div id="myList" style="margin-top:12px"></div>
+    <div class="meta" style="margin-top:12px">تظهر هنا الطلبات التي أرسلتِها من هذا الهاتف، وتتحدث حالتها تلقائياً.</div>
+  </div>
+</div>
+<script>
+(function(){
+  const FS=FB.fs;
+  // ---------- shared helpers (used by the patched invoice/order code) ----------
+  window.heldMap=function(){ const o=convOrd&&orders.find(x=>x.id===convOrd); const m={}; if(o&&o.held) for(const l of o.lines||[]) if(l.pid) m[l.pid]=(m[l.pid]||0)+(Number(l.qty)||0); return m; };
+  window.heldQ=function(pid){ return ((window.__heldMap||heldMap())[pid])||0; };
+  window.releaseHold=async function(o){ if(!o||!o.held||!col)return; const add={}; for(const l of o.lines||[]) if(l.pid) add[l.pid]=(add[l.pid]||0)+(Number(l.qty)||0);
+    for(const [pid,q] of Object.entries(add)){ const p=items.find(x=>x.id===pid); if(!p)continue; await col.doc(pid).update({qty:r3((Number(p.qty)||0)+q),updated:Date.now()}); } };
+  const OSTX={new:'قيد المراجعة ⏳',done:'تم تأكيد الطلب ✅',cancelled:'أُلغي الطلب ❌'};
+  const wait=(f,ms=200)=>new Promise(r=>{const t=setInterval(()=>{ if(f()){clearInterval(t);r();} },ms);});
+  function beep(){ try{ const C=new (window.AudioContext||window.webkitAudioContext)(); [0,0.18].forEach(t=>{ const o=C.createOscillator(), g=C.createGain(); o.frequency.value=880; o.connect(g); g.connect(C.destination); g.gain.setValueAtTime(0.25,C.currentTime+t); g.gain.exponentialRampToValueAtTime(0.001,C.currentTime+t+0.16); o.start(C.currentTime+t); o.stop(C.currentTime+t+0.17); }); }catch(e){} }
+  // ---------- owner: receive store orders, hold stock, notify ----------
+  async function ownerInit(){
+    await wait(()=>UID&&col&&ordCol&&itemsLive);
+    if(window.Notification&&Notification.permission==='default'){ const ask=()=>{ try{Notification.requestPermission();}catch(e){} document.removeEventListener('click',ask,true); }; document.addEventListener('click',ask,true); }
+    const seen=new Set(); let first=true;
+    const importOrder=async(id,x)=>{
+      const oid='s_'+id;
+      try{ const ex=await ordCol.doc(oid).get(); if(ex.exists){ await FS.doc('pubOrders/'+id).update({imported:true,orderId:oid}); return false; } }catch(e){}
+      const seq=orders.reduce((m,o)=>Math.max(m,Number(o.seq)||0),0)+1;
+      const ls=(x.lines||[]).map(l=>({pid:l.pid||'',name:l.name||'',code:l.code||'',qty:Number(l.qty)||1,price:l.price==null?null:Number(l.price),total:Number(l.total)||0}));
+      const d=new Date(x.created||Date.now()), ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const o={seq,no:x.no||('OR-'+pad(seq)),date:ymd,name:x.name||'',phone:x.phone||'',address:x.address||'',note:x.note||'',lines:ls,sub:Number(x.sub)||0,...(x.disc?{disc:x.disc}:{}),total:Number(x.total)||0,status:'new',created:x.created||Date.now(),src:'store',pubId:id,held:true,mirrored:'new'};
+      const add={}; ls.forEach(l=>{ if(l.pid) add[l.pid]=(add[l.pid]||0)+l.qty; });
+      for(const [pid,q] of Object.entries(add)){ const p=items.find(i=>i.id===pid); if(p){ const nq=Math.max(0,r3((Number(p.qty)||0)-q)); await col.doc(pid).update({qty:nq,updated:Date.now()}); p.qty=nq; } }
+      await ordCol.doc(oid).set(o);
+      await FS.doc('pubOrders/'+id).update({imported:true,orderId:oid});
+      return o; };
+    FS.collection('pubOrders').orderBy('created').onSnapshot(async sn=>{
+      const fresh=[];
+      for(const dd of sn.docs){ const x=dd.data(); if(x.status!=='new'||x.imported||seen.has(dd.id))continue; seen.add(dd.id);
+        try{ const o=await importOrder(dd.id,x); if(o)fresh.push(o); }catch(e){ seen.delete(dd.id); console.warn('import order',e); } }
+      if(first){ first=false; window.__ordersReady=true; syncCatalog(); }
+      if(fresh.length){ beep(); try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+        const o=fresh[fresh.length-1], msg=fresh.length>1?`🛒 ${fresh.length} طلبات جديدة من المتجر`:`🛒 طلب جديد ${o.no} من ${o.name||'عميل'} · ${fmtS(o.total)}${S}`;
+        toast(msg); try{ if(window.Notification&&Notification.permission==='granted') new Notification('روزالين — طلب جديد',{body:msg,tag:'rz-order'}); }catch(e){}
+        try{ document.title='('+orders.filter(x=>x.status==='new').length+') روزالين'; }catch(e){} }
+    },err=>{ console.warn('pubOrders',err); window.__ordersReady=true; syncCatalog(); });
+    // mirror order status back to the customer, and publish coupons for the store
+    let lastC=null;
+    setInterval(async()=>{
+      for(const o of orders){ if(o.src!=='store'||!o.pubId||o.mirrored===o.status)continue; o.mirrored=o.status;
+        try{ await FS.doc('pubOrders/'+o.pubId).update({status:o.status}); await ordCol.doc(o.id).update({mirrored:o.status}); }catch(e){ o.mirrored=null; } }
+      try{ const sig=cpnSig(); if(sig!==lastC){ await FS.doc('storemeta/main').set({coupons:await cpnSnap(),at:Date.now()}); lastC=sig; } }catch(e){}
+    },4000);
+  }
+  // ---------- customer: place the order directly ----------
+  const myGet=()=>{ try{ return JSON.parse(localStorage.getItem('rz_myorders')||'[]')||[]; }catch(e){ return []; } };
+  const mySet=a=>{ try{ localStorage.setItem('rz_myorders',JSON.stringify(a.slice(0,30))); }catch(e){} };
+  function guestInit(){
+    FS.doc('storemeta/main').onSnapshot(d=>{ const c=(d.exists&&d.data().coupons)||[]; SNAP=SNAP||{}; SNAP.coupons=c;
+      if($('cartWrap').classList.contains('open')) cartDraw();
+      const sc=localStorage.getItem('rz_cpn'); if(sc&&!CPN&&c.length){ cpnCheck(sc).then(r=>{ if(r.cpn){ CPN=r.cpn; $('ctCode').value=sc; $('ctCodeSt').className='cpst ok'; $('ctCodeSt').textContent='✓ تم تطبيق خصم '+CPN.pct+'%'; } }); } },()=>{});
+    const wa=$('ctWa'); const btn=document.createElement('button'); btn.type='button'; btn.id='ctDirect'; btn.className='csend'; btn.style.cssText='width:100%;border:0;background:#094363;font-family:inherit;cursor:pointer';
+    btn.textContent='✅ تأكيد الطلب'; wa.before(btn); const or=document.createElement('div'); or.className='meta'; or.style.cssText='text-align:center;margin:10px 0 0'; or.textContent='أو أرسلي الطلب كصورة:'; wa.before(or);
+    const note=$('ctIg').nextElementSibling; if(note&&note.classList.contains('meta')) note.textContent='«تأكيد الطلب» يرسل طلبك إلينا مباشرة، وسنتواصل معك لتأكيد التوصيل.';
+    btn.onclick=async()=>{ const L=cartLines(); if(!L.length){toast('السلة فارغة');return;}
+      const n=$('ctN').value.trim(), ph=$('ctP').value.trim(); if(!n||!ph){ toast('اكتبي الاسم ورقم الهاتف أولاً'); (n?$('ctP'):$('ctN')).focus(); return; }
+      for(const l of L){ if(l.p.qty!=null&&l.q>Number(l.p.qty)){ toast(`الكمية المتوفرة من «${l.p.name}» أصبحت ${fq(l.p.qty)}`); return; } }
+      btn.disabled=true; btn.textContent='جاري إرسال الطلب…';
+      try{
+        const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
+        const lines=L.map(l=>{ const pr=cPrice(l.p); return {pid:l.p.id,name:l.p.name||'',code:l.p.code||'',qty:l.q,price:pr,total:pr==null?0:pr*l.q}; });
+        const sub=lines.reduce((a,l)=>a+l.total,0), dAmt=CPN?cpnDisc(sub):0, im={}; lines.forEach(l=>{ im[l.pid]={q:(im[l.pid]?im[l.pid].q:0)+l.qty}; });
+        const o={no,name:n.slice(0,80),phone:ph.slice(0,30),address:$('ctA').value.trim().slice(0,200),note:$('ctM').value.trim().slice(0,300),lines,items:im,sub,...(CPN?{disc:{code:CPN.code,pct:CPN.pct,amt:dAmt}}:{}),total:sub-dAmt,status:'new',created:Date.now()};
+        const b=FS.batch(); b.set(ref,o);
+        for(const [pid,v] of Object.entries(im)){ const p=items.find(x=>x.id===pid); const nq=Math.max(0,(Number(p&&p.qty)||0)-v.q); b.update(FS.doc('catalog/'+pid),{qty:nq,out:nq<=0,lastOrder:id}); }
+        await b.commit();
+        const my=myGet(); my.unshift({id,no,at:o.created,total:o.total}); mySet(my);
+        try{localStorage.setItem('rz_cust',JSON.stringify({n,p:ph,a:$('ctA').value.trim()}));}catch(e){}
+        CART={}; cartSave(); CPN=null; try{localStorage.removeItem('rz_cpn');}catch(e){} $('ctM').value=''; $('ctCode').value=''; $('ctCodeSt').textContent='';
+        $('cartWrap').classList.remove('open'); cartSync(); renderHome(); myBtn();
+        $('okNo').textContent=no; $('okTxt').innerHTML=`شكراً ${esc(n)} 🌸<br>الإجمالي: <b>${fmtS(o.total)}${S}</b><br>سنتواصل معك على الرقم <b dir="ltr">${esc(ph)}</b> لتأكيد الطلب والتوصيل.`;
+        $('okWa').href='https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent('مرحباً روزالين 🌸 أرسلت طلب الشراء رقم '+no+' من المتجر.');
+        $('okWrap').style.display='block'; window.scrollTo(0,0);
+      }catch(err){ console.warn(err); toast(/permission/i.test(String(err&&(err.code||err.message)))?'تغيّرت الكميات المتوفرة — حدّثي الصفحة وأعيدي المحاولة':'تعذّر إرسال الطلب، تحقق من الاتصال وأعيدي المحاولة'); }
+      finally{ btn.disabled=false; btn.textContent='✅ تأكيد الطلب'; } };
+    $('okClose').onclick=()=>{ $('okWrap').style.display='none'; };
+    $('okMine').onclick=()=>{ $('okWrap').style.display='none'; openMine(); };
+    // my orders
+    const hm=document.querySelector('.hmeta'); const mb=document.createElement('button'); mb.type='button'; mb.className='hfav'; mb.id='hMine'; mb.textContent='📦 طلباتي'; mb.style.marginInlineEnd='6px';
+    if(hm){ const fav=$('hFav'); const box=document.createElement('span'); fav.before(box); box.appendChild(mb); box.appendChild(fav); }
+    window.myBtn=()=>{ mb.style.display=myGet().length?'inline-block':'none'; }; myBtn();
+    mb.onclick=openMine; $('myClose').onclick=()=>{ $('myWrap').style.display='none'; unsubs.forEach(u=>u()); unsubs=[]; };
+  }
+  let unsubs=[];
+  function openMine(){ const my=myGet(); $('myWrap').style.display='block'; window.scrollTo(0,0); unsubs.forEach(u=>u()); unsubs=[];
+    if(!my.length){ $('myList').innerHTML='<div class="empty">لا توجد طلبات بعد.</div>'; return; }
+    $('myList').innerHTML=my.map(m=>`<div class="inv" id="my_${m.id}"><div style="flex:1;min-width:0"><div><span class="no" dir="ltr">${esc(m.no)}</span> <span class="badge" data-st>…</span></div><div class="meta" data-ln>${new Date(m.at).toLocaleString('ar')}</div></div><div class="amt">${fmtS(m.total||0)}${S}</div></div>`).join('');
+    for(const m of my){ unsubs.push(FS.doc('pubOrders/'+m.id).onSnapshot(d=>{ const el=document.getElementById('my_'+m.id); if(!el)return; const st=el.querySelector('[data-st]');
+      if(!d.exists){ st.textContent='غير موجود'; return; } const x=d.data(); st.textContent=OSTX[x.status]||x.status; st.className='badge'+(x.status==='cancelled'?' red':'');
+      if(x.status==='done'){ st.style.cssText='background:#e6f4ec;color:#1f7a45'; } el.querySelector('[data-ln]').textContent=new Date(m.at).toLocaleString('ar')+' · '+(x.lines||[]).map(l=>l.name+' ×'+l.qty).join('، '); },()=>{})); } }
+  FB.authReady.then(u=>{ if(u&&localStorage.getItem('rz_admin')) ownerInit(); else if(window.STOREFILE) guestInit(); });
 })();
 </script>
 </body>
