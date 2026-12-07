@@ -755,7 +755,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='8.3'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='8.4'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3427,6 +3427,7 @@ render();
 .fxbars i{flex:1;background:#094363;border-radius:4px 4px 0 0;min-height:2px;position:relative}
 .fxbars i:hover::after,.fxbars i:active::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#122430;color:#fff;font-size:11px;font-style:normal;padding:2px 6px;border-radius:6px;white-space:nowrap}
 .fxlbl{display:flex;justify-content:space-between;font-size:10px;color:#9aa7b2;margin-top:4px}
+.fxigopts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.fxigopts .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:22px;line-height:1.2}.fxigopts .btn b{font-size:14px}.fxigopts .btn small{font-size:11px;color:var(--muted);font-weight:400}.fxigopts .btn.on{border-color:#dc2743;background:#fdeef2}
 .bnr{position:relative;margin:0 0 8px;border-radius:16px;overflow:hidden;background:#e6eef3}
 .bnr-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .bnr-track::-webkit-scrollbar{display:none}
@@ -3642,16 +3643,63 @@ render();
       <div class="meta" style="margin-top:10px">الزيارات تُحسب مرة لكل زائر في كل جلسة، ولا تُحسب زياراتك أنت. الإحصائيات تبدأ من يوم تفعيل هذه الميزة.</div>`; }
   // customers: top customers + offers via WhatsApp
   const waNo=ph=>{ let d=String(ph||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,''); if(!d)return ''; if(d.startsWith('00'))d=d.slice(2); if(d.startsWith('0'))d='963'+d.slice(1); else if(d.length===9&&d.startsWith('9'))d='963'+d; return d; };
+  let OFFBOX=null, offAll=[], offTop=new Set();
   function custExtras(){ const all=buildCustomers().filter(c=>c.key!==NONAME).sort((a,b)=>b.total-a.total), top=new Set(all.slice(0,5).filter(c=>c.total>0).map(c=>c.key));
     document.querySelectorAll('#custBody tr[data-cust]').forEach(r=>{ if(top.has(r.dataset.cust)){ const b=r.querySelector('b'); if(b&&!b.dataset.top){ b.dataset.top=1; b.insertAdjacentHTML('afterbegin','⭐ '); } } });
-    const body=$('custBody'); if(!body||$('offerBox'))return;
-    const box=document.createElement('div'); box.id='offerBox'; box.className='fxcard';
-    box.innerHTML=`<button type="button" class="btn primary" id="offTog" style="width:100%">📣 إرسال عرض للعملاء على واتساب</button><div id="offIn" hidden>
+    offAll=all; offTop=top; const body=$('custBody'); if(!body||$('offerBox'))return;
+    if(OFFBOX){ body.insertBefore(OFFBOX,body.firstChild); if(!$('offWa').hidden)OFFBOX.__draw(); return; }
+    const box=OFFBOX=document.createElement('div'); box.id='offerBox'; box.className='fxcard';
+    box.innerHTML=`<div style="display:flex;gap:8px"><button type="button" class="btn primary" id="offTog" style="flex:1;background:#1f9d55;border-color:#1f9d55">🟢 إرسال عرض على واتساب</button><button type="button" class="btn primary" id="offIgTog" style="flex:1;background:linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888);border:0">📸 إرسال على إنستغرام</button></div><div id="offIn" hidden>
       <textarea class="in" id="offTxt" rows="3" style="width:100%;box-sizing:border-box;margin-top:8px;font-family:inherit">🌸 عرض خاص من روزالين لعملائنا المميزين: خصم 15% على كل الشنط حتى نهاية الأسبوع. تسوّقي الآن: ${location.origin+location.pathname.replace(/app\.html$/,'')}</textarea>
-      <div class="meta" style="margin:6px 0">اضغط «إرسال» بجانب كل عميل، فتُفتح محادثته في واتساب والرسالة جاهزة. ⭐ = أعلى 5 عملاء شراءً.</div><div id="offList"></div></div>`;
+      <div id="offWa"><div class="meta" style="margin:6px 0">اضغط «إرسال» بجانب كل عميل، فتُفتح محادثته في واتساب والرسالة جاهزة. ⭐ = أعلى 5 عملاء شراءً.</div><div id="offList"></div></div>
+      <div id="offIg" hidden>
+        <div class="meta" style="margin:6px 0 4px">صورة العرض (اختياري) — تظهر في المنشور والقصة:</div>
+        <div style="display:flex;gap:6px;align-items:center"><select class="in" id="offPh" style="flex:1;min-width:0;font-family:inherit"><option value="">بدون صورة منتج</option></select><label class="btn" style="flex:none;cursor:pointer">📁 من الألبوم<input type="file" id="offUp" accept="image/*" hidden></label></div>
+        <div class="fxigopts"><button type="button" class="btn" data-ig="dm">💬<b>رسالة خاصة</b><small>لأحد العملاء</small></button><button type="button" class="btn" data-ig="post">🖼️<b>منشور</b><small>على الصفحة</small></button><button type="button" class="btn" data-ig="story">📱<b>قصة</b><small>ستوري</small></button></div>
+        <div id="offDm" hidden style="margin-top:8px"><div class="meta">اسم حساب العميل على إنستغرام (اختياري):</div><div style="display:flex;gap:6px;margin-top:4px"><input class="in" id="offDmU" dir="ltr" placeholder="@username" style="flex:1;min-width:0"><button type="button" class="btn primary" id="offDmGo" style="flex:none">فتح المحادثة ↗</button></div><div class="meta" style="margin-top:4px">يُنسخ نص العرض تلقائياً، ثم تُفتح محادثة العميل فتلصقينه. بدون اسم حساب: تُرسل صورة العرض مع النص، فتختارين إنستغرام ثم المحادثة.</div></div>
+        <div class="meta" id="offIgNote" style="margin-top:6px">المنشور والقصة: تُصمَّم صورة العرض تلقائياً بشعار روزالين، ويُنسخ النص لتلصقيه في وصف المنشور. اختاري «إنستغرام» من قائمة المشاركة.</div>
+      </div></div>`;
     body.insertBefore(box,body.firstChild);
-    $('offTog').onclick=()=>{ $('offIn').hidden=!$('offIn').hidden; drawOff(); }; $('offTxt').oninput=drawOff;
-    function drawOff(){ const t=$('offTxt').value; $('offList').innerHTML=all.filter(c=>waNo(c.phone)).slice(0,40).map(c=>`<div class="fxrow"><div class="grow"><b>${top.has(c.key)?'⭐ ':''}${esc(c.name)}</b><div class="meta" dir="ltr" style="text-align:right">${esc(c.phone)} · ${fmtS(c.total)}${S}</div></div><a class="btn" style="flex:none;text-decoration:none;color:#1f7a3f;border-color:#bfe3cb" target="_blank" rel="noopener" href="https://wa.me/${waNo(c.phone)}?text=${encodeURIComponent(t)}">إرسال ↗</a></div>`).join('')||'<div class="meta">لا يوجد عملاء بأرقام هواتف بعد.</div>'; } }
+    let offMode=''; const offShow=m=>{ offMode=offMode===m?'':m; $('offIn').hidden=!offMode; $('offWa').hidden=offMode!=='wa'; $('offIg').hidden=offMode!=='ig';
+      $('offTog').style.opacity=offMode&&offMode!=='wa'?.55:1; $('offIgTog').style.opacity=offMode&&offMode!=='ig'?.55:1; if(offMode==='wa')drawOff(); if(offMode==='ig')fillPh(); };
+    box.__draw=drawOff; $('offTog').onclick=()=>offShow('wa'); $('offIgTog').onclick=()=>offShow('ig'); $('offTxt').oninput=drawOff;
+    let upImg=''; const fillPh=()=>{ const sel=$('offPh'), v=sel.value; sel.innerHTML='<option value="">بدون صورة منتج</option>'+(upImg?'<option value="__up">📁 الصورة المرفوعة</option>':'')+items.filter(p=>p.photo).map(p=>`<option value="${p.id}">${esc(p.name)}${p.code?' · '+esc(p.code):''}</option>`).join(''); sel.value=v; };
+    $('offUp').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ upImg=r.result; fillPh(); $('offPh').value='__up'; }; r.readAsDataURL(f); };
+    box.querySelector('.fxigopts').onclick=e=>{ const b=e.target.closest('[data-ig]'); if(!b)return; const k=b.dataset.ig;
+      box.querySelectorAll('.fxigopts [data-ig]').forEach(x=>x.classList.toggle('on',x===b)); $('offDm').hidden=k!=='dm'; if(k!=='dm')igShare(k); };
+    $('offDmGo').onclick=async()=>{ const u=$('offDmU').value.trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/[\/?].*$/,'');
+      const t=$('offTxt').value; await copyTxt(t);
+      if(u){ toast('نُسخ نص العرض ✓ — الصقيه في المحادثة'); window.open('https://ig.me/m/'+encodeURIComponent(u),'_blank'); } else igShare('dm'); };
+    async function copyTxt(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); return true; }catch(_){ return false; } } }
+    async function igShare(kind){ const t=$('offTxt').value.trim(); if(!t){ toast('اكتب نص العرض أولاً'); return; }
+      toast('جارٍ تجهيز صورة العرض…'); let blob; try{ blob=await offImage(kind==='story'?'story':'post', t); }catch(e){ toast('تعذّر تجهيز الصورة'); return; }
+      const copied=await copyTxt(t); const f=new File([blob],'rosaline-offer-'+kind+'.png',{type:'image/png'});
+      const data=kind==='dm'?{files:[f],text:t}:{files:[f]};
+      if(navigator.canShare&&navigator.canShare(data)){ try{ await navigator.share(data); if(copied&&kind==='post')toast('نُسخ النص ✓ — الصقيه في وصف المنشور'); return; }catch(e){ if(e&&e.name==='AbortError')return; } }
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+      toast((copied?'نُسخ النص ✓ و':'')+'نُزّلت الصورة — افتحي إنستغرام وانشريها'); setTimeout(()=>window.open(kind==='dm'?'https://www.instagram.com/direct/inbox/':'https://www.instagram.com/','_blank'),900); }
+    async function offImage(kind,txt){ const W=1080, H=kind==='story'?1920:1350, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+      try{ await document.fonts.load('700 60px "IBM Plex Sans Arabic"'); }catch(e){}
+      const F=(w,sz)=>`${w} ${sz}px "IBM Plex Sans Arabic", sans-serif`;
+      const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#0f4636'); g.addColorStop(.55,'#145340'); g.addColorStop(1,'#1a5c47'); x.fillStyle=g; x.fillRect(0,0,W,H);
+      x.strokeStyle='rgba(255,255,255,.07)'; x.lineWidth=2; for(let yy=0;yy<H;yy+=120)for(let xx=0;xx<W;xx+=120){ x.strokeRect(xx+30,yy+30,60,60); x.save(); x.translate(xx+60,yy+60); x.rotate(Math.PI/4); x.strokeRect(-30,-30,60,60); x.restore(); }
+      const top=kind==='story'?150:70; const lg=await ldImg(LOGO_W); let y=top; if(lg){ const lh=kind==='story'?150:120, lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,y,lw,lh); y+=lh+40; }
+      const pv=$('offPh').value, src=pv==='__up'?upImg:((items.find(p=>p.id===pv)||{}).photo||''), im=src?await ldImg(src):null;
+      const clean=txt.replace(/https?:\/\/\S+/g,'').replace(/[ \t]+\n/g,'\n').replace(/[ \t]*[:：][ \t]*$/gm,'').trim();
+      x.direction='rtl'; x.textAlign='center'; x.fillStyle='#fff';
+      const wrap=(t,sz,maxW)=>{ x.font=F(700,sz); const out=[]; t.split('\n').forEach(par=>{ let ln=''; par.split(/\s+/).forEach(w=>{ const tt=ln?ln+' '+w:w; if(x.measureText(tt).width>maxW&&ln){ out.push(ln); ln=w; } else ln=tt; }); out.push(ln); }); return out; };
+      const foot=kind==='story'?330:230, avail=H-y-foot; let sz=kind==='story'?66:58, lines, ph=0;
+      if(im){ ph=Math.min(kind==='story'?820:560, avail*.62); }
+      for(;sz>=34;sz-=4){ lines=wrap(clean,sz,W-150); if(lines.length*sz*1.45<=avail-ph-(im?50:0))break; }
+      if(im){ const pw=Math.min(W-160, ph*im.width/im.height), phh=pw*im.height/im.width, px=(W-pw)/2, r=34;
+        x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=40; x.beginPath(); x.roundRect(px-14,y-14,pw+28,phh+28,r+10); x.fill(); x.restore();
+        x.save(); x.beginPath(); x.roundRect(px,y,pw,phh,r); x.clip(); x.drawImage(im,px,y,pw,phh); x.restore(); y+=phh+60; }
+      const bh=lines.length*sz*1.45, ty=im?y:y+Math.max(0,(avail-bh)/2); x.font=F(700,sz); x.fillStyle='#fff'; lines.forEach((l,i)=>x.fillText(l,W/2,ty+sz+i*sz*1.45));
+      const fy=H-foot+(kind==='story'?40:20); x.fillStyle='#e8c66a'; x.font=F(700,kind==='story'?52:46); x.beginPath(); const bw=kind==='story'?560:500, bhh=kind==='story'?104:92; x.roundRect((W-bw)/2,fy,bw,bhh,bhh/2); x.fill();
+      x.fillStyle='#0f4636'; x.fillText('اطلبي الآن 🛍️',W/2,fy+bhh*.66);
+      x.fillStyle='rgba(255,255,255,.92)'; x.font=F(600,kind==='story'?38:34); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,fy+bhh+(kind==='story'?80:70));
+      return await new Promise(r=>c.toBlob(r,'image/png')); }
+    function drawOff(){ const t=$('offTxt').value; $('offList').innerHTML=offAll.filter(c=>waNo(c.phone)).slice(0,40).map(c=>`<div class="fxrow"><div class="grow"><b>${offTop.has(c.key)?'⭐ ':''}${esc(c.name)}</b><div class="meta" dir="ltr" style="text-align:right">${esc(c.phone)} · ${fmtS(c.total)}${S}</div></div><a class="btn" style="flex:none;text-decoration:none;color:#1f7a3f;border-color:#bfe3cb" target="_blank" rel="noopener" href="https://wa.me/${waNo(c.phone)}?text=${encodeURIComponent(t)}">إرسال ↗</a></div>`).join('')||'<div class="meta">لا يوجد عملاء بأرقام هواتف بعد.</div>'; } }
   FB.authReady.then(async u=>{ if(u&&isStaff()&&!window.FB_PREVIEW){ const t=setInterval(()=>{ if(UID&&col){ clearInterval(t); owner(); } },300); } else if(window.STOREFILE){ guest(); } });
 })();
 </script>
