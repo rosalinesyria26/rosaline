@@ -182,9 +182,10 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .hcmenu button{text-align:right;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-family:inherit;font-size:15px;font-weight:600}
 .hcmenu button.on{background:var(--brand-soft);color:var(--brand)}.hcmenu button.on::after{content:" ✓";float:left}
 .hsearch:not(.open){display:none}
-.hsearch{display:flex;gap:6px;margin:0 0 6px}
-.hsearch input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:14px;color:var(--ink)}
-.hsearch select{flex:none;padding:10px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;color:var(--ink)}
+.hsearch{display:flex;gap:6px;position:absolute;inset:6px 0;z-index:31;background:var(--bg)}
+.hsearch input{flex:1;min-width:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--brand);background:#fff;font-family:inherit;font-size:15px;color:var(--ink);outline:none}
+.hsearch button{flex:none;width:42px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:16px;color:var(--ink)}
+.hsmenu{right:auto;left:0}.hsearch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .hmeta{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:12px;color:var(--muted)}
 .hfav{display:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-family:inherit;font-size:12px;color:var(--ink)}
 body.storefile .hfav{display:inline-block}.hfav.on{background:#fde8ec;border-color:#e8a1b0;color:#b4234a}
@@ -411,9 +412,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 
 
 <section id="homeView" class="home" hidden>
-  <div class="hbar" id="hBar"><button type="button" class="hb" id="hbCat">☰ <span id="hbCatL">الفئات</span> ▾</button><button type="button" class="hb" id="hbSearch">🔍 بحث</button><button type="button" class="hb" id="hbNew">🆕 الأحدث</button>
+  <div class="hbar" id="hBar"><button type="button" class="hb" id="hbCat">☰ <span id="hbCatL">الفئات</span> ▾</button><button type="button" class="hb" id="hbSearch">🔍 <span id="hbSearchL">بحث</span></button><button type="button" class="hb" id="hbSort">⇅ <span id="hbSortL">الترتيب</span> ▾</button>
+  <div class="hcmenu hsmenu" id="hSortMenu"><button type="button" data-hs="pd">السعر: من الأعلى إلى الأقل</button><button type="button" data-hs="pa">السعر: من الأقل إلى الأعلى</button><button type="button" class="on" data-hs="new">الأحدث</button><button type="button" data-hs="old">الأقدم</button><button type="button" data-hs="av">المتوفر</button></div>
+  <div class="hsearch" id="hSearchBox"><input type="search" id="hQ" placeholder="ابحثي عن منتج أو كود…" autocomplete="off" enterkeyhint="search"><button type="button" id="hQx" aria-label="إغلاق البحث">✕</button></div>
   <div class="hcmenu" id="homeTabs"><button type="button" class="on" data-hc="">الكل</button><button type="button" data-hc="شنط">شنط</button><button type="button" data-hc="ساعات">ساعات</button><button type="button" data-hc="أحذية">أحذية</button><button type="button" data-hc="نظارات">نظارات</button></div></div>
-  <div class="hsearch" id="hSearchBox"><input type="search" id="hQ" placeholder="🔍 ابحثي عن منتج أو كود…" autocomplete="off"><select id="hSort" aria-label="ترتيب"><option value="new">الأحدث</option><option value="pa">السعر ↑</option><option value="pd">السعر ↓</option><option value="av">المتوفر أولاً</option></select></div>
+  <input type="hidden" id="hSort" value="new">
   <div class="hmeta"><span id="hCount"></span><button type="button" class="hfav" id="hFav">♡ المفضلة</button></div>
   <div class="grid" id="homeGrid"></div>
   <div class="empty" id="homeEmpty" hidden>لا توجد منتجات بعد.</div>
@@ -1808,25 +1811,36 @@ async function applySeed(uid){
     else if(!any&&document.body.classList.contains('modal')){document.body.classList.remove('modal');window.scrollTo(0,y);}};
   const mo=new MutationObserver(sync); wraps.forEach(w=>mo.observe(w,{attributes:true,attributeFilter:['class']}));})();
 // ---------- home showcase ----------
-let HOMECAT='', NEWONLY=false;
+let HOMECAT='';
 const inHomeCat=p=>{ if(!HOMECAT)return true; const c=String(p.cat||'').trim(); if(c===HOMECAT)return true; const P=prefixOf(HOMECAT); return !!P&&prefixOf(c)===P; };
 $('homeTabs').addEventListener('click',e=>{ const b=e.target.closest('[data-hc]'); if(!b)return; HOMECAT=b.dataset.hc;
   document.querySelectorAll('#homeTabs [data-hc]').forEach(x=>x.classList.toggle('on',x===b)); $('homeTabs').classList.remove('open'); renderHome(); });
 function hcLabel(){ let t='الفئات'; if(HOMECAT){ const b=[...document.querySelectorAll('#homeTabs [data-hc]')].find(x=>x.dataset.hc===HOMECAT); t=b?b.textContent:HOMECAT; } $('hbCatL').textContent=t; $('hbCat').classList.toggle('on',!!HOMECAT); }
 $('hbCat').addEventListener('click',()=>$('homeTabs').classList.toggle('open'));
 document.addEventListener('click',e=>{ if(!e.target.closest('#hBar'))$('homeTabs').classList.remove('open'); });
-$('hbSearch').addEventListener('click',()=>{ const op=$('hSearchBox').classList.toggle('open'); $('homeTabs').classList.remove('open'); if(op)$('hQ').focus(); else if($('hQ').value){ $('hQ').value=''; } renderHome(); });
-$('hbNew').addEventListener('click',()=>{ NEWONLY=!NEWONLY; $('homeTabs').classList.remove('open'); if(NEWONLY)$('hSort').value='new'; renderHome(); window.scrollTo({top:0,behavior:'smooth'}); });
+const hMenusClose=()=>{ $('homeTabs').classList.remove('open'); $('hSortMenu').classList.remove('open'); };
+document.addEventListener('click',e=>{ if(!e.target.closest('#hBar'))$('hSortMenu').classList.remove('open'); });
+$('hbSort').addEventListener('click',()=>{ $('homeTabs').classList.remove('open'); $('hSortMenu').classList.toggle('open'); });
+$('hbCat').addEventListener('click',()=>$('hSortMenu').classList.remove('open'));
+$('hSortMenu').addEventListener('click',e=>{ const b=e.target.closest('[data-hs]'); if(!b)return; $('hSort').value=b.dataset.hs; hMenusClose(); renderHome(); });
+const hSearchClose=()=>{ $('hSearchBox').classList.remove('open'); $('hQ').blur(); renderHome(); };
+$('hbSearch').addEventListener('click',()=>{ hMenusClose(); $('hSearchBox').classList.add('open'); $('hQ').focus(); });
+$('hQ').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); hSearchClose(); } else if(e.key==='Escape'){ $('hQ').value=''; hSearchClose(); } });
+$('hQ').addEventListener('blur',()=>setTimeout(()=>{ if(document.activeElement!==$('hQ')&&$('hSearchBox').classList.contains('open'))hSearchClose(); },150));
+$('hQx').addEventListener('mousedown',e=>e.preventDefault());
+$('hQx').addEventListener('click',()=>{ $('hQ').value=''; hSearchClose(); });
 function renderHome(){
   const q=normQ($('hQ').value), srt=$('hSort').value, favOnly=!!window.STOREFILE&&FAVONLY;
   const pr=p=>(p.price===''||p.price==null)?null:Number(p.price);
-  hcLabel(); $('hbNew').classList.toggle('on',NEWONLY); $('hbSearch').classList.toggle('on',$('hSearchBox').classList.contains('open')||!!q);
-  let base=items.filter(inHomeCat); if(NEWONLY){ const nw=base.filter(isNewP); base=nw.length?nw:base.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,20); }
+  hcLabel(); { const rq=$('hQ').value.trim(); $('hbSearchL').textContent=rq?(rq.length>10?rq.slice(0,10)+'…':rq):'بحث'; $('hbSearch').classList.toggle('on',!!q);
+    const ob=document.querySelector(`#hSortMenu [data-hs="${srt}"]`); document.querySelectorAll('#hSortMenu [data-hs]').forEach(x=>x.classList.toggle('on',x===ob));
+    const SL={pd:'الأعلى سعراً',pa:'الأقل سعراً',old:'الأقدم',av:'المتوفر'}; $('hbSortL').textContent=SL[srt]||'الترتيب'; $('hbSort').classList.toggle('on',srt!=='new'); }
+  let base=items.filter(inHomeCat); if(srt==='av')base=base.filter(p=>!isOut(p));
   const list=base.filter(p=>!q||normQ([p.name,p.code,p.cat].join(' ')).includes(q)).filter(p=>!favOnly||FAV.has(p.id)).sort((a,b)=>{
     if(srt==='pa'||srt==='pd'){ const x=pr(a), y=pr(b); if(x==null&&y==null)return 0; if(x==null)return 1; if(y==null)return -1; return srt==='pa'?x-y:y-x; }
-    if(srt==='av'){ const d=(isOut(a)?1:0)-(isOut(b)?1:0); if(d)return d; }
+    if(srt==='old')return (a.created||0)-(b.created||0);
     return (b.created||0)-(a.created||0); });
-  $('hCount').textContent=(favOnly?'♥ المفضلة · ':'')+(NEWONLY?'🆕 الأحدث · ':'')+(items.length?`${list.length} منتج`:''); if(typeof custMenuSync==='function')custMenuSync(); $('hFav').classList.toggle('on',favOnly); $('hFav').textContent=(favOnly?'♥':'♡')+' المفضلة'+(FAV.size?' ('+FAV.size+')':'');
+  $('hCount').textContent=(favOnly?'♥ المفضلة · ':'')+(q?'🔍 نتائج البحث · ':'')+(items.length?`${list.length} منتج`:''); if(typeof custMenuSync==='function')custMenuSync(); $('hFav').classList.toggle('on',favOnly); $('hFav').textContent=(favOnly?'♥':'♡')+' المفضلة'+(FAV.size?' ('+FAV.size+')':'');
   $('homeEmpty').textContent=favOnly&&!list.length?'لم تضيفي منتجات للمفضلة بعد — اضغطي ♡ على أي منتج.':q&&!list.length?'لا توجد نتائج مطابقة للبحث.':HOMECAT&&items.length?`لا توجد منتجات في «${HOMECAT}» حالياً.`:'لا توجد منتجات بعد.';
   $('homeEmpty').hidden=!!list.length || !(col||CATMODE);
   $('homeGrid').innerHTML=list.map(p=>{
