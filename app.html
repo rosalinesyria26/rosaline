@@ -722,7 +722,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='7.12-4'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -1854,7 +1854,7 @@ function applyHolds(list){ try{localStorage.removeItem('rz_held');}catch(e){} re
   if(!H.length)return list; const by={}; H.forEach(h=>by[h.pid]=(by[h.pid]||0)+(Number(h.q)||0));
   return list.map(p=>{ if(!by[p.id]||p.qty==null)return p; const q=Math.max(0,(Number(p.qty)||0)-by[p.id]); return {...p,qty:q,out:q<=0?true:p.out}; }); }
 const cPrice=p=>(p.price!==''&&p.price!=null)?Number(p.price):null;
-function cartLines(){return Object.keys(CART).map(k=>({p:items.find(x=>x.id===k),q:CART[k]})).filter(l=>l.p&&!isOut(l.p)&&l.q>0);}
+function cartLines(){return Object.keys(CART).map(k=>({p:items.find(x=>x.id===k),q:CART[k]})).filter(l=>l.p&&(window.__ordering||!isOut(l.p))&&l.q>0);}
 function cartTotal(){let t=0,unk=false;for(const l of cartLines()){const pr=cPrice(l.p);if(pr==null)unk=true;else t+=pr*l.q;}return {t,unk};}
 function cartText(){const L=cartLines(),T=cartTotal();let t='🛍️ طلب جديد من متجر روزالين\n\n';
   L.forEach((l,i)=>{const pr=cPrice(l.p);t+=(i+1)+'. '+l.p.name+(l.p.code?' (كود '+l.p.code+')':'')+'\n   الكمية: '+l.q+(pr!=null?' × '+fmtS(pr)+' = '+fmtS(pr*l.q)+' ل.س':' · السعر عند الطلب')+'\n';});
@@ -3155,6 +3155,7 @@ render();
   const showLogin=()=>{ L.classList.add('open'); setTimeout(()=>document.getElementById('fbEmail').focus(),50); };
   const wantAdmin=()=>/admin/.test(location.hash)||/(^|[?&])admin/.test(location.search);
   FB.authReady.then(u=>{ if(!u&&wantAdmin()) showLogin(); });
+  { const v=document.createElement('div'); v.textContent='إصدار '+window.FB_VER; v.style.cssText='text-align:center;font-size:11px;color:#9aa7b2;padding:18px 0 90px'; document.body.appendChild(v); }
   window.addEventListener('hashchange',()=>{ if(/admin/.test(location.hash)&&!FB.auth.currentUser) showLogin(); });
   document.getElementById('fbCancel').onclick=()=>{ L.classList.remove('open'); history.replaceState(null,'',location.pathname); };
   document.getElementById('fbLoginF').onsubmit=async e=>{ e.preventDefault(); const b=document.getElementById('fbGo'), er=document.getElementById('fbErr');
@@ -3279,7 +3280,7 @@ render();
     btn.onclick=async()=>{ const L=cartLines(); if(!L.length){toast('السلة فارغة');return;}
       const n=$('ctN').value.trim(), ph=$('ctP').value.trim(); if(!n||!ph){ toast('اكتبي الاسم ورقم الهاتف أولاً'); (n?$('ctP'):$('ctN')).focus(); return; }
       for(const l of L){ if(l.p.qty!=null&&l.q>Number(l.p.qty)){ toast(`الكمية المتوفرة من «${l.p.name}» أصبحت ${fq(l.p.qty)}`); return; } }
-      btn.disabled=true; btn.textContent='جاري إرسال الطلب…';
+      btn.disabled=true; btn.textContent='جاري إرسال الطلب…'; window.__ordering=true;
       try{
         const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
         // draw the order image now, while the cart still holds every line (stock may reach 0 after the order)
@@ -3300,7 +3301,7 @@ render();
         $('okNo').textContent=no; $('okTxt').innerHTML=`شكراً ${esc(n)} 🌸<br>الإجمالي: <b>${fmtS(o.total)}${S}</b><br>سنتواصل معك على الرقم <b dir="ltr">${esc(ph)}</b> لتأكيد الطلب والتوصيل.`;
         $('okWrap').style.display='block'; window.scrollTo(0,0);
       }catch(err){ console.warn(err); toast(/permission/i.test(String(err&&(err.code||err.message)))?'تغيّرت الكميات المتوفرة — حدّثي الصفحة وأعيدي المحاولة':'تعذّر إرسال الطلب، تحقق من الاتصال وأعيدي المحاولة'); }
-      finally{ btn.disabled=false; btn.textContent='✅ تأكيد الطلب'; } };
+      finally{ window.__ordering=false; btn.disabled=false; btn.textContent='✅ تأكيد الطلب'; } };
     $('okClose').onclick=()=>{ $('okWrap').style.display='none'; };
     const shareImg=async via=>{ const img=window.__okImg; const hint=$('okHint');
       if(!img){ toast('تعذّر تجهيز صورة الطلب'); return; }
