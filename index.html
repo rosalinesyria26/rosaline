@@ -17,6 +17,16 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:16px}
 button,input,select{font:inherit;color:inherit}
 header{background:var(--bg);color:var(--brand);padding:18px 16px 14px;position:sticky;top:0;z-index:5;overflow:hidden;border-bottom:3px solid var(--brand);isolation:isolate}
+body.vhome header{border-bottom:0;padding-bottom:0}
+.tk{display:none;margin:12px -16px 0;border-top:1.5px solid var(--brand);border-bottom:1.5px solid var(--brand);background:#fff;overflow:hidden;direction:ltr;height:34px;position:relative}
+body.vhome .tk{display:block}
+.tk-track{display:inline-flex;align-items:center;height:34px;white-space:nowrap;animation:tkmove var(--tkdur,22s) linear infinite;will-change:transform}
+.tk:active .tk-track{animation-play-state:paused}
+.tk-item{direction:rtl;display:inline-flex;align-items:center;gap:8px;padding:0 34px;font-size:14px;font-weight:700;color:var(--brand)}
+.tk-item::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#e8a1b0;margin-inline-start:34px}
+.tk-flag{display:inline-block;width:24px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='200' fill='%23007A3D'/%3E%3Crect y='200' width='900' height='200' fill='%23fff'/%3E%3Crect y='400' width='900' height='200' fill='%23000'/%3E%3Cpath fill='%23CE1126' d='M270.0,238.0L283.9,280.8L329.0,280.8L292.5,307.3L306.4,350.2L270.0,323.7L233.6,350.2L247.5,307.3L211.0,280.8L256.1,280.8ZM450.0,238.0L463.9,280.8L509.0,280.8L472.5,307.3L486.4,350.2L450.0,323.7L413.6,350.2L427.5,307.3L391.0,280.8L436.1,280.8ZM630.0,238.0L643.9,280.8L689.0,280.8L652.5,307.3L666.4,350.2L630.0,323.7L593.6,350.2L607.5,307.3L571.0,280.8L616.1,280.8Z'/%3E%3C/svg%3E") center/cover;border-radius:2px;box-shadow:0 0 0 .5px rgba(0,0,0,.25)}
+@keyframes tkmove{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.tk-track{animation-duration:60s}}
 header h1{margin:0;font-size:20px;font-weight:700}
 .bkbtn{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
 header .sub{opacity:.85;color:#3d5566;font-size:13px;margin-top:2px}
@@ -286,6 +296,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 <header>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1 style="line-height:0"><img id="hdrLogo" alt="روزالين ROSALINE" style="height:52px;width:auto;display:block;mix-blend-mode:multiply"></h1><div class="sflag" id="sFlag" role="img" aria-label="علم سوريا"></div><div style="display:flex;align-items:center;gap:8px"><button class="bkbtn" id="bkBtn" hidden>💾 نسخة احتياطية</button><button class="burger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span><b class="mdot" id="mDot"></b></button></div></div>
   <div class="sub" id="sub">جاري التحميل…</div>
+  <div class="tk" id="ticker" aria-label="آخر العروض"><div class="tk-track" id="tkTrack"></div></div>
   <div class="tabs" hidden><button class="tab on" data-v="stock">المخزن</button><button class="tab" data-v="purchase">الشراء</button><button class="tab" data-v="sale">البيع</button><button class="tab" data-v="prices">الأصناف</button></div>
 </header>
 
@@ -770,7 +781,7 @@ function render(){
   $('exportBtn').hidden = !downloads || !items.length || view!=='stock';
   $('stockHub').style.display = view==='stock' ? '' : 'none';
   document.querySelector('main').hidden = view==='home';
-  $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = view==='home'?'':'hidden';
+  $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = view==='home'?'':'hidden'; document.body.classList.toggle('vhome',view==='home');
   if(view==='home') renderHome();
   const pv=view==='prices', iv=view==='purchase'||view==='sale', bv=view==='budget', ev=view==='expenses', cv=view==='customers', ov=view==='orders', kv=view==='cash';
   $('cashView').hidden=!kv; if(kv){ $('empty').hidden=true; renderCash(); }
@@ -3048,6 +3059,11 @@ $('catSave').onclick=async()=>{ const c=$('catNew').value.trim().replace(/\s+/g,
   try{ USER_CATS=[...USER_CATS,c]; await saveUserCats(); $('catAddBox').hidden=true; renderCatPanel(); render(); toast('تمت إضافة الفئة «'+c+'» ✓'); }
   catch(err){ USER_CATS=USER_CATS.filter(x=>x!==c); toast('تعذّر حفظ الفئة'); } };
 $('catNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); $('catSave').click();} });
+// ---------- news ticker (آخر العروض) ----------
+const TICKER=['شحن إلى جميع المحافظات السورية <span class="tk-flag" role="img" aria-label="علم سوريا"></span>'];
+(()=>{ const t=$('tkTrack'); if(!t)return; const one=TICKER.map(x=>`<span class="tk-item">${x}</span>`).join('');
+  let reps=1; t.innerHTML=one; const w=t.scrollWidth||300, vw=Math.max(360,window.innerWidth); while(reps<20&&w*reps<vw*1.2) reps++;
+  const half=one.repeat(reps); t.innerHTML=half+half; t.style.setProperty('--tkdur',Math.max(10,Math.round(w*reps/45))+'s'); })();
 // ---------- boot ----------
 (()=>{const f=$('sFlag'); if(!f)return; const N=48, FW=57; let h='';
   for(let k=0;k<N;k++){const x=k*FW/N, a=(0.35+2.1*k/(N-1)).toFixed(2); h+=`<i style="left:${x.toFixed(2)}px;width:${(FW/N+0.7).toFixed(2)}px;background-position:-${x.toFixed(2)}px 0;--a:${a};animation-delay:-${(k*0.034).toFixed(3)}s"></i>`;}
