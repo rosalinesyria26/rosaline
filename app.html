@@ -3282,13 +3282,15 @@ render();
       btn.disabled=true; btn.textContent='جاري إرسال الطلب…';
       try{
         const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
+        // draw the order image now, while the cart still holds every line (stock may reach 0 after the order)
+        let img=null; try{ img=await orderImage(no); }catch(e){ console.warn(e); }
         const lines=L.map(l=>{ const pr=cPrice(l.p); return {pid:l.p.id,name:l.p.name||'',code:l.p.code||'',qty:l.q,price:pr,total:pr==null?0:pr*l.q}; });
         const sub=lines.reduce((a,l)=>a+l.total,0), dAmt=CPN?cpnDisc(sub):0, im={}; lines.forEach(l=>{ im[l.pid]={q:(im[l.pid]?im[l.pid].q:0)+l.qty}; });
         const o={no,name:n.slice(0,80),phone:ph.slice(0,30),address:$('ctA').value.trim().slice(0,200),note:$('ctM').value.trim().slice(0,300),lines,items:im,sub,...(CPN?{disc:{code:CPN.code,pct:CPN.pct,amt:dAmt}}:{}),total:sub-dAmt,status:'new',created:Date.now()};
         const b=FS.batch(); b.set(ref,o);
         for(const [pid,v] of Object.entries(im)){ const p=items.find(x=>x.id===pid); const nq=Math.max(0,(Number(p&&p.qty)||0)-v.q); b.update(FS.doc('catalog/'+pid),{qty:nq,out:nq<=0,lastOrder:id}); }
         await b.commit();
-        let img=null; try{ img=await orderImage(no); }catch(e){ console.warn(e); } window.__okImg=img; window.__okNo=no;
+        window.__okImg=img; window.__okNo=no;
         if(img){ try{ if(window.__okUrl)URL.revokeObjectURL(window.__okUrl); window.__okUrl=URL.createObjectURL(img); $('okSave').href=window.__okUrl; $('okSave').download='طلب-'+no+'.jpg'; $('okSave').style.display=''; }catch(e){} } else $('okSave').style.display='none';
         $('okHint').textContent='';
         const my=myGet(); my.unshift({id,no,at:o.created,total:o.total}); mySet(my);
