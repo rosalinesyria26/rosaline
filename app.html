@@ -836,7 +836,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='11.0'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='11.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3269,8 +3269,13 @@ $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; co
 // customer: view a design and order it
 let CDCUR=null;
 function cardFields(c){ return Array.isArray(c&&c.fields)?c.fields.filter(f=>f&&f.id&&f.label):[]; }
+const WEDDING_TYPES=['دعوة زفاف','تهنئة عقد قران','تهنئة زواج'];
+// what the customer fills in: the standard wedding fields (for wedding designs) + any field placed on this design
+function custFields(c){ const F=cardFields(c); if(!c||!WEDDING_TYPES.includes(c.type))return F;
+  const std=FIELD_SET.filter(p=>p.k!=='other').map(p=>{ const f=F.find(x=>x.id===p.k); return f||{id:p.k,label:p.label,kind:p.kind||''}; });
+  return std.concat(F.filter(f=>!std.some(x=>x.id===f.id))); }
 function openCardOrder(c){ CDCUR=c;
-  const hasP=c.price!==''&&c.price!=null, F=cardFields(c);
+  const hasP=c.price!==''&&c.price!=null, F=custFields(c);
   $('cdBody').innerHTML=`${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     <div style="font-size:18px;font-weight:700">${esc(c.name||c.type)}</div>${c.desc?`<div style="color:var(--muted);font-size:14px;margin-top:2px">${esc(c.desc)}</div>`:''}
@@ -3280,10 +3285,11 @@ function openCardOrder(c){ CDCUR=c;
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open'); }
-async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=cardFields(c), vals={};
+async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c), P=cardFields(c), vals={};
   document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ let v=x.value.trim(); if(v&&x.dataset.tm){ const ap=document.querySelector(`#cdBody [data-ap="${CSS.escape(x.dataset.cf)}"]`); v=v+' '+(ap?ap.value:''); } if(v)vals[x.dataset.cf]=v.trim().slice(0,200); });
   const det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''), nt=$('coM').value.trim();
-  if(F.length){ const miss=F.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
+  if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
+  if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
   else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
   const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة`:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
@@ -3386,7 +3392,7 @@ async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c
 let DZ=null;
 function lineCard(l){ return (l.cid&&CARDS.find(x=>x.id===l.cid))||(/^💌/.test(l.name||'')&&l.code&&CARDS.find(x=>x.code===l.code))||null; }
 // customer values for each field: by field id, then by field name (also read back from the order notes)
-function lineVals(o,l,c){ const F=cardFields(c), v={}, raw=l.vals||{}, byL={...(l.lv||{})};
+function lineVals(o,l,c){ const F=custFields(c), v={}, raw=l.vals||{}, byL={...(l.lv||{})};
   String(o.note||'').split(/\s+—\s+|\n/).forEach(t=>{ const m=t.match(/^\s*([^:：]{1,40})\s*[:：]\s*(.+?)\s*$/); if(m&&!byL[m[1].trim()]) byL[m[1].trim()]=m[2]; });
   Object.entries(raw).forEach(([k,x])=>{ if(!F.some(f=>f.id===k)&&!byL[k]) byL[k]=x; });
   F.forEach(f=>{ const x=raw[f.id]||byL[f.label.trim()]; if(x) v[f.id]=String(x); }); return v; }
@@ -3414,7 +3420,7 @@ $('dzX').onclick=()=>$('dzWrap').classList.remove('open');
 const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,arguments); const o=orders.find(x=>x.id===curOrd); if(!o)return;
   const CL=(o.lines||[]).filter(l=>lineCard(l)); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
   CL.forEach((l,i)=>{ const c=lineCard(l), F=cardFields(c), v={...(l.vals||{})}; const box=document.createElement('div'); box.className='cdcard-ord';
-    const lvv=lineVals(o,l,c||{}); Object.assign(v,lvv); const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
+    const lvv=lineVals(o,l,c||{}); Object.assign(v,lvv); const CF=custFields(c)||[]; const rows=CF.length?CF.filter(f=>v[f.id]||F.some(x=>x.id===f.id)).map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
     box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 تصميم</button>`;
     (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); const im=box.querySelector('img'); if(im){ im.style.cursor='pointer'; im.onclick=()=>openDesign(o,l); } }); };
 // ---------- boot ----------
