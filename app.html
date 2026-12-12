@@ -188,6 +188,8 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdcard-ord{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff}
 .cdcard-ord .go{width:100%;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .cdcard-ord .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;margin:8px 0}.cdcard-ord .kv b{color:var(--muted);font-weight:600}
+#dzWrap .sm{padding:9px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+#dzEd{margin-top:8px}
 #dzWrap img.res{width:100%;border-radius:12px;display:block;background:#f3efe9}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
@@ -831,7 +833,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='10.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='10.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3364,22 +3366,83 @@ function lineVals(o,l,c){ const F=cardFields(c), v={}, raw=l.vals||{}, byL={...(
   String(o.note||'').split(/\s+—\s+|\n/).forEach(t=>{ const m=t.match(/^\s*([^:：]{1,40})\s*[:：]\s*(.+?)\s*$/); if(m&&!byL[m[1].trim()]) byL[m[1].trim()]=m[2]; });
   Object.entries(raw).forEach(([k,x])=>{ if(!F.some(f=>f.id===k)&&!byL[k]) byL[k]=x; });
   F.forEach(f=>{ const x=raw[f.id]||byL[f.label.trim()]; if(x) v[f.id]=String(x); }); return v; }
+// manual editor: every text on the picture can be covered and rewritten, plus a free note
 async function openDesign(o,l){ const c=lineCard(l); if(!c){ toast('هذا التصميم حُذف من البطاقات'); return; }
-  DZ={o,l,c,vals:lineVals(o,l,c),blob:null,url:''}; const F=cardFields(c);
+  const vals=lineVals(o,l,c), F=cardFields(c), saved=o.dz&&Array.isArray(o.dz.items)&&o.dz.cid===c.id?o.dz.items:null;
+  const items=saved?JSON.parse(JSON.stringify(saved)):F.map(f=>({t:vals[f.id]||'',x:f.x,y:f.y,size:f.size,font:f.font,color:f.color,bold:!!f.bold,cover:null}));
+  const note=(o.note||'').split(/\s+—\s+/).filter(t=>/^ملاحظات\s*:/.test(t)).map(t=>t.replace(/^ملاحظات\s*:\s*/,'')).join('\n');
+  DZ={o,l,c,items,sel:-1,pick:false,base:null,cv:null,blob:null,url:''};
   $('dzBody').innerHTML=`<div style="font-size:13px;color:var(--muted)">طلب ${esc(o.no)} · ${esc(c.name||c.type)} ${c.code?'('+esc(c.code)+')':''}</div>
-    ${!F.length?'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a5300;font-size:13px">هذا التصميم ليس له خانات بعد. افتح التصميم من صفحة البطاقات وأضف الخانات واسحبها إلى أماكنها، ثم ارجع إلى الطلب.</div>':(F.some(f=>DZ.vals[f.id])?'':'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a5300;font-size:13px">لم أجد بيانات العميل لهذه الخانات (ربما أُرسل الطلب قبل إضافة الخانات). اكتبها في الخانات بالأسفل ثم اضغط «تحديث التصميم».</div>')}
-    <div id="dzImg" style="margin-top:8px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)">جاري تجهيز التصميم…</div>
-    ${F.map(f=>`<label>${esc(f.label)}</label><input data-dz="${esc(f.id)}" value="${esc(DZ.vals[f.id]||'')}">`).join('')}
-    ${F.length?'<button type="button" class="go" id="dzRe" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">🔄 تحديث التصميم بعد التعديل</button>':''}
+    <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="sm" id="dzPick" style="flex:1">✏️ تغيير نص موجود</button><button type="button" class="sm" id="dzAdd" style="flex:1">➕ إضافة نص</button></div>
+    <div id="dzHint" style="font-size:12px;color:var(--muted);margin-top:6px">اضغط «تغيير نص موجود» ثم اضغط على الكلمة في الصورة: تُغطّى بلون الخلفية وتكتب مكانها الجديد. اسحب أي نص لتحريكه.</div>
+    <div class="cfed" id="dzEd"><img id="dzEdImg" alt=""></div>
+    <div class="cfctl" id="dzCtl" hidden>
+      <div class="full"><label>النص</label><textarea id="dkT" style="min-height:56px"></textarea></div>
+      <div><label>الخط</label><select id="dkF"><option value="Amiri">أميري (نسخ)</option><option value="Aref Ruqaa">رقعة</option><option value="Cairo">القاهرة (حديث)</option><option value="IBM Plex Sans Arabic">بلكس (حديث)</option></select></div>
+      <div><label>لون النص</label><input id="dkC" type="color"></div>
+      <div class="full"><label>حجم النص</label><input id="dkS" type="range" min="1.5" max="14" step="0.1"></div>
+      <div><label style="display:flex;align-items:center;gap:6px"><input id="dkB" type="checkbox" style="width:auto"> عريض</label></div>
+      <div><label style="display:flex;align-items:center;gap:6px"><input id="dkCv" type="checkbox" style="width:auto"> تغطية القديم</label></div>
+      <div class="full" id="dkCvBox"><label>عرض التغطية</label><input id="dkW" type="range" min="0.03" max="1" step="0.01"><label>ارتفاع التغطية</label><input id="dkH" type="range" min="0.01" max="0.4" step="0.005"><label>لون التغطية</label><input id="dkCC" type="color"></div>
+      <div class="full" style="text-align:left"><button type="button" class="sm" id="dkDel" style="color:#b42318;border-color:#e5b8b8">🗑️ حذف</button></div>
+    </div>
+    <label>📝 ملاحظة العميل / عبارة إضافية</label><textarea id="dzNote" placeholder="العبارة التي طلبها العميل">${esc(note)}</textarea>
+    <button type="button" class="go" id="dzNoteAdd" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">➕ أضف العبارة إلى التصميم</button>
     <button type="button" class="go" id="dzSave">💾 حفظ الصورة</button><button type="button" class="go wa" id="dzShare">↗️ مشاركة (واتساب / إنستغرام)</button>`;
-  $('dzWrap').classList.add('open'); if($('dzRe')) $('dzRe').onclick=dzRender; $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare; dzRender(); }
-async function dzRender(){ if(!DZ)return; document.querySelectorAll('#dzBody [data-dz]').forEach(x=>{ DZ.vals[x.dataset.dz]=x.value; });
-  $('dzImg').textContent='جاري تجهيز التصميم…';
-  try{ DZ.blob=await renderCardImage(DZ.c,DZ.vals); if(DZ.url)URL.revokeObjectURL(DZ.url); DZ.url=URL.createObjectURL(DZ.blob); $('dzImg').innerHTML=`<img class="res" src="${DZ.url}" alt="">`; }
-  catch(e){ console.warn(e); $('dzImg').textContent='تعذّر تجهيز التصميم'; } }
+  $('dzWrap').classList.add('open');
+  const src=(await cardTpl(c))||c.photo; DZ.base=await ldImgX(src); if(!DZ.base){ $('dzHint').textContent='تعذّر تحميل صورة التصميم'; return; }
+  const k=Math.min(1,2400/Math.max(DZ.base.naturalWidth,DZ.base.naturalHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(DZ.base.naturalWidth*k); cv.height=Math.round(DZ.base.naturalHeight*k); cv.getContext('2d',{willReadFrequently:true}).drawImage(DZ.base,0,0,cv.width,cv.height); DZ.cv=cv;
+  $('dzEdImg').src=src; $('dzEdImg').onload=dzDraw;
+  $('dzPick').onclick=()=>{ DZ.pick=!DZ.pick; $('dzPick').style.background=DZ.pick?'#fff3c4':''; $('dzHint').textContent=DZ.pick?'الآن اضغط على النص القديم في الصورة…':'اضغط «تغيير نص موجود» ثم اضغط على الكلمة في الصورة: تُغطّى بلون الخلفية وتكتب مكانها الجديد. اسحب أي نص لتحريكه.'; };
+  $('dzAdd').onclick=()=>{ DZ.items.push({t:'نص جديد',x:0.5,y:0.5,size:5,font:'Amiri',color:'#5a3e12',bold:true,cover:null}); DZ.sel=DZ.items.length-1; dzDraw(); $('dkT').focus(); $('dkT').select(); };
+  $('dzNoteAdd').onclick=()=>{ const t=$('dzNote').value.trim(); if(!t){ toast('اكتب العبارة أولاً'); return; } DZ.items.push({t,x:0.5,y:0.85,size:3.5,font:'Amiri',color:'#5a3e12',bold:false,cover:null}); DZ.sel=DZ.items.length-1; dzDraw(); toast('أُضيفت العبارة — اسحبها إلى مكانها'); };
+  const set=(k,v)=>{ const it=DZ.items[DZ.sel]; if(!it)return; it[k]=v; dzDraw(); };
+  $('dkT').oninput=e=>set('t',e.target.value); $('dkF').onchange=e=>set('font',e.target.value); $('dkC').oninput=e=>set('color',e.target.value);
+  $('dkS').oninput=e=>set('size',Number(e.target.value)); $('dkB').onchange=e=>set('bold',e.target.checked);
+  $('dkCv').onchange=e=>{ const it=DZ.items[DZ.sel]; if(!it)return; it.cover=e.target.checked?(it.cover||{w:0.4,h:0.07,c:dzSample(it.x,it.y,0.4,0.07).bg}):null; dzDraw(); };
+  $('dkW').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.w=Number(e.target.value); dzDraw(); } };
+  $('dkH').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.h=Number(e.target.value); dzDraw(); } };
+  $('dkCC').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.c=e.target.value; dzDraw(); } };
+  $('dkDel').onclick=()=>{ if(DZ.sel<0)return; DZ.items.splice(DZ.sel,1); DZ.sel=-1; dzDraw(); };
+  $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare;
+  const ed=$('dzEd'); let drag=null;
+  ed.onpointerdown=e=>{ const r=ed.getBoundingClientRect(), px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height; const el=e.target.closest('.dzi');
+    if(DZ.pick){ dzPickAt(px,py); return; }
+    if(!el){ DZ.sel=-1; dzDraw(); return; } const k=Number(el.dataset.k), it=DZ.items[k]; DZ.sel=k; drag={k,dx:px-it.x,dy:py-it.y}; try{ ed.setPointerCapture(e.pointerId); }catch(_){} dzDraw(); e.preventDefault(); };
+  ed.onpointermove=e=>{ if(!drag)return; const r=ed.getBoundingClientRect(), it=DZ.items[drag.k]; if(!it)return; it.x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width-drag.dx)); it.y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height-drag.dy));
+    const el=ed.querySelector(`.dzi[data-k="${drag.k}"]`); if(el){ el.style.left=it.x*100+'%'; el.style.top=it.y*100+'%'; } };
+  ed.onpointerup=ed.onpointercancel=()=>{ drag=null; };
+  dzDraw(); }
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+// background colour = average of the pixels on the box edge; text colour = the pixel inside the box most unlike it
+function dzSample(x,y,w,h){ const cv=DZ.cv; if(!cv)return {bg:'#ffffff',fg:'#000000'}; const W=cv.width,H=cv.height, ctx=cv.getContext('2d',{willReadFrequently:true});
+  const x0=Math.max(0,Math.round((x-w/2)*W)), y0=Math.max(0,Math.round((y-h/2)*H)), x1=Math.min(W-1,Math.round((x+w/2)*W)), y1=Math.min(H-1,Math.round((y+h/2)*H));
+  const d=ctx.getImageData(x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0)).data, bw=Math.max(1,x1-x0), bh=Math.max(1,y1-y0);
+  let r=0,g=0,b=0,n=0; for(let i=0;i<bw;i++)for(const j of [0,bh-1]){ const o=(j*bw+i)*4; r+=d[o]; g+=d[o+1]; b+=d[o+2]; n++; } for(let j=0;j<bh;j++)for(const i of [0,bw-1]){ const o=(j*bw+i)*4; r+=d[o]; g+=d[o+1]; b+=d[o+2]; n++; }
+  r/=n; g/=n; b/=n; let best=0,fg=[0,0,0]; for(let o=0;o<d.length;o+=16){ const dd=(d[o]-r)**2+(d[o+1]-g)**2+(d[o+2]-b)**2; if(dd>best){ best=dd; fg=[d[o],d[o+1],d[o+2]]; } }
+  return {bg:hex(r,g,b),fg:best>900?hex(...fg):'#000000'}; }
+function dzPickAt(px,py){ const w=0.45,h=0.07, sm=dzSample(px,py,w,h); DZ.items.push({t:'',x:px,y:py,size:4.5,font:'Amiri',color:sm.fg,bold:true,cover:{w,h,c:sm.bg}}); DZ.sel=DZ.items.length-1; DZ.pick=false; $('dzPick').style.background='';
+  $('dzHint').textContent='غُطّي النص القديم. اكتب النص الجديد في خانة «النص»، وعدّل عرض التغطية وارتفاعها إذا ظهر جزء من القديم.'; dzDraw(); setTimeout(()=>$('dkT').focus(),50); }
+function dzDraw(){ if(!DZ)return; const ed=$('dzEd'); if(!ed)return; ed.querySelectorAll('.dzi').forEach(x=>x.remove()); const W=ed.clientWidth||300, H=ed.clientHeight||400;
+  DZ.items.forEach((it,k)=>{ const el=document.createElement('div'); el.className='dzi'+(k===DZ.sel?' on':''); el.dataset.k=k;
+    const cw=it.cover?it.cover.w*W:0, ch=it.cover?it.cover.h*H:0;
+    el.style.cssText=`position:absolute;left:${it.x*100}%;top:${it.y*100}%;transform:translate(-50%,-50%);${it.cover?`width:${cw}px;height:${ch}px;background:${it.cover.c};`:''}display:flex;align-items:center;justify-content:center;cursor:move;outline:${k===DZ.sel?'2px solid #e0a100':'1px dashed rgba(0,0,0,.25)'};`;
+    const t=document.createElement('span'); t.textContent=it.t||' '; t.style.cssText=`white-space:pre;line-height:1.35;text-align:center;direction:rtl;font-size:${(it.size/100*W).toFixed(1)}px;font-family:${FONTS[it.font]||FONTS.Amiri};color:${it.color};font-weight:${it.bold?700:400};pointer-events:none`; el.appendChild(t); ed.appendChild(el); });
+  const it=DZ.items[DZ.sel]; $('dzCtl').hidden=!it; if(it){ if(document.activeElement!==$('dkT'))$('dkT').value=it.t; $('dkF').value=it.font; $('dkC').value=it.color; $('dkS').value=it.size; $('dkB').checked=!!it.bold;
+    $('dkCv').checked=!!it.cover; $('dkCvBox').style.display=it.cover?'':'none'; if(it.cover){ $('dkW').value=it.cover.w; $('dkH').value=it.cover.h; $('dkCC').value=it.cover.c; } } }
+window.addEventListener('resize',()=>{ if($('dzWrap').classList.contains('open'))dzDraw(); });
+async function dzMake(){ const cv0=DZ.cv; if(!cv0)throw new Error('img'); const W=cv0.width,H=cv0.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(DZ.base,0,0,W,H);
+  for(const it of DZ.items){ try{ await document.fonts.load(`${it.bold?700:400} 40px "${it.font}"`); }catch(e){} }
+  for(const it of DZ.items){ if(it.cover){ x.fillStyle=it.cover.c; x.fillRect((it.x-it.cover.w/2)*W,(it.y*H)-it.cover.h*H/2,it.cover.w*W,it.cover.h*H); }
+    const v=String(it.t||'').trim(); if(!v)continue; const px=it.size/100*W, lh=px*1.35, L=v.split('\n');
+    x.font=`${it.bold?700:400} ${px}px ${FONTS[it.font]||FONTS.Amiri}`; x.fillStyle=it.color||'#000'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
+    L.forEach((t,i)=>x.fillText(t,it.x*W,it.y*H+(i-(L.length-1)/2)*lh)); }
+  DZ.blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95)); if(DZ.url)URL.revokeObjectURL(DZ.url); DZ.url=URL.createObjectURL(DZ.blob);
+  try{ if(ordCol&&DZ.o&&DZ.o.id){ const dz={cid:DZ.c.id,items:DZ.items,at:Date.now()}; DZ.o.dz=dz; ordCol.doc(DZ.o.id).update({dz}).catch(e=>console.warn(e)); } }catch(e){ console.warn(e); }
+  return DZ.blob; }
 const dzName=()=>'بطاقة-'+(DZ&&DZ.o.no||'')+'.jpg';
-async function dzSave(){ if(!DZ||!DZ.blob)return; try{ if(downloads){ await downloads.save({filename:dzName(),data:DZ.blob}); } else { const a=document.createElement('a'); a.href=DZ.url; a.download=dzName(); document.body.appendChild(a); a.click(); a.remove(); } toast('تم حفظ الصورة ✓'); }catch(e){ toast('تعذّر الحفظ'); } }
-async function dzShare(){ if(!DZ||!DZ.blob)return; const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
+async function dzSave(){ if(!DZ)return; try{ await dzMake(); if(downloads){ await downloads.save({filename:dzName(),data:DZ.blob}); } else { const a=document.createElement('a'); a.href=DZ.url; a.download=dzName(); document.body.appendChild(a); a.click(); a.remove(); } toast('تم حفظ الصورة ✓'); }catch(e){ toast('تعذّر الحفظ'); } }
+async function dzShare(){ if(!DZ)return; try{ await dzMake(); }catch(e){ toast('تعذّر تجهيز الصورة'); return; } const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { dzSave(); toast('المشاركة غير متاحة هنا — حُفظت الصورة لترسلها'); } }
 $('dzX').onclick=()=>$('dzWrap').classList.remove('open');
 // show the card details + design button inside the order
@@ -3387,8 +3450,8 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
   const CL=(o.lines||[]).filter(l=>lineCard(l)); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
   CL.forEach((l,i)=>{ const c=lineCard(l), F=cardFields(c), v={...(l.vals||{})}; const box=document.createElement('div'); box.className='cdcard-ord';
     const lvv=lineVals(o,l,c||{}); Object.assign(v,lvv); const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
-    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 تصميم</button>`;
-    (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); }); };
+    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 فتح التصميم وتعديله</button>`;
+    (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); const im=box.querySelector('img'); if(im){ im.style.cursor='pointer'; im.onclick=()=>openDesign(o,l); } }); };
 // ---------- boot ----------
 (()=>{const f=$('sFlag'); if(!f||f.tagName==='IMG')return; const N=48, FW=57; let h='';
   for(let k=0;k<N;k++){const x=k*FW/N, a=(0.35+2.1*k/(N-1)).toFixed(2); h+=`<i style="left:${x.toFixed(2)}px;width:${(FW/N+0.7).toFixed(2)}px;background-position:-${x.toFixed(2)}px 0;--a:${a};animation-delay:-${(k*0.034).toFixed(3)}s"></i>`;}
