@@ -216,7 +216,7 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdov.open{display:flex}
 .cdbox{background:var(--bg);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;position:relative}
 @media(min-width:640px){.cdov{align-items:center}.cdbox{border-radius:20px}}
-.cdbox .x{position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer}
+.cdbox .x{position:absolute;top:10px;left:10px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.25);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer}
 .cdbox img.big{width:100%;border-radius:14px;display:block;background:#f3efe9}
 .cdbox label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .cdbox input,.cdbox select,.cdbox textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:15px;color:var(--ink)}
@@ -832,7 +832,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='13.0'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='13.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search)||(!!localStorage.getItem('rz_admin')&&!window.FB_ADMINURL);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
@@ -3305,9 +3305,18 @@ let CDCUR=null;
 const VCHUNK=700000, VMAX=30*1024*1024;
 const b64FromBuf=buf=>{ let s='', a=new Uint8Array(buf); for(let i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); };
 const VIDCACHE={};
-async function cardVideo(c,onp){ if(!c||!c.vid||!CDB)return null; if(VIDCACHE[c.id])return VIDCACHE[c.id]; const parts=[];
-  for(let i=0;i<c.vid.n;i++){ const x=await CDB.doc('appowner/cv_'+c.id+'_'+i).get(); if(!x.exists)throw new Error('missing'); const b=atob(x.data().d), u=new Uint8Array(b.length); for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k); parts.push(u); onp&&onp((i+1)/c.vid.n); }
-  const blob=new Blob(parts,{type:c.vid.type||'video/mp4'}); VIDCACHE[c.id]=blob; return blob; }
+// all pieces are fetched at the same time, and a watched video is kept on the phone so the next opening is instant
+const VIDLOAD={};
+async function cardVideo(c,onp){ if(!c||!c.vid||!CDB)return null; if(VIDCACHE[c.id])return VIDCACHE[c.id];
+  const key='https://rosaline.local/vid/'+c.id+'_'+(c.vid.at||0);
+  try{ if(window.caches){ const ch=await caches.open('rz-vid'); const hit=await ch.match(key); if(hit){ const bl=await hit.blob(); VIDCACHE[c.id]=bl; onp&&onp(1); return bl; } } }catch(e){}
+  if(VIDLOAD[c.id]) return VIDLOAD[c.id];
+  VIDLOAD[c.id]=(async()=>{ let done=0; const parts=await Promise.all(Array.from({length:c.vid.n},async(_,i)=>{ const x=await CDB.doc('appowner/cv_'+c.id+'_'+i).get(); if(!x.exists)throw new Error('missing');
+      const b=atob(x.data().d), u=new Uint8Array(b.length); for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k); done++; onp&&onp(done/c.vid.n); return u; }));
+    const blob=new Blob(parts,{type:c.vid.type||'video/mp4'}); VIDCACHE[c.id]=blob;
+    try{ if(window.caches){ const ch=await caches.open('rz-vid'); await ch.put(key,new Response(blob,{headers:{'Content-Type':blob.type}})); } }catch(e){}
+    return blob; })();
+  try{ return await VIDLOAD[c.id]; } finally{ delete VIDLOAD[c.id]; } }
 async function videoPoster(file){ return new Promise(res=>{ const v=document.createElement('video'), u=URL.createObjectURL(file); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=u;
   const done=d=>{ URL.revokeObjectURL(u); res(d); }; v.onloadeddata=()=>{ try{ v.currentTime=Math.min(1,(v.duration||2)/3); }catch(e){ done(''); } };
   v.onseeked=()=>{ try{ const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k); cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height); done(cv.toDataURL('image/jpeg',0.85)); }catch(e){ done(''); } };
