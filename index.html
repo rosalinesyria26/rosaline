@@ -209,6 +209,7 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;position:relative;text-align:right;padding:0;font-family:inherit;color:var(--ink)}
 .cdcard .ph{aspect-ratio:3/4;background:#f3efe9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
 .cdcard .tx{padding:8px 10px 10px}.cdcard .nm{font-weight:700;font-size:14px}.cdcard .pr{color:var(--brand);font-weight:700;font-size:14px;margin-top:2px}.cdcard .cd{font-size:11px;color:var(--muted)}
+.cdcard .ph{position:relative}.cdcard .igp{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888);color:#fff;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .cdcard .ed{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.92);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:600}
 .cdov{position:fixed;inset:0;z-index:60;background:rgba(10,20,30,.55);display:none;align-items:flex-end;justify-content:center}
 .cdov.open{display:flex}
@@ -3222,11 +3223,40 @@ function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=!own;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   const L=CARDS.filter(c=>c.type===CDTAB).sort((a,b)=>(b.created||0)-(a.created||0));
-  $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}</div>${own?'<span class="ed">✏️ تعديل</span>':''}<div class="tx"><div class="nm">${esc(c.name||CDTAB)}</div>${c.code?`<div class="cd" dir="ltr">${esc(c.code)}</div>`:''}<div class="pr">${c.price!==''&&c.price!=null?fmtS(c.price)+S+' <span style="font-weight:400;font-size:11px;color:var(--muted)">للبطاقة</span>':'السعر حسب الطلب'}</div></div></button>`).join('');
+  $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':''}</div>${own?'<span class="ed">✏️ تعديل</span>':''}<div class="tx"><div class="nm">${esc(c.name||CDTAB)}</div>${c.code?`<div class="cd" dir="ltr">${esc(c.code)}</div>`:''}<div class="pr">${c.price!==''&&c.price!=null?fmtS(c.price)+S+' <span style="font-weight:400;font-size:11px;color:var(--muted)">للبطاقة</span>':'السعر حسب الطلب'}</div></div></button>`).join('');
   $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم في هذا القسم حالياً، تواصلي معنا لطلب تصميم خاص 🌸';
 }
 $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; renderCards(); };
-$('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()) openCardForm(c); else openCardOrder(c); };
+$('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()&&e.target.closest('[data-igp]')){ e.stopPropagation(); cardIgPost(c); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
+// ---------- Instagram post from a design ----------
+const CARDS_LINK='https://rosalinesyria26.github.io/rosaline/app.html?cards';
+async function cardPostImage(c){ const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  try{ await document.fonts.load('700 60px "IBM Plex Sans Arabic"'); await document.fonts.load('700 60px "Amiri"'); }catch(e){}
+  const F=(w,sz,f)=>`${w} ${sz}px "${f||'IBM Plex Sans Arabic'}", sans-serif`;
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#0f4636'); g.addColorStop(.55,'#145340'); g.addColorStop(1,'#1a5c47'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.07)'; x.lineWidth=2; for(let yy=0;yy<H;yy+=120)for(let xx=0;xx<W;xx+=120){ x.strokeRect(xx+30,yy+30,60,60); x.save(); x.translate(xx+60,yy+60); x.rotate(Math.PI/4); x.strokeRect(-30,-30,60,60); x.restore(); }
+  let y=50; const lg=await ldImg(LOGO_W); if(lg){ const lh=100, lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,y,lw,lh); y+=lh+26; }
+  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#e8c66a'; x.font=F(700,44,'Amiri'); x.fillText('💌 '+c.type,W/2,y+36); y+=70;
+  const im=await ldImg(c.photo); const foot=300; if(im){ const maxH=H-y-foot, maxW=W-200; let ph=maxH, pw=ph*im.width/im.height; if(pw>maxW){ pw=maxW; ph=pw*im.height/im.width; } const px=(W-pw)/2;
+    x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=44; x.beginPath(); x.roundRect(px-14,y-14,pw+28,ph+28,30); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(px,y,pw,ph,22); x.clip(); x.drawImage(im,px,y,pw,ph); x.restore(); y+=ph+56; }
+  x.fillStyle='#fff'; x.font=F(700,46); x.fillText((c.name||c.type)+(c.code?'  ·  '+c.code:''),W/2,y+10);
+  if(c.price!==''&&c.price!=null){ x.fillStyle='#e8c66a'; x.font=F(700,40); x.fillText(fmtS(c.price)+S+' للبطاقة',W/2,y+66); }
+  const fy=H-150, bw=560, bh=84; x.fillStyle='#e8c66a'; x.beginPath(); x.roundRect((W-bw)/2,fy,bw,bh,bh/2); x.fill(); x.fillStyle='#0f4636'; x.font=F(700,42); x.fillText('اطلبي تصميمك الآن',W/2,fy+56);
+  x.fillStyle='rgba(255,255,255,.92)'; x.font=F(600,32); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-34);
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.93)); }
+function cardCaption(c){ return `💌 ${c.type} — ${c.name||''}${c.code?' ('+c.code+')':''}\n${c.price!==''&&c.price!=null?'السعر: '+fmtS(c.price)+S+' للبطاقة\n':''}نصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاختاري تصميمك واطلبيه من هنا: ${CARDS_LINK}\nأو راسلينا واتساب ${STORE_WA_NO.replace(/^963/,'0')}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`; }
+async function cardIgPost(c){ $('cdBody').innerHTML='<div style="text-align:center;padding:40px 0;color:var(--muted)">جاري تجهيز البوست…</div>'; $('cdWrap').classList.add('open');
+  let blob; try{ blob=await cardPostImage(c); }catch(e){ console.warn(e); $('cdBody').innerHTML='<div style="padding:30px;text-align:center">تعذّر تجهيز البوست</div>'; return; }
+  const url=URL.createObjectURL(blob), name='rosaline-'+(c.code||'card')+'.jpg', cap=cardCaption(c), f=new File([blob],name,{type:'image/jpeg'});
+  $('cdBody').innerHTML=`<h3 style="margin:2px 0 8px;color:var(--brand)">📸 بوست إنستغرام</h3><img class="big" src="${url}" alt=""><label>نص المنشور (يُنسخ تلقائياً لتلصقه في الوصف)</label><textarea id="igCap" style="min-height:130px">${esc(cap)}</textarea>
+    <button type="button" class="go" id="igGo" style="background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)">📸 نشر على إنستغرام</button><button type="button" class="go" id="igDl" style="background:#fff;color:var(--ink);border:1px solid var(--line)">💾 حفظ الصورة</button>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center">من قائمة المشاركة اختر «إنستغرام» ثم «منشور»، والصق النص في الوصف.</div>`;
+  const dl=()=>{ const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); };
+  $('igDl').onclick=async()=>{ try{ if(downloads){ await downloads.save({filename:name,data:blob}); } else dl(); toast('تم حفظ الصورة ✓'); }catch(e){ dl(); } };
+  $('igGo').onclick=async()=>{ const t=$('igCap').value; const copied=await copyText(t);
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); if(copied) toast('نُسخ النص ✓ — الصقه في وصف المنشور'); return; }catch(e){ if(e&&e.name==='AbortError')return; } }
+    dl(); toast((copied?'نُسخ النص ✓ و':'')+'حُفظت الصورة — افتح إنستغرام وانشرها'); setTimeout(()=>window.open('https://www.instagram.com/','_blank'),900); }; }
 // customer: view a design and order it
 let CDCUR=null;
 function cardFields(c){ return Array.isArray(c&&c.fields)?c.fields.filter(f=>f&&f.id&&f.label):[]; }
