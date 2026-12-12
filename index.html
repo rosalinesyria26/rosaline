@@ -481,9 +481,6 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 <div class="cdov" id="cfWrap"><div class="cdbox"><button type="button" class="x" id="cfX">✕</button>
   <h3 style="margin:2px 0 8px;color:var(--brand)" id="cfTitle">تصميم جديد</h3>
   <label>القسم</label><select id="cfType"></select>
-  <label>اسم التصميم</label><input id="cfName" placeholder="مثلاً: ذهبي كلاسيك">
-  <label>السعر للبطاقة الواحدة (ل.س)</label><input id="cfPrice" type="number" inputmode="decimal" placeholder="اتركه فارغاً إذا كان حسب الطلب">
-  <label>وصف قصير (اختياري)</label><input id="cfDesc" placeholder="مثلاً: ورق مقوّى مع ظرف">
   <label>صورة التصميم</label><div style="display:flex;gap:10px;align-items:center"><img id="cfPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink)">📷 اختيار صورة<input type="file" id="cfFile" accept="image/*" hidden></label></div>
   <div class="cfsec"><b>📝 الخانات التي يعبّئها العميل لهذا التصميم</b>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">علّم الخانات الموجودة في هذا التصميم فقط. يراها العميل تحت الصورة ويجب أن يعبّئها.</div>
@@ -3223,7 +3220,7 @@ function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=!own;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   const L=CARDS.filter(c=>c.type===CDTAB).sort((a,b)=>(b.created||0)-(a.created||0));
-  $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':''}</div>${own?'<span class="ed">✏️ تعديل</span>':''}<div class="tx"><div class="nm">${esc(c.name||CDTAB)}</div>${c.code?`<div class="cd" dir="ltr">${esc(c.code)}</div>`:''}<div class="pr">${c.price!==''&&c.price!=null?fmtS(c.price)+S+' <span style="font-weight:400;font-size:11px;color:var(--muted)">للبطاقة</span>':'السعر حسب الطلب'}</div></div></button>`).join('');
+  $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':''}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
   $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم في هذا القسم حالياً، تواصلي معنا لطلب تصميم خاص 🌸';
 }
 $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; renderCards(); };
@@ -3240,12 +3237,11 @@ async function cardPostImage(c){ const W=1080,H=1350, cv=document.createElement(
   const im=await ldImg(c.photo); const foot=300; if(im){ const maxH=H-y-foot, maxW=W-200; let ph=maxH, pw=ph*im.width/im.height; if(pw>maxW){ pw=maxW; ph=pw*im.height/im.width; } const px=(W-pw)/2;
     x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=44; x.beginPath(); x.roundRect(px-14,y-14,pw+28,ph+28,30); x.fill(); x.restore();
     x.save(); x.beginPath(); x.roundRect(px,y,pw,ph,22); x.clip(); x.drawImage(im,px,y,pw,ph); x.restore(); y+=ph+56; }
-  x.fillStyle='#fff'; x.font=F(700,46); x.fillText((c.name||c.type)+(c.code?'  ·  '+c.code:''),W/2,y+10);
-  if(c.price!==''&&c.price!=null){ x.fillStyle='#e8c66a'; x.font=F(700,40); x.fillText(fmtS(c.price)+S+' للبطاقة',W/2,y+66); }
+  if(c.code){ x.fillStyle='#fff'; x.font=F(700,44); x.direction='ltr'; x.fillText(c.code,W/2,y+16); x.direction='rtl'; }
   const fy=H-150, bw=560, bh=84; x.fillStyle='#e8c66a'; x.beginPath(); x.roundRect((W-bw)/2,fy,bw,bh,bh/2); x.fill(); x.fillStyle='#0f4636'; x.font=F(700,42); x.fillText('اطلبي تصميمك الآن',W/2,fy+56);
   x.fillStyle='rgba(255,255,255,.92)'; x.font=F(600,32); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-34);
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.93)); }
-function cardCaption(c){ return `💌 ${c.type} — ${c.name||''}${c.code?' ('+c.code+')':''}\n${c.price!==''&&c.price!=null?'السعر: '+fmtS(c.price)+S+' للبطاقة\n':''}نصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاختاري تصميمك واطلبيه من هنا: ${CARDS_LINK}\nأو راسلينا واتساب ${STORE_WA_NO.replace(/^963/,'0')}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`; }
+function cardCaption(c){ return `💌 ${c.type}${c.code?' — '+c.code:''}\nنصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاختاري تصميمك واطلبيه من هنا: ${CARDS_LINK}\nأو راسلينا واتساب ${STORE_WA_NO.replace(/^963/,'0')}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`; }
 async function cardIgPost(c){ $('cdBody').innerHTML='<div style="text-align:center;padding:40px 0;color:var(--muted)">جاري تجهيز البوست…</div>'; $('cdWrap').classList.add('open');
   let blob; try{ blob=await cardPostImage(c); }catch(e){ console.warn(e); $('cdBody').innerHTML='<div style="padding:30px;text-align:center">تعذّر تجهيز البوست</div>'; return; }
   const url=URL.createObjectURL(blob), name='rosaline-'+(c.code||'card')+'.jpg', cap=cardCaption(c), f=new File([blob],name,{type:'image/jpeg'});
@@ -3269,8 +3265,6 @@ function openCardOrder(c){ CDCUR=c;
   const hasP=c.price!==''&&c.price!=null, F=custFields(c);
   $('cdBody').innerHTML=`${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
-    <div style="font-size:18px;font-weight:700">${esc(c.name||c.type)}</div>${c.desc?`<div style="color:var(--muted);font-size:14px;margin-top:2px">${esc(c.desc)}</div>`:''}
-    <div style="color:var(--brand);font-weight:700;font-size:17px;margin-top:4px">${hasP?fmtS(c.price)+S+' للبطاقة':'السعر حسب الطلب'}</div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>f.kind==='time'?`<label>${esc(f.label)}</label><div style="display:flex;gap:6px"><input data-cf="${esc(f.id)}" data-tm="1" inputmode="numeric" placeholder="مثلاً 8:00" dir="ltr" style="flex:1"><select data-ap="${esc(f.id)}" style="width:auto;flex:none"><option value="مساءً">مساءً PM</option><option value="صباحاً">صباحاً AM</option></select></div>`:`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
@@ -3283,7 +3277,7 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
   else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
-  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة`:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
+  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
     try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals});
       $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً لك 🌸<br>أرسلي رقم الطلب على واتساب لنتواصل معك ونؤكد التصميم.</div><button type="button" class="go wa" id="coWa">💬 إرسال رقم الطلب على واتساب</button><button type="button" class="go" id="coDone" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تم</button></div>`;
@@ -3310,7 +3304,7 @@ $('cfChk').onchange=e=>{ const b=e.target.closest('[data-fk]'); if(!b)return; co
 $('cfXtraAdd').onclick=()=>{ const t=$('cfXtra').value.trim().slice(0,40); if(!t)return; const id='x'+Date.now().toString(36); CFX.push({id,label:t}); CFF.push({id,label:t}); $('cfXtra').value=''; cfChkDraw(); };
 async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFields(c).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})})); CFX=CFF.filter(f=>!FIELD_SET.some(p=>p.k===f.id));
   $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
-  $('cfType').value=c?c.type:CDTAB; $('cfName').value=c?c.name||'':''; $('cfPrice').value=c&&c.price!==''&&c.price!=null?c.price:''; $('cfDesc').value=c?c.desc||'':''; $('cfCanva').value='';
+  $('cfType').value=c?c.type:CDTAB; $('cfCanva').value='';
   $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden';
   $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; cfChkDraw(); $('cfWrap').classList.add('open');
   if(c){ const pv=await cardPriv(c); if(CFCUR===c) $('cfCanva').value=pv.canva||''; } }
@@ -3320,10 +3314,10 @@ $('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new F
 $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التطبيق من حسابك'); return; }
   if(!CFPH){ toast('اختر صورة التصميم'); return; }
   const cv=$('cfCanva').value.trim(); if(cv&&!/^https?:\/\//i.test(cv)){ toast('رابط Canva غير صحيح'); $('cfCanva').focus(); return; }
-  const pv=$('cfPrice').value.trim(), id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
   const order=FIELD_SET.map(p=>p.k); const fields=CFF.slice().sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); }).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})}));
-  const d={kind:'card',type:$('cfType').value,name:$('cfName').value.trim().slice(0,80),price:pv===''?'':Number(pv),desc:$('cfDesc').value.trim().slice(0,160),photo:CFPH,code,fields,created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
+  const d={kind:'card',type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
   try{ await CDB.doc('appowner/'+id).set(d);
     const old=CFCUR?await cardPriv(CFCUR):{}; if((old.canva||'')!==cv){ try{ await tplRef(id).set({canva:cv,updated:Date.now()}); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ رابط Canva'); } }
