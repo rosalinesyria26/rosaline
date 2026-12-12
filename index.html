@@ -3351,15 +3351,17 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
       <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}<button type="button" class="cp" data-cp="${i}">📋 نسخ</button></span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
       ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)} <button type="button" class="cp" data-cpn>📋 نسخ</button></div>`:''}</div></div>
       ${list.length?'<button type="button" class="go" data-cpall style="margin-top:8px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ كل البيانات</button>':''}
-      <button type="button" class="go" data-canva style="margin-top:6px">🎨 فتح التصميم في Canva</button>`;
+      <a class="go" data-canva href="#" rel="noopener" style="margin-top:6px;display:block;text-align:center;text-decoration:none;box-sizing:border-box">🎨 فتح التصميم في تطبيق Canva</a>`;
     (tb||host.lastElementChild).after(box);
+    const ca=box.querySelector('[data-canva]'); cardPriv(c).then(pv=>{ const u=pv&&pv.canva; if(u){ ca.href=canvaAppUrl(u); ca.dataset.ok='1'; if(!/^intent:/.test(ca.href)) ca.target='_blank'; } });
     box.onclick=async e=>{ const t=e.target;
       if(t.dataset.cp!=null){ const x=list[Number(t.dataset.cp)]; if(x&&await copyText(String(x[1]))){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
       if(t.hasAttribute('data-cpn')){ if(await copyText(note)){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
       if(t.hasAttribute('data-cpall')){ if(await copyText(list.map(([k,x])=>k+': '+x).join('\n')+(note?'\nملاحظات: '+note:''))) toast('نُسخت كل البيانات ✓'); return; }
       if(t.hasAttribute('data-big')&&c.photo){ openViewer({photo:c.photo,name:c.name||c.type}); return; }
-      if(t.hasAttribute('data-canva')){ const w=window.open('about:blank','_blank'); const pv=await cardPriv(c);
-        if(pv.canva){ if(w) w.location.href=pv.canva; else window.open(pv.canva,'_blank'); } else { if(w)w.close(); toast('أضف رابط Canva لهذا التصميم من صفحة البطاقات أولاً'); } } }; }); };
+      if(t.closest('[data-canva]')&&!t.closest('[data-canva]').dataset.ok){ e.preventDefault(); toast('أضف رابط Canva لهذا التصميم من صفحة البطاقات أولاً'); } }; }); };
+// Android: an intent link opens the Canva app directly (falls back to the browser if it is not installed); iPhone: canva.com links open the app by themselves
+function canvaAppUrl(u){ try{ if(/Android/i.test(navigator.userAgent)){ const x=new URL(u); return 'intent://'+x.host+x.pathname+x.search+'#Intent;scheme=https;package=com.canva.editor;S.browser_fallback_url='+encodeURIComponent(u)+';end'; } }catch(e){} return u; }
 // ---------- boot ----------
 (()=>{const f=$('sFlag'); if(!f||f.tagName==='IMG')return; const N=48, FW=57; let h='';
   for(let k=0;k<N;k++){const x=k*FW/N, a=(0.35+2.1*k/(N-1)).toFixed(2); h+=`<i style="left:${x.toFixed(2)}px;width:${(FW/N+0.7).toFixed(2)}px;background-position:-${x.toFixed(2)}px 0;--a:${a};animation-delay:-${(k*0.034).toFixed(3)}s"></i>`;}
