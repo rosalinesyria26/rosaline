@@ -448,7 +448,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="empty" id="homeEmpty" hidden>لا توجد منتجات بعد.</div>
 </section>
 <section id="cardsView" hidden>
-  <div class="cdhead"><h2>💌 بطاقات التهنئة والدعوات</h2><span style="display:flex;gap:6px"><button type="button" id="cdAdd" hidden>➕ إضافة تصميم</button><button type="button" id="cdShop">🛍️ المتجر</button></span></div>
+  <div class="cdhead"><h2>💌 بطاقات التهنئة والدعوات</h2><span style="display:flex;gap:6px"><button type="button" id="cdAdd" hidden>➕ إضافة تصميم</button></span></div>
   <div class="cdtabs" id="cdTabs"></div>
   <div class="cdgrid" id="cdGrid"></div>
   <div class="empty" id="cdEmpty" hidden></div>
@@ -847,7 +847,7 @@ function render(){
   $('stockHub').style.display = view==='stock' ? '' : 'none';
   const hv=view==='home'||view==='cards'; document.querySelector('main').hidden = hv;
   $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = hv?'':'hidden'; document.body.classList.toggle('vhome',hv);
-  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards();
+  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards(); $('cmFav').style.display = view==='cards'?'none':'';
   if(view==='home') renderHome();
   const pv=view==='prices', iv=view==='purchase'||view==='sale', bv=view==='budget', ev=view==='expenses', cv=view==='customers', ov=view==='orders', kv=view==='cash';
   $('cashView').hidden=!kv; if(kv){ $('empty').hidden=true; renderCash(); }
@@ -3177,7 +3177,6 @@ function renderCards(){
   $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم في هذا القسم حالياً، تواصلي معنا لطلب تصميم خاص 🌸';
 }
 $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; renderCards(); };
-$('cdShop').onclick=()=>{ view='home'; render(); window.scrollTo(0,0); };
 $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // customer: view a design and order it
 let CDCUR=null;
