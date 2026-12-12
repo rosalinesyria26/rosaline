@@ -178,8 +178,9 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
 .cdhead a,.cdhead button{flex:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
-.cdtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
-.cdtabs button{padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;line-height:1.3}
+.cdtabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;margin:0 0 14px}
+.cdtabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;line-height:1.3;text-align:center}
+.cdtabs .cti{width:22px;height:22px;flex:none;color:#b08a3e}.cdtabs button.on .cti{color:#f3d58a}
 .cdtabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .cdtabs button small{display:block;font-size:10.5px;font-weight:400;opacity:.75}
 .cdgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -799,7 +800,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='9.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='9.3'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3196,20 +3197,33 @@ function tkFill(one){ const t=$('tkTrack'); if(!t)return;
 function tkSync(){ const one=view==='cards'?TK_CARDS:window.__tkStore; if(one===TKCUR)return; TKCUR=one; tkFill(one); }
 tkSync();
 // ---------- greeting cards & invitations (separate page: ?cards) ----------
-const CARD_TYPES=['دعوة زفاف','دعوة خطوبة','دعوة تخرج','تهنئة زواج','تهنئة تخرج','تهنئة نجاح','تهنئة مولود','تهنئة معايدة','تهنئة عيد'];
+const CARD_TYPES=['دعوة زفاف','تهنئة عقد قران','تهنئة زواج','تهنئة مولود','تهنئة تخرج','تهنئة نجاح','دعوة مناسبة','تهنئة عيد','تهنئة معايدة'];
+const CARD_ALIAS={'دعوة خطوبة':'دعوة مناسبة','دعوة تخرج':'دعوة مناسبة','تهنئة التخرج':'تهنئة تخرج'};
+const normCT=t=>CARD_ALIAS[t]||(CARD_TYPES.includes(t)?t:'دعوة مناسبة');
+const CT_ICON={
+ 'دعوة زفاف':'<circle cx="12" cy="15" r="6"/><path d="M9.5 7.5 12 4.5l2.5 3L12 10z"/>',
+ 'تهنئة عقد قران':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 15.5s-3.5-2.1-3.5-4.3a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1c0 2.2-3.5 4.3-3.5 4.3z"/><path d="M8.5 18h7"/>',
+ 'تهنئة زواج':'<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="M10.5 6.5 12 4.5l1.5 2"/>',
+ 'تهنئة مولود':'<rect x="8" y="9" width="8" height="12" rx="2.5"/><path d="M10 9V7a2 2 0 0 1 4 0v2M8 13h3M8 16h3"/>',
+ 'تهنئة تخرج':'<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9.5V15"/>',
+ 'تهنئة نجاح':'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6M12 14v4M8.5 20.5h7"/>',
+ 'دعوة مناسبة':'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/>',
+ 'تهنئة عيد':'<path d="M14.5 4a8 8 0 1 0 6 12.5A6.5 6.5 0 1 1 14.5 4z"/><path d="m18 6 .6 1.3 1.4.2-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.2z"/>',
+ 'تهنئة معايدة':'<rect x="4" y="10" width="16" height="10" rx="1.5"/><rect x="3" y="7" width="18" height="3" rx="1"/><path d="M12 7v13M12 7c-1.5-3.5-5.5-3-4 0M12 7c1.5-3.5 5.5-3 4 0"/>'};
+const ctIcon=t=>`<svg class="cti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CT_ICON[t]||''}</svg>`;
 let CARDS=[], CDTAB=CARD_TYPES[0], CDB=null, CARDS_OK=false;
 function wantCards(){ try{ return /(^|[?&#])cards(=|&|$)/.test(location.search.slice(1)+'&'+location.hash.slice(1)); }catch(e){ return false; } }
 function cardOwner(){ return !!col&&!CATMODE&&!!db; }
 function cardsSig(){ return hashStr(JSON.stringify(CARDS.map(c=>[c.id,c.type,c.name,c.price,c.desc||'',(c.photo||'').length]))); }
 function cardsBoot(d){ CDB=d||null;
-  if(!d){ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.slice(); if(view==='cards')renderCards(); } return; }
-  try{ d.collection('appowner').onSnapshot(sn=>{ CARDS=sn.docs.filter(x=>x.id.startsWith('cd_')).map(x=>({id:x.id,...x.data()})).filter(c=>c.kind==='card'); CARDS_OK=true;
-    if(view==='cards')renderCards(); if(cardOwner()&&typeof schedulePub==='function')schedulePub(); },e=>{ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.slice(); if(view==='cards')renderCards(); } }); }catch(e){}
+  if(!d){ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.map(c=>({...c,type:normCT(c.type)})); if(view==='cards')renderCards(); } return; }
+  try{ d.collection('appowner').onSnapshot(sn=>{ CARDS=sn.docs.filter(x=>x.id.startsWith('cd_')).map(x=>({id:x.id,...x.data()})).filter(c=>c.kind==='card').map(c=>({...c,type:normCT(c.type)})); CARDS_OK=true;
+    if(view==='cards')renderCards(); if(cardOwner()&&typeof schedulePub==='function')schedulePub(); },e=>{ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.map(c=>({...c,type:normCT(c.type)})); if(view==='cards')renderCards(); } }); }catch(e){}
 }
 async function buildSnapCards(){ const out=[]; for(const c of CARDS){ out.push({id:c.id,kind:'card',type:c.type,name:c.name||'',code:c.code||'',price:c.price,desc:c.desc||'',created:c.created||0,photo:await shrinkURL(c.photo||'',1080,0.86)}); } return out; }
 function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=!own;
-  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${esc(t)}${own?`<small>${n} تصميم</small>`:''}</button>`; }).join('');
+  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   const L=CARDS.filter(c=>c.type===CDTAB).sort((a,b)=>(b.created||0)-(a.created||0));
   $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}</div>${own?'<span class="ed">✏️ تعديل</span>':''}<div class="tx"><div class="nm">${esc(c.name||CDTAB)}</div>${c.code?`<div class="cd" dir="ltr">${esc(c.code)}</div>`:''}<div class="pr">${c.price!==''&&c.price!=null?fmtS(c.price)+S+' <span style="font-weight:400;font-size:11px;color:var(--muted)">للبطاقة</span>':'السعر حسب الطلب'}</div></div></button>`).join('');
   $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم في هذا القسم حالياً، تواصلي معنا لطلب تصميم خاص 🌸';
