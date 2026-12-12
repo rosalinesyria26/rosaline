@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>روزالين</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;700&family=Reem+Kufi:wght@400;700&family=El+Messiri:wght@400;700&family=Lateef:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --brand:#094363; --brand-2:#0d5a84; --brand-soft:#e6eef3;
@@ -481,18 +481,21 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <label>وصف قصير (اختياري)</label><input id="cfDesc" placeholder="مثلاً: ورق مقوّى مع ظرف">
   <label>صورة التصميم</label><div style="display:flex;gap:10px;align-items:center"><img id="cfPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink)">📷 اختيار صورة<input type="file" id="cfFile" accept="image/*" hidden></label></div>
   <label>قالب الطباعة (اختياري)</label><div class="meta" style="font-size:12px;color:var(--muted)">نفس التصميم لكن بدون أسماء أو كتابة. عليه يُكتب كلام العميل. إذا تركته فارغاً يُكتب على صورة التصميم نفسها.</div><div style="display:flex;gap:10px;align-items:center;margin-top:4px"><img id="cfTplPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink)">📄 اختيار القالب<input type="file" id="cfTplFile" accept="image/*" hidden></label><button type="button" class="sm" id="cfTplDel" hidden style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit">✕ إزالة</button></div>
-  <div class="cfsec"><div class="row"><b>📝 خانات التصميم</b><button type="button" class="sm" id="cfFAdd">➕ إضافة خانة</button></div>
-    <div style="font-size:12px;color:var(--muted);margin-top:4px">الخانات هي ما يكتبه العميل (مثل اسم العريس، التاريخ). اسحب كل خانة بإصبعك إلى مكانها على الصورة.</div>
+  <div class="cfsec"><div class="row"><b>📝 خانات التصميم</b></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">اضغط على اسم الخانة، ثم اضغط في الصورة على مكان الكلمة التجريبية الخاصة بها (مثلاً على اسم العريس الموجود في التصميم). يأخذ التطبيق لون الكتابة ولون الخلفية من الصورة، ويغطي الكلمة القديمة ويكتب مكانها ما يكتبه العميل.</div>
     <div class="cfchips" id="cfChips"></div>
+    <div id="cfHint" style="font-size:13px;font-weight:600;color:#8a5300;margin-top:6px" hidden></div>
     <div class="cfed" id="cfEd"><img id="cfEdImg" alt=""></div>
     <div class="cfctl" id="cfCtl" hidden>
-      <div class="full"><label>اسم الخانة (يظهر للعميل)</label><input id="fcLabel"></div>
-      <div class="full"><label>نص تجريبي للمعاينة</label><input id="fcSample" placeholder="مثلاً: أحمد"></div>
-      <div><label>الخط</label><select id="fcFont"><option value="Amiri">أميري (نسخ)</option><option value="Aref Ruqaa">رقعة</option><option value="Cairo">القاهرة (حديث)</option><option value="IBM Plex Sans Arabic">بلكس (حديث)</option></select></div>
-      <div><label>اللون</label><input id="fcColor" type="color"></div>
-      <div class="full"><label>الحجم</label><input id="fcSize" type="range" min="1.5" max="14" step="0.1"></div>
+      <div class="full"><b id="fcName"></b> — <span style="font-size:12px;color:var(--muted)">اسحبها لتحريكها</span></div>
+      <div class="full"><label>نص تجريبي للمعاينة</label><input id="fcSample" placeholder="مثلاً: محمد"></div>
+      <div><label>الخط (الأقرب لخط التصميم)</label><select id="fcFont"><option value="Amiri">أميري (نسخ)</option><option value="Aref Ruqaa">رقعة</option><option value="Reem Kufi">ريم كوفي</option><option value="El Messiri">المسيري</option><option value="Lateef">لطيف</option><option value="Cairo">القاهرة (حديث)</option><option value="IBM Plex Sans Arabic">بلكس (حديث)</option></select></div>
+      <div><label>لون الكتابة</label><input id="fcColor" type="color"></div>
+      <div class="full"><label>حجم الكتابة</label><input id="fcSize" type="range" min="1.5" max="14" step="0.1"></div>
       <div><label style="display:flex;align-items:center;gap:6px"><input id="fcBold" type="checkbox" style="width:auto"> عريض</label></div>
-      <div style="text-align:left"><button type="button" class="sm" id="fcDel" style="color:#b42318;border-color:#e5b8b8">🗑️ حذف الخانة</button></div>
+      <div><label style="display:flex;align-items:center;gap:6px"><input id="fcCv" type="checkbox" style="width:auto"> تغطية الكلمة القديمة</label></div>
+      <div class="full" id="fcCvBox"><label>عرض التغطية</label><input id="fcW" type="range" min="0.03" max="1" step="0.01"><label>ارتفاع التغطية</label><input id="fcH" type="range" min="0.01" max="0.3" step="0.005"><label>لون التغطية (لون الخلفية)</label><input id="fcCC" type="color"></div>
+      <div class="full" style="display:flex;gap:6px;justify-content:space-between"><button type="button" class="sm" id="fcRe">📍 إعادة تحديد المكان</button><button type="button" class="sm" id="fcDel" style="color:#b42318;border-color:#e5b8b8">🗑️ حذف الخانة</button></div>
     </div>
   </div>
   <button type="button" class="go" id="cfSave">💾 حفظ</button><button type="button" class="del" id="cfDel" hidden>🗑️ حذف التصميم</button>
@@ -833,7 +836,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='10.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='11.0'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3272,13 +3275,13 @@ function openCardOrder(c){ CDCUR=c;
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     <div style="font-size:18px;font-weight:700">${esc(c.name||c.type)}</div>${c.desc?`<div style="color:var(--muted);font-size:14px;margin-top:2px">${esc(c.desc)}</div>`:''}
     <div style="color:var(--brand);font-weight:700;font-size:17px;margin-top:4px">${hasP?fmtS(c.price)+S+' للبطاقة':'السعر حسب الطلب'}</div>
-    ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
+    ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>f.kind==='time'?`<label>${esc(f.label)}</label><div style="display:flex;gap:6px"><input data-cf="${esc(f.id)}" data-tm="1" inputmode="numeric" placeholder="مثلاً 8:00" dir="ltr" style="flex:1"><select data-ap="${esc(f.id)}" style="width:auto;flex:none"><option value="مساءً">مساءً PM</option><option value="صباحاً">صباحاً AM</option></select></div>`:`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open'); }
 async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=cardFields(c), vals={};
-  document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ const v=x.value.trim(); if(v)vals[x.dataset.cf]=v.slice(0,200); });
+  document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ let v=x.value.trim(); if(v&&x.dataset.tm){ const ap=document.querySelector(`#cdBody [data-ap="${CSS.escape(x.dataset.cf)}"]`); v=v+' '+(ap?ap.value:''); } if(v)vals[x.dataset.cf]=v.trim().slice(0,200); });
   const det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''), nt=$('coM').value.trim();
   if(F.length){ const miss=F.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
   else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
@@ -3296,36 +3299,55 @@ $('cdX').onclick=()=>$('cdWrap').classList.remove('open');
 $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove('open'); };
 // owner: add / edit / delete designs (with print template + text fields)
 let CFCUR=null, CFPH='', CFTPL='', CFTPL0='', CFF=[], CFSEL=-1;
-const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
-const FIELD_PRESETS=['اسم العريس','اسم العروس','التاريخ','اليوم','الوقت','المكان','اسم المولود','اسم الخريج','اسم الناجح','اسم صاحب الدعوة'];
+const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Reem Kufi':'"Reem Kufi", sans-serif','El Messiri':'"El Messiri", sans-serif','Lateef':'"Lateef", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
+const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'date',label:'اليوم والتاريخ'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'other',label:'خانة أخرى'}];
 const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
 async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
+let CFPLACE=-1, CFCV=null;
 $('cfType').innerHTML=CARD_TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
-$('cfChips').innerHTML=FIELD_PRESETS.map(t=>`<button type="button" data-fp="${esc(t)}">+ ${esc(t)}</button>`).join('');
 function cfImg(){ return CFTPL||CFPH; }
-function cfDraw(){ const ed=$('cfEd'), img=$('cfEdImg'); const src=cfImg(); if(img.getAttribute('src')!==src) img.src=src||''; img.style.display=src?'':'none';
-  ed.querySelectorAll('.fl').forEach(x=>x.remove()); const W=ed.clientWidth||300;
-  CFF.forEach((f,k)=>{ const el=document.createElement('div'); el.className='fl'+(k===CFSEL?' on':''); el.dataset.k=k; el.textContent=f.sample||f.label;
-    el.style.cssText=`left:${f.x*100}%;top:${f.y*100}%;font-size:${(f.size/100*W).toFixed(1)}px;font-family:${FONTS[f.font]||FONTS.Amiri};color:${f.color};font-weight:${f.bold?700:400}`; ed.appendChild(el); });
-  const f=CFF[CFSEL]; $('cfCtl').hidden=!f; if(f){ $('fcLabel').value=f.label; $('fcSample').value=f.sample||''; $('fcFont').value=f.font; $('fcColor').value=f.color; $('fcSize').value=f.size; $('fcBold').checked=!!f.bold; } }
-$('cfEdImg').onload=()=>cfDraw();
-function cfAddField(label){ if(!cfImg()){ toast('اختر صورة التصميم أولاً'); return; } const n=CFF.length; CFF.push({id:'f'+Date.now().toString(36)+n,label,sample:'',font:'Amiri',size:5,color:'#5a3e12',bold:true,x:0.5,y:Math.min(0.85,0.3+0.1*n)}); CFSEL=CFF.length-1; cfDraw(); }
-$('cfFAdd').onclick=()=>cfAddField('خانة '+(CFF.length+1));
-$('cfChips').onclick=e=>{ const b=e.target.closest('[data-fp]'); if(b) cfAddField(b.dataset.fp); };
+function cfChips(){ $('cfChips').innerHTML=FIELD_SET.map(p=>{ const has=p.k!=='other'&&CFF.some(f=>f.id===p.k); return `<button type="button" data-fp="${p.k}" style="${has?'background:#e7f3ec;border-color:#9fd0b2':''}">${has?'✓':'+'} ${esc(p.label)}</button>`; }).join(''); }
+function cfSampleAt(x,y,w,h){ const cv=CFCV; if(!cv)return {bg:'#ffffff',fg:'#000000'}; const W=cv.width,H=cv.height, ctx=cv.getContext('2d',{willReadFrequently:true});
+  const x0=Math.max(0,Math.round((x-w/2)*W)), y0=Math.max(0,Math.round((y-h/2)*H)), x1=Math.min(W-1,Math.round((x+w/2)*W)), y1=Math.min(H-1,Math.round((y+h/2)*H)), bw=Math.max(1,x1-x0), bh=Math.max(1,y1-y0);
+  const d=ctx.getImageData(x0,y0,bw,bh).data; let r=0,g=0,b=0,n=0; const add=o=>{ r+=d[o]; g+=d[o+1]; b+=d[o+2]; n++; };
+  for(let i=0;i<bw;i++){ add(i*4); add(((bh-1)*bw+i)*4); } for(let j=0;j<bh;j++){ add(j*bw*4); add((j*bw+bw-1)*4); }
+  r/=n; g/=n; b/=n; let best=0,fg=[0,0,0]; for(let o=0;o<d.length;o+=8){ const dd=(d[o]-r)**2+(d[o+1]-g)**2+(d[o+2]-b)**2; if(dd>best){ best=dd; fg=[d[o],d[o+1],d[o+2]]; } }
+  const hx=(...a)=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join(''); return {bg:hx(r,g,b),fg:best>900?hx(...fg):'#000000'}; }
+function cfMakeCanvas(){ const im=$('cfEdImg'); CFCV=null; if(!im.naturalWidth)return; const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k); try{ cv.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,cv.width,cv.height); CFCV=cv; }catch(e){} }
+function cfDraw(){ const ed=$('cfEd'), img=$('cfEdImg'); const src=cfImg(); if(img.getAttribute('src')!==(src||'')) img.src=src||''; img.style.display=src?'':'none';
+  ed.querySelectorAll('.fl').forEach(x=>x.remove()); const W=ed.clientWidth||300, H=ed.clientHeight||400;
+  CFF.forEach((f,k)=>{ if(f.x==null)return; const el=document.createElement('div'); el.className='fl'+(k===CFSEL?' on':''); el.dataset.k=k;
+    el.style.cssText=`left:${f.x*100}%;top:${f.y*100}%;${f.cover?`width:${f.cover.w*W}px;height:${f.cover.h*H}px;background:${f.cover.c};display:flex;align-items:center;justify-content:center;padding:0;`:''}`;
+    const t=document.createElement('span'); t.textContent=f.sample||f.label; t.style.cssText=`white-space:pre;line-height:1.35;font-size:${(f.size/100*W).toFixed(1)}px;font-family:${FONTS[f.font]||FONTS.Amiri};color:${f.color};font-weight:${f.bold?700:400};pointer-events:none`; el.appendChild(t); ed.appendChild(el); });
+  cfChips(); $('cfHint').hidden=CFPLACE<0; if(CFPLACE>=0&&CFF[CFPLACE]) $('cfHint').textContent='👆 اضغط الآن في الصورة على مكان «'+CFF[CFPLACE].label+'»';
+  const f=CFF[CFSEL]; $('cfCtl').hidden=!f||f.x==null; if(f&&f.x!=null){ $('fcName').textContent=f.label; $('fcSample').value=f.sample||''; $('fcFont').value=f.font; $('fcColor').value=f.color; $('fcSize').value=f.size; $('fcBold').checked=!!f.bold;
+    $('fcCv').checked=!!f.cover; $('fcCvBox').style.display=f.cover?'':'none'; if(f.cover){ $('fcW').value=f.cover.w; $('fcH').value=f.cover.h; $('fcCC').value=f.cover.c; } } }
+$('cfEdImg').onload=()=>{ cfMakeCanvas(); cfDraw(); };
+function cfStartField(k){ if(!cfImg()){ toast('اختر صورة التصميم أولاً'); return; } const p=FIELD_SET.find(x=>x.k===k); if(!p)return;
+  let idx=p.k==='other'?-1:CFF.findIndex(f=>f.id===p.k);
+  if(idx<0){ let label=p.label; if(p.k==='other'){ label=(prompt('اسم الخانة (يظهر للعميل):','')||'').trim().slice(0,40); if(!label)return; }
+    CFF.push({id:p.k==='other'?'x'+Date.now().toString(36):p.k,label,kind:p.kind||'',sample:'',font:'Amiri',size:4.5,color:'#000000',bold:true,x:null,y:null,cover:null}); idx=CFF.length-1; }
+  CFPLACE=idx; CFSEL=idx; cfDraw(); $('cfEd').scrollIntoView({behavior:'smooth',block:'center'}); }
+$('cfChips').onclick=e=>{ const b=e.target.closest('[data-fp]'); if(b) cfStartField(b.dataset.fp); };
 const fcSet=(k,v)=>{ const f=CFF[CFSEL]; if(!f)return; f[k]=v; cfDraw(); };
-$('fcLabel').oninput=e=>fcSet('label',e.target.value.slice(0,40)); $('fcSample').oninput=e=>fcSet('sample',e.target.value.slice(0,60));
-$('fcFont').onchange=e=>fcSet('font',e.target.value); $('fcColor').oninput=e=>fcSet('color',e.target.value);
+$('fcSample').oninput=e=>fcSet('sample',e.target.value.slice(0,60)); $('fcFont').onchange=e=>fcSet('font',e.target.value); $('fcColor').oninput=e=>fcSet('color',e.target.value);
 $('fcSize').oninput=e=>fcSet('size',Number(e.target.value)); $('fcBold').onchange=e=>fcSet('bold',e.target.checked);
-$('fcDel').onclick=()=>{ if(CFSEL<0)return; CFF.splice(CFSEL,1); CFSEL=-1; cfDraw(); };
+$('fcCv').onchange=e=>{ const f=CFF[CFSEL]; if(!f)return; f.cover=e.target.checked?(f.cover||{w:0.4,h:0.06,c:cfSampleAt(f.x,f.y,0.4,0.06).bg}):null; cfDraw(); };
+$('fcW').oninput=e=>{ const f=CFF[CFSEL]; if(f&&f.cover){ f.cover.w=Number(e.target.value); cfDraw(); } }; $('fcH').oninput=e=>{ const f=CFF[CFSEL]; if(f&&f.cover){ f.cover.h=Number(e.target.value); cfDraw(); } };
+$('fcCC').oninput=e=>{ const f=CFF[CFSEL]; if(f&&f.cover){ f.cover.c=e.target.value; cfDraw(); } };
+$('fcRe').onclick=()=>{ if(CFSEL<0)return; CFPLACE=CFSEL; cfDraw(); };
+$('fcDel').onclick=()=>{ if(CFSEL<0)return; CFF.splice(CFSEL,1); CFSEL=-1; CFPLACE=-1; cfDraw(); };
 (()=>{ const ed=$('cfEd'); let drag=null;
-  ed.addEventListener('pointerdown',e=>{ const el=e.target.closest('.fl'); if(!el){ CFSEL=-1; cfDraw(); return; } const k=Number(el.dataset.k), f=CFF[k], r=ed.getBoundingClientRect();
-    CFSEL=k; drag={k,dx:(e.clientX-r.left)/r.width-f.x,dy:(e.clientY-r.top)/r.height-f.y}; try{ ed.setPointerCapture(e.pointerId); }catch(_){} cfDraw(); e.preventDefault(); });
+  ed.addEventListener('pointerdown',e=>{ const r=ed.getBoundingClientRect(), px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+    if(CFPLACE>=0){ const f=CFF[CFPLACE]; if(f){ const w=0.42,h=0.06, sm=cfSampleAt(px,py,w,h); f.x=px; f.y=py; f.color=sm.fg; f.cover=CFTPL?null:{w,h,c:sm.bg}; CFSEL=CFPLACE; } CFPLACE=-1; cfDraw(); e.preventDefault(); return; }
+    const el=e.target.closest('.fl'); if(!el){ CFSEL=-1; cfDraw(); return; } const k=Number(el.dataset.k), f=CFF[k];
+    CFSEL=k; drag={k,dx:px-f.x,dy:py-f.y}; try{ ed.setPointerCapture(e.pointerId); }catch(_){} cfDraw(); e.preventDefault(); });
   ed.addEventListener('pointermove',e=>{ if(!drag)return; const r=ed.getBoundingClientRect(), f=CFF[drag.k]; if(!f)return;
     f.x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width-drag.dx)); f.y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height-drag.dy));
     const el=ed.querySelector(`.fl[data-k="${drag.k}"]`); if(el){ el.style.left=f.x*100+'%'; el.style.top=f.y*100+'%'; } });
   const end=()=>{ drag=null; }; ed.addEventListener('pointerup',end); ed.addEventListener('pointercancel',end); })();
 window.addEventListener('resize',()=>{ if($('cfWrap').classList.contains('open'))cfDraw(); });
-async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFTPL=''; CFTPL0=''; CFF=JSON.parse(JSON.stringify(cardFields(c))); CFSEL=-1;
+async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFTPL=''; CFTPL0=''; CFF=JSON.parse(JSON.stringify(cardFields(c))); CFSEL=-1; CFPLACE=-1;
   $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
   $('cfType').value=c?c.type:CDTAB; $('cfName').value=c?c.name||'':''; $('cfPrice').value=c&&c.price!==''&&c.price!=null?c.price:''; $('cfDesc').value=c?c.desc||'':'';
   $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; $('cfTplPrev').style.visibility='hidden'; $('cfTplDel').hidden=true;
@@ -3334,13 +3356,14 @@ async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFTPL=''; CF
 $('cdAdd').onclick=()=>openCardForm(null);
 $('cfX').onclick=()=>$('cfWrap').classList.remove('open');
 $('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; cfDraw(); }; r.readAsDataURL(f); };
-$('cfTplFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFTPL=await shrinkURL(r.result,1600,0.9); $('cfTplPrev').src=CFTPL; $('cfTplPrev').style.visibility=''; $('cfTplDel').hidden=false; cfDraw(); }; r.readAsDataURL(f); };
+$('cfTplFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFTPL=await shrinkURL(r.result,1600,0.9); if(CFF.some(f=>f.cover)){ CFF.forEach(f=>{ f.cover=null; }); toast('مع قالب الطباعة لا حاجة للتغطية — أُزيلت'); } $('cfTplPrev').src=CFTPL; $('cfTplPrev').style.visibility=''; $('cfTplDel').hidden=false; cfDraw(); }; r.readAsDataURL(f); };
 $('cfTplDel').onclick=()=>{ CFTPL=''; $('cfTplPrev').style.visibility='hidden'; $('cfTplDel').hidden=true; cfDraw(); };
 $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التطبيق من حسابك'); return; }
   if(!CFPH){ toast('اختر صورة التصميم'); return; }
   const pv=$('cfPrice').value.trim(), id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
-  const fields=CFF.filter(f=>f.label.trim()).map(f=>({id:f.id,label:f.label.trim(),sample:f.sample||'',font:f.font,size:Math.round(f.size*10)/10,color:f.color,bold:!!f.bold,x:Math.round(f.x*10000)/10000,y:Math.round(f.y*10000)/10000}));
+  const r4=v=>Math.round(v*10000)/10000;
+  const fields=CFF.filter(f=>f.label.trim()&&f.x!=null).map(f=>({id:f.id,label:f.label.trim(),...(f.kind?{kind:f.kind}:{}),sample:f.sample||'',font:f.font,size:Math.round(f.size*10)/10,color:f.color,bold:!!f.bold,x:r4(f.x),y:r4(f.y),...(f.cover?{cover:{w:r4(f.cover.w),h:r4(f.cover.h),c:f.cover.c}}:{})}));
   const d={kind:'card',type:$('cfType').value,name:$('cfName').value.trim().slice(0,80),price:pv===''?'':Number(pv),desc:$('cfDesc').value.trim().slice(0,160),photo:CFPH,code,fields,created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
   try{ await CDB.doc('appowner/'+id).set(d);
@@ -3355,7 +3378,8 @@ async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c
   const k=Math.min(1,2400/Math.max(base.naturalWidth,base.naturalHeight)), W=Math.round(base.naturalWidth*k), H=Math.round(base.naturalHeight*k);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(base,0,0,W,H);
   const F=cardFields(c); for(const f of F){ try{ await document.fonts.load(`${f.bold?700:400} 40px "${f.font}"`); }catch(e){} }
-  for(const f of F){ const v=String(vals[f.id]||'').trim(); if(!v)continue; const px=f.size/100*W, lh=px*1.35, L=v.split('\n');
+  for(const f of F){ const v=String(vals[f.id]||'').trim(); if(!v)continue; if(f.cover){ x.fillStyle=f.cover.c; x.fillRect((f.x-f.cover.w/2)*W,(f.y-f.cover.h/2)*H,f.cover.w*W,f.cover.h*H); }
+    const px=f.size/100*W, lh=px*1.35, L=v.split('\n');
     x.font=`${f.bold?700:400} ${px}px ${FONTS[f.font]||FONTS.Amiri}`; x.fillStyle=f.color||'#000'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
     L.forEach((t,i)=>x.fillText(t,f.x*W,f.y*H+(i-(L.length-1)/2)*lh)); }
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95)); }
@@ -3366,83 +3390,24 @@ function lineVals(o,l,c){ const F=cardFields(c), v={}, raw=l.vals||{}, byL={...(
   String(o.note||'').split(/\s+—\s+|\n/).forEach(t=>{ const m=t.match(/^\s*([^:：]{1,40})\s*[:：]\s*(.+?)\s*$/); if(m&&!byL[m[1].trim()]) byL[m[1].trim()]=m[2]; });
   Object.entries(raw).forEach(([k,x])=>{ if(!F.some(f=>f.id===k)&&!byL[k]) byL[k]=x; });
   F.forEach(f=>{ const x=raw[f.id]||byL[f.label.trim()]; if(x) v[f.id]=String(x); }); return v; }
-// manual editor: every text on the picture can be covered and rewritten, plus a free note
+// one tap: the customer's details are written on the design, each in its own place
 async function openDesign(o,l){ const c=lineCard(l); if(!c){ toast('هذا التصميم حُذف من البطاقات'); return; }
-  const vals=lineVals(o,l,c), F=cardFields(c), saved=o.dz&&Array.isArray(o.dz.items)&&o.dz.cid===c.id?o.dz.items:null;
-  const items=saved?JSON.parse(JSON.stringify(saved)):F.map(f=>({t:vals[f.id]||'',x:f.x,y:f.y,size:f.size,font:f.font,color:f.color,bold:!!f.bold,cover:null}));
+  const F=cardFields(c); DZ={o,l,c,vals:lineVals(o,l,c),blob:null,url:''};
   const note=(o.note||'').split(/\s+—\s+/).filter(t=>/^ملاحظات\s*:/.test(t)).map(t=>t.replace(/^ملاحظات\s*:\s*/,'')).join('\n');
-  DZ={o,l,c,items,sel:-1,pick:false,base:null,cv:null,blob:null,url:''};
   $('dzBody').innerHTML=`<div style="font-size:13px;color:var(--muted)">طلب ${esc(o.no)} · ${esc(c.name||c.type)} ${c.code?'('+esc(c.code)+')':''}</div>
-    <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="sm" id="dzPick" style="flex:1">✏️ تغيير نص موجود</button><button type="button" class="sm" id="dzAdd" style="flex:1">➕ إضافة نص</button></div>
-    <div id="dzHint" style="font-size:12px;color:var(--muted);margin-top:6px">اضغط «تغيير نص موجود» ثم اضغط على الكلمة في الصورة: تُغطّى بلون الخلفية وتكتب مكانها الجديد. اسحب أي نص لتحريكه.</div>
-    <div class="cfed" id="dzEd"><img id="dzEdImg" alt=""></div>
-    <div class="cfctl" id="dzCtl" hidden>
-      <div class="full"><label>النص</label><textarea id="dkT" style="min-height:56px"></textarea></div>
-      <div><label>الخط</label><select id="dkF"><option value="Amiri">أميري (نسخ)</option><option value="Aref Ruqaa">رقعة</option><option value="Cairo">القاهرة (حديث)</option><option value="IBM Plex Sans Arabic">بلكس (حديث)</option></select></div>
-      <div><label>لون النص</label><input id="dkC" type="color"></div>
-      <div class="full"><label>حجم النص</label><input id="dkS" type="range" min="1.5" max="14" step="0.1"></div>
-      <div><label style="display:flex;align-items:center;gap:6px"><input id="dkB" type="checkbox" style="width:auto"> عريض</label></div>
-      <div><label style="display:flex;align-items:center;gap:6px"><input id="dkCv" type="checkbox" style="width:auto"> تغطية القديم</label></div>
-      <div class="full" id="dkCvBox"><label>عرض التغطية</label><input id="dkW" type="range" min="0.03" max="1" step="0.01"><label>ارتفاع التغطية</label><input id="dkH" type="range" min="0.01" max="0.4" step="0.005"><label>لون التغطية</label><input id="dkCC" type="color"></div>
-      <div class="full" style="text-align:left"><button type="button" class="sm" id="dkDel" style="color:#b42318;border-color:#e5b8b8">🗑️ حذف</button></div>
-    </div>
-    <label>📝 ملاحظة العميل / عبارة إضافية</label><textarea id="dzNote" placeholder="العبارة التي طلبها العميل">${esc(note)}</textarea>
-    <button type="button" class="go" id="dzNoteAdd" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">➕ أضف العبارة إلى التصميم</button>
-    <button type="button" class="go" id="dzSave">💾 حفظ الصورة</button><button type="button" class="go wa" id="dzShare">↗️ مشاركة (واتساب / إنستغرام)</button>`;
-  $('dzWrap').classList.add('open');
-  const src=(await cardTpl(c))||c.photo; DZ.base=await ldImgX(src); if(!DZ.base){ $('dzHint').textContent='تعذّر تحميل صورة التصميم'; return; }
-  const k=Math.min(1,2400/Math.max(DZ.base.naturalWidth,DZ.base.naturalHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(DZ.base.naturalWidth*k); cv.height=Math.round(DZ.base.naturalHeight*k); cv.getContext('2d',{willReadFrequently:true}).drawImage(DZ.base,0,0,cv.width,cv.height); DZ.cv=cv;
-  $('dzEdImg').src=src; $('dzEdImg').onload=dzDraw;
-  $('dzPick').onclick=()=>{ DZ.pick=!DZ.pick; $('dzPick').style.background=DZ.pick?'#fff3c4':''; $('dzHint').textContent=DZ.pick?'الآن اضغط على النص القديم في الصورة…':'اضغط «تغيير نص موجود» ثم اضغط على الكلمة في الصورة: تُغطّى بلون الخلفية وتكتب مكانها الجديد. اسحب أي نص لتحريكه.'; };
-  $('dzAdd').onclick=()=>{ DZ.items.push({t:'نص جديد',x:0.5,y:0.5,size:5,font:'Amiri',color:'#5a3e12',bold:true,cover:null}); DZ.sel=DZ.items.length-1; dzDraw(); $('dkT').focus(); $('dkT').select(); };
-  $('dzNoteAdd').onclick=()=>{ const t=$('dzNote').value.trim(); if(!t){ toast('اكتب العبارة أولاً'); return; } DZ.items.push({t,x:0.5,y:0.85,size:3.5,font:'Amiri',color:'#5a3e12',bold:false,cover:null}); DZ.sel=DZ.items.length-1; dzDraw(); toast('أُضيفت العبارة — اسحبها إلى مكانها'); };
-  const set=(k,v)=>{ const it=DZ.items[DZ.sel]; if(!it)return; it[k]=v; dzDraw(); };
-  $('dkT').oninput=e=>set('t',e.target.value); $('dkF').onchange=e=>set('font',e.target.value); $('dkC').oninput=e=>set('color',e.target.value);
-  $('dkS').oninput=e=>set('size',Number(e.target.value)); $('dkB').onchange=e=>set('bold',e.target.checked);
-  $('dkCv').onchange=e=>{ const it=DZ.items[DZ.sel]; if(!it)return; it.cover=e.target.checked?(it.cover||{w:0.4,h:0.07,c:dzSample(it.x,it.y,0.4,0.07).bg}):null; dzDraw(); };
-  $('dkW').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.w=Number(e.target.value); dzDraw(); } };
-  $('dkH').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.h=Number(e.target.value); dzDraw(); } };
-  $('dkCC').oninput=e=>{ const it=DZ.items[DZ.sel]; if(it&&it.cover){ it.cover.c=e.target.value; dzDraw(); } };
-  $('dkDel').onclick=()=>{ if(DZ.sel<0)return; DZ.items.splice(DZ.sel,1); DZ.sel=-1; dzDraw(); };
-  $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare;
-  const ed=$('dzEd'); let drag=null;
-  ed.onpointerdown=e=>{ const r=ed.getBoundingClientRect(), px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height; const el=e.target.closest('.dzi');
-    if(DZ.pick){ dzPickAt(px,py); return; }
-    if(!el){ DZ.sel=-1; dzDraw(); return; } const k=Number(el.dataset.k), it=DZ.items[k]; DZ.sel=k; drag={k,dx:px-it.x,dy:py-it.y}; try{ ed.setPointerCapture(e.pointerId); }catch(_){} dzDraw(); e.preventDefault(); };
-  ed.onpointermove=e=>{ if(!drag)return; const r=ed.getBoundingClientRect(), it=DZ.items[drag.k]; if(!it)return; it.x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width-drag.dx)); it.y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height-drag.dy));
-    const el=ed.querySelector(`.dzi[data-k="${drag.k}"]`); if(el){ el.style.left=it.x*100+'%'; el.style.top=it.y*100+'%'; } };
-  ed.onpointerup=ed.onpointercancel=()=>{ drag=null; };
-  dzDraw(); }
-const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
-// background colour = average of the pixels on the box edge; text colour = the pixel inside the box most unlike it
-function dzSample(x,y,w,h){ const cv=DZ.cv; if(!cv)return {bg:'#ffffff',fg:'#000000'}; const W=cv.width,H=cv.height, ctx=cv.getContext('2d',{willReadFrequently:true});
-  const x0=Math.max(0,Math.round((x-w/2)*W)), y0=Math.max(0,Math.round((y-h/2)*H)), x1=Math.min(W-1,Math.round((x+w/2)*W)), y1=Math.min(H-1,Math.round((y+h/2)*H));
-  const d=ctx.getImageData(x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0)).data, bw=Math.max(1,x1-x0), bh=Math.max(1,y1-y0);
-  let r=0,g=0,b=0,n=0; for(let i=0;i<bw;i++)for(const j of [0,bh-1]){ const o=(j*bw+i)*4; r+=d[o]; g+=d[o+1]; b+=d[o+2]; n++; } for(let j=0;j<bh;j++)for(const i of [0,bw-1]){ const o=(j*bw+i)*4; r+=d[o]; g+=d[o+1]; b+=d[o+2]; n++; }
-  r/=n; g/=n; b/=n; let best=0,fg=[0,0,0]; for(let o=0;o<d.length;o+=16){ const dd=(d[o]-r)**2+(d[o+1]-g)**2+(d[o+2]-b)**2; if(dd>best){ best=dd; fg=[d[o],d[o+1],d[o+2]]; } }
-  return {bg:hex(r,g,b),fg:best>900?hex(...fg):'#000000'}; }
-function dzPickAt(px,py){ const w=0.45,h=0.07, sm=dzSample(px,py,w,h); DZ.items.push({t:'',x:px,y:py,size:4.5,font:'Amiri',color:sm.fg,bold:true,cover:{w,h,c:sm.bg}}); DZ.sel=DZ.items.length-1; DZ.pick=false; $('dzPick').style.background='';
-  $('dzHint').textContent='غُطّي النص القديم. اكتب النص الجديد في خانة «النص»، وعدّل عرض التغطية وارتفاعها إذا ظهر جزء من القديم.'; dzDraw(); setTimeout(()=>$('dkT').focus(),50); }
-function dzDraw(){ if(!DZ)return; const ed=$('dzEd'); if(!ed)return; ed.querySelectorAll('.dzi').forEach(x=>x.remove()); const W=ed.clientWidth||300, H=ed.clientHeight||400;
-  DZ.items.forEach((it,k)=>{ const el=document.createElement('div'); el.className='dzi'+(k===DZ.sel?' on':''); el.dataset.k=k;
-    const cw=it.cover?it.cover.w*W:0, ch=it.cover?it.cover.h*H:0;
-    el.style.cssText=`position:absolute;left:${it.x*100}%;top:${it.y*100}%;transform:translate(-50%,-50%);${it.cover?`width:${cw}px;height:${ch}px;background:${it.cover.c};`:''}display:flex;align-items:center;justify-content:center;cursor:move;outline:${k===DZ.sel?'2px solid #e0a100':'1px dashed rgba(0,0,0,.25)'};`;
-    const t=document.createElement('span'); t.textContent=it.t||' '; t.style.cssText=`white-space:pre;line-height:1.35;text-align:center;direction:rtl;font-size:${(it.size/100*W).toFixed(1)}px;font-family:${FONTS[it.font]||FONTS.Amiri};color:${it.color};font-weight:${it.bold?700:400};pointer-events:none`; el.appendChild(t); ed.appendChild(el); });
-  const it=DZ.items[DZ.sel]; $('dzCtl').hidden=!it; if(it){ if(document.activeElement!==$('dkT'))$('dkT').value=it.t; $('dkF').value=it.font; $('dkC').value=it.color; $('dkS').value=it.size; $('dkB').checked=!!it.bold;
-    $('dkCv').checked=!!it.cover; $('dkCvBox').style.display=it.cover?'':'none'; if(it.cover){ $('dkW').value=it.cover.w; $('dkH').value=it.cover.h; $('dkCC').value=it.cover.c; } } }
-window.addEventListener('resize',()=>{ if($('dzWrap').classList.contains('open'))dzDraw(); });
-async function dzMake(){ const cv0=DZ.cv; if(!cv0)throw new Error('img'); const W=cv0.width,H=cv0.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(DZ.base,0,0,W,H);
-  for(const it of DZ.items){ try{ await document.fonts.load(`${it.bold?700:400} 40px "${it.font}"`); }catch(e){} }
-  for(const it of DZ.items){ if(it.cover){ x.fillStyle=it.cover.c; x.fillRect((it.x-it.cover.w/2)*W,(it.y*H)-it.cover.h*H/2,it.cover.w*W,it.cover.h*H); }
-    const v=String(it.t||'').trim(); if(!v)continue; const px=it.size/100*W, lh=px*1.35, L=v.split('\n');
-    x.font=`${it.bold?700:400} ${px}px ${FONTS[it.font]||FONTS.Amiri}`; x.fillStyle=it.color||'#000'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
-    L.forEach((t,i)=>x.fillText(t,it.x*W,it.y*H+(i-(L.length-1)/2)*lh)); }
-  DZ.blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95)); if(DZ.url)URL.revokeObjectURL(DZ.url); DZ.url=URL.createObjectURL(DZ.blob);
-  try{ if(ordCol&&DZ.o&&DZ.o.id){ const dz={cid:DZ.c.id,items:DZ.items,at:Date.now()}; DZ.o.dz=dz; ordCol.doc(DZ.o.id).update({dz}).catch(e=>console.warn(e)); } }catch(e){ console.warn(e); }
-  return DZ.blob; }
+    ${!F.length?'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a5300;font-size:13px">هذا التصميم لم تُحدَّد خاناته بعد. افتحه من صفحة البطاقات، واضغط على كل خانة ثم على مكانها في الصورة، واحفظ.</div>':''}
+    <div id="dzImg" style="margin-top:8px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)">جاري تجهيز التصميم…</div>
+    ${note?`<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px"><b>📝 ملاحظة العميل:</b> ${esc(note)}</div>`:''}
+    <button type="button" class="go" id="dzSave">💾 حفظ الصورة</button><button type="button" class="go wa" id="dzShare">↗️ مشاركة (واتساب / إنستغرام)</button>
+    ${F.length?`<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--brand);font-weight:600">✏️ تصحيح بيانات قبل الحفظ</summary>${F.map(f=>`<label>${esc(f.label)}</label><input data-dz="${esc(f.id)}" value="${esc(DZ.vals[f.id]||'')}">`).join('')}<button type="button" class="go" id="dzRe" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">🔄 تحديث التصميم</button></details>`:''}`;
+  $('dzWrap').classList.add('open'); if($('dzRe')) $('dzRe').onclick=dzRender; $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare; dzRender(); }
+async function dzRender(){ if(!DZ)return; document.querySelectorAll('#dzBody [data-dz]').forEach(x=>{ DZ.vals[x.dataset.dz]=x.value; });
+  $('dzImg').textContent='جاري تجهيز التصميم…';
+  try{ DZ.blob=await renderCardImage(DZ.c,DZ.vals); if(DZ.url)URL.revokeObjectURL(DZ.url); DZ.url=URL.createObjectURL(DZ.blob); $('dzImg').innerHTML=`<img class="res" src="${DZ.url}" alt="">`; }
+  catch(e){ console.warn(e); $('dzImg').textContent='تعذّر تجهيز التصميم'; } }
 const dzName=()=>'بطاقة-'+(DZ&&DZ.o.no||'')+'.jpg';
-async function dzSave(){ if(!DZ)return; try{ await dzMake(); if(downloads){ await downloads.save({filename:dzName(),data:DZ.blob}); } else { const a=document.createElement('a'); a.href=DZ.url; a.download=dzName(); document.body.appendChild(a); a.click(); a.remove(); } toast('تم حفظ الصورة ✓'); }catch(e){ toast('تعذّر الحفظ'); } }
-async function dzShare(){ if(!DZ)return; try{ await dzMake(); }catch(e){ toast('تعذّر تجهيز الصورة'); return; } const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
+async function dzSave(){ if(!DZ||!DZ.blob)return; try{ if(downloads){ await downloads.save({filename:dzName(),data:DZ.blob}); } else { const a=document.createElement('a'); a.href=DZ.url; a.download=dzName(); document.body.appendChild(a); a.click(); a.remove(); } toast('تم حفظ الصورة ✓'); }catch(e){ toast('تعذّر الحفظ'); } }
+async function dzShare(){ if(!DZ||!DZ.blob)return; const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { dzSave(); toast('المشاركة غير متاحة هنا — حُفظت الصورة لترسلها'); } }
 $('dzX').onclick=()=>$('dzWrap').classList.remove('open');
 // show the card details + design button inside the order
@@ -3450,7 +3415,7 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
   const CL=(o.lines||[]).filter(l=>lineCard(l)); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
   CL.forEach((l,i)=>{ const c=lineCard(l), F=cardFields(c), v={...(l.vals||{})}; const box=document.createElement('div'); box.className='cdcard-ord';
     const lvv=lineVals(o,l,c||{}); Object.assign(v,lvv); const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
-    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 فتح التصميم وتعديله</button>`;
+    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 تصميم</button>`;
     (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); const im=box.querySelector('img'); if(im){ im.style.cursor='pointer'; im.onclick=()=>openDesign(o,l); } }); };
 // ---------- boot ----------
 (()=>{const f=$('sFlag'); if(!f||f.tagName==='IMG')return; const N=48, FW=57; let h='';
