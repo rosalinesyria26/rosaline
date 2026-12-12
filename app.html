@@ -832,8 +832,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='12.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
-window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
+window.FB_VER='12.3'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
+window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search)||(!!localStorage.getItem('rz_admin')&&!window.FB_ADMINURL);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
   firebase.initializeApp({"apiKey": "AIzaSyCo-1yRHdESWof1Gi5Ob8WvHI2ljSvhEFE", "authDomain": "rosalinestore-sy.firebaseapp.com", "projectId": "rosalinestore-sy", "storageBucket": "rosalinestore-sy.firebasestorage.app", "messagingSenderId": "500552353431", "appId": "1:500552353431:web:d450f428f8b6a13f12cbd2"});
@@ -3508,7 +3509,7 @@ render();
   document.getElementById('fbLoginF').onsubmit=async e=>{ e.preventDefault(); const b=document.getElementById('fbGo'), er=document.getElementById('fbErr');
     b.disabled=true; b.textContent='جاري الدخول…'; er.textContent='';
     try{ await FB.auth.signInWithEmailAndPassword(document.getElementById('fbEmail').value.trim(), document.getElementById('fbPass').value);
-      localStorage.setItem('rz_admin','1'); location.replace(location.pathname); }
+      localStorage.setItem('rz_admin','1'); location.replace(location.pathname+'?admin'); }
     catch(err){ const c=(err&&err.code)||''; er.textContent=/wrong-password|invalid-credential|user-not-found|invalid-email/.test(c)?'البريد أو كلمة المرور غير صحيحة':/too-many/.test(c)?'محاولات كثيرة، انتظر قليلاً ثم أعد':/network/.test(c)?'تحقق من الاتصال بالإنترنت':'تعذّر الدخول ('+c+')';
       b.disabled=false; b.textContent='دخول'; } };
   // logout item in the side menu
@@ -3516,7 +3517,7 @@ render();
   if(bk){ const pv=document.createElement('button'); pv.className='ditem'; pv.textContent='👁️ عرض المتجر كما يراه العميل'; bk.after(pv);
     pv.addEventListener('click',e=>{ e.stopPropagation(); window.open(location.pathname+'?store','_blank'); });
     const lo=document.createElement('button'); lo.className='ditem'; lo.id='fbLogout'; lo.textContent='🚪 تسجيل الخروج'; bk.after(lo);
-    lo.addEventListener('click',async e=>{ e.stopPropagation(); if(!confirm('تسجيل الخروج من تطبيق الإدارة؟'))return; localStorage.removeItem('rz_admin'); await FB.auth.signOut(); location.replace(location.pathname); }); }
+    lo.addEventListener('click',async e=>{ e.stopPropagation(); if(!confirm('تسجيل الخروج من تطبيق الإدارة؟'))return; localStorage.removeItem('rz_admin'); await FB.auth.signOut(); location.replace(location.pathname+'?admin'); }); }
   // import a full backup exported from the Claude app
   const acts=document.querySelector('#bkWrap .actions');
   if(acts){ const ib=document.createElement('button'); ib.type='button'; ib.className='btn'; ib.id='bkImport'; ib.style.cssText='border-color:#1f7a3f;color:#1f7a3f';
