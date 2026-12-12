@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>روزالين</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --brand:#094363; --brand-2:#0d5a84; --brand-soft:#e6eef3;
@@ -174,6 +174,21 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .gname{font-weight:600;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .gcode{font-size:11px;color:var(--muted);margin-top:1px}
 .gq{color:#1f7a45;font-weight:600}
+.cfsec{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.cfsec .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cfsec .sm{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.cfed{position:relative;margin-top:8px;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#f3efe9;min-height:60px}
+.cfed img{width:100%;display:block;pointer-events:none}
+.cfed .fl{position:absolute;transform:translate(-50%,-50%);white-space:pre;line-height:1.35;text-align:center;padding:1px 4px;border:1.5px dashed rgba(0,0,0,.4);border-radius:4px;cursor:move;direction:rtl}
+.cfed .fl.on{border-color:#e0a100;background:rgba(255,215,0,.18)}
+.cfctl{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.cfctl label{margin:0 0 2px}.cfctl .full{grid-column:1/-1}
+.cfctl input[type=color]{height:40px;padding:2px}
+.cfchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cfchips button{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.cdcard-ord{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.cdcard-ord .go{width:100%;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.cdcard-ord .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;margin:8px 0}.cdcard-ord .kv b{color:var(--muted);font-weight:600}
+#dzWrap img.res{width:100%;border-radius:12px;display:block;background:#f3efe9}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -455,6 +470,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="empty" id="cdEmpty" hidden></div>
 </section>
 <div class="cdov" id="cdWrap"><div class="cdbox"><button type="button" class="x" id="cdX">✕</button><div id="cdBody"></div></div></div>
+<div class="cdov" id="dzWrap"><div class="cdbox"><button type="button" class="x" id="dzX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">🎨 التصميم</h3><div id="dzBody"></div></div></div>
 <div class="cdov" id="cfWrap"><div class="cdbox"><button type="button" class="x" id="cfX">✕</button>
   <h3 style="margin:2px 0 8px;color:var(--brand)" id="cfTitle">تصميم جديد</h3>
   <label>القسم</label><select id="cfType"></select>
@@ -462,6 +478,21 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <label>السعر للبطاقة الواحدة (ل.س)</label><input id="cfPrice" type="number" inputmode="decimal" placeholder="اتركه فارغاً إذا كان حسب الطلب">
   <label>وصف قصير (اختياري)</label><input id="cfDesc" placeholder="مثلاً: ورق مقوّى مع ظرف">
   <label>صورة التصميم</label><div style="display:flex;gap:10px;align-items:center"><img id="cfPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink)">📷 اختيار صورة<input type="file" id="cfFile" accept="image/*" hidden></label></div>
+  <label>قالب الطباعة (اختياري)</label><div class="meta" style="font-size:12px;color:var(--muted)">نفس التصميم لكن بدون أسماء أو كتابة. عليه يُكتب كلام العميل. إذا تركته فارغاً يُكتب على صورة التصميم نفسها.</div><div style="display:flex;gap:10px;align-items:center;margin-top:4px"><img id="cfTplPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink)">📄 اختيار القالب<input type="file" id="cfTplFile" accept="image/*" hidden></label><button type="button" class="sm" id="cfTplDel" hidden style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit">✕ إزالة</button></div>
+  <div class="cfsec"><div class="row"><b>📝 خانات التصميم</b><button type="button" class="sm" id="cfFAdd">➕ إضافة خانة</button></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">الخانات هي ما يكتبه العميل (مثل اسم العريس، التاريخ). اسحب كل خانة بإصبعك إلى مكانها على الصورة.</div>
+    <div class="cfchips" id="cfChips"></div>
+    <div class="cfed" id="cfEd"><img id="cfEdImg" alt=""></div>
+    <div class="cfctl" id="cfCtl" hidden>
+      <div class="full"><label>اسم الخانة (يظهر للعميل)</label><input id="fcLabel"></div>
+      <div class="full"><label>نص تجريبي للمعاينة</label><input id="fcSample" placeholder="مثلاً: أحمد"></div>
+      <div><label>الخط</label><select id="fcFont"><option value="Amiri">أميري (نسخ)</option><option value="Aref Ruqaa">رقعة</option><option value="Cairo">القاهرة (حديث)</option><option value="IBM Plex Sans Arabic">بلكس (حديث)</option></select></div>
+      <div><label>اللون</label><input id="fcColor" type="color"></div>
+      <div class="full"><label>الحجم</label><input id="fcSize" type="range" min="1.5" max="14" step="0.1"></div>
+      <div><label style="display:flex;align-items:center;gap:6px"><input id="fcBold" type="checkbox" style="width:auto"> عريض</label></div>
+      <div style="text-align:left"><button type="button" class="sm" id="fcDel" style="color:#b42318;border-color:#e5b8b8">🗑️ حذف الخانة</button></div>
+    </div>
+  </div>
   <button type="button" class="go" id="cfSave">💾 حفظ</button><button type="button" class="del" id="cfDel" hidden>🗑️ حذف التصميم</button>
 </div></div>
 
@@ -800,7 +831,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='9.4'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='10.0'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3214,13 +3245,13 @@ const ctIcon=t=>`<svg class="cti" viewBox="0 0 24 24" fill="none" stroke="curren
 let CARDS=[], CDTAB=CARD_TYPES[0], CDB=null, CARDS_OK=false;
 function wantCards(){ try{ return /(^|[?&#])cards(=|&|$)/.test(location.search.slice(1)+'&'+location.hash.slice(1)); }catch(e){ return false; } }
 function cardOwner(){ return !!col&&!CATMODE&&!!db; }
-function cardsSig(){ return hashStr(JSON.stringify(CARDS.map(c=>[c.id,c.type,c.name,c.price,c.desc||'',(c.photo||'').length]))); }
+function cardsSig(){ return hashStr(JSON.stringify(CARDS.map(c=>[c.id,c.type,c.name,c.price,c.desc||'',(c.photo||'').length,JSON.stringify(c.fields||[])]))); }
 function cardsBoot(d){ CDB=d||null;
   if(!d){ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.map(c=>({...c,type:normCT(c.type)})); if(view==='cards')renderCards(); } return; }
   try{ d.collection('appowner').onSnapshot(sn=>{ CARDS=sn.docs.filter(x=>x.id.startsWith('cd_')).map(x=>({id:x.id,...x.data()})).filter(c=>c.kind==='card').map(c=>({...c,type:normCT(c.type)})); CARDS_OK=true;
     if(view==='cards')renderCards(); if(cardOwner()&&typeof schedulePub==='function')schedulePub(); },e=>{ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.map(c=>({...c,type:normCT(c.type)})); if(view==='cards')renderCards(); } }); }catch(e){}
 }
-async function buildSnapCards(){ const out=[]; for(const c of CARDS){ out.push({id:c.id,kind:'card',type:c.type,name:c.name||'',code:c.code||'',price:c.price,desc:c.desc||'',created:c.created||0,photo:await shrinkURL(c.photo||'',1080,0.86)}); } return out; }
+async function buildSnapCards(){ const out=[]; for(const c of CARDS){ out.push({id:c.id,kind:'card',type:c.type,name:c.name||'',code:c.code||'',price:c.price,desc:c.desc||'',fields:Array.isArray(c.fields)?c.fields:[],created:c.created||0,photo:await shrinkURL(c.photo||'',1080,0.86)}); } return out; }
 function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=!own;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
@@ -3232,22 +3263,27 @@ $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CD
 $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // customer: view a design and order it
 let CDCUR=null;
+function cardFields(c){ return Array.isArray(c&&c.fields)?c.fields.filter(f=>f&&f.id&&f.label):[]; }
 function openCardOrder(c){ CDCUR=c;
-  const hasP=c.price!==''&&c.price!=null;
+  const hasP=c.price!==''&&c.price!=null, F=cardFields(c);
   $('cdBody').innerHTML=`${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     <div style="font-size:18px;font-weight:700">${esc(c.name||c.type)}</div>${c.desc?`<div style="color:var(--muted);font-size:14px;margin-top:2px">${esc(c.desc)}</div>`:''}
     <div style="color:var(--brand);font-weight:700;font-size:17px;margin-top:4px">${hasP?fmtS(c.price)+S+' للبطاقة':'السعر حسب الطلب'}</div>
-    <label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>
+    ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
+      :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open'); }
-async function cardOrderGo(){ const c=CDCUR; if(!c)return; const det=$('coD').value.trim(), nt=$('coM').value.trim();
-  if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
+async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=cardFields(c), vals={};
+  document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ const v=x.value.trim(); if(v)vals[x.dataset.cf]=v.slice(0,200); });
+  const det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''), nt=$('coM').value.trim();
+  if(F.length){ const miss=F.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
+  else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
-  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة`:''}${det?`\nالتفاصيل: ${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
+  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة`:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
-    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr});
+    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals});
       $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً لك 🌸<br>أرسلي رقم الطلب على واتساب لنتواصل معك ونؤكد التصميم.</div><button type="button" class="go wa" id="coWa">💬 إرسال رقم الطلب على واتساب</button><button type="button" class="go" id="coDone" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تم</button></div>`;
       $('coWa').onclick=()=>window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt(no)),'_blank');
       $('coDone').onclick=()=>$('cdWrap').classList.remove('open');
@@ -3256,25 +3292,96 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const det=$('coD').va
   window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt('')),'_blank'); }
 $('cdX').onclick=()=>$('cdWrap').classList.remove('open');
 $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove('open'); };
-// owner: add / edit / delete designs
-let CFCUR=null, CFPH='';
+// owner: add / edit / delete designs (with print template + text fields)
+let CFCUR=null, CFPH='', CFTPL='', CFTPL0='', CFF=[], CFSEL=-1;
+const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
+const FIELD_PRESETS=['اسم العريس','اسم العروس','التاريخ','اليوم','الوقت','المكان','اسم المولود','اسم الخريج','اسم الناجح','اسم صاحب الدعوة'];
+const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
+async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
 $('cfType').innerHTML=CARD_TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
-function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
+$('cfChips').innerHTML=FIELD_PRESETS.map(t=>`<button type="button" data-fp="${esc(t)}">+ ${esc(t)}</button>`).join('');
+function cfImg(){ return CFTPL||CFPH; }
+function cfDraw(){ const ed=$('cfEd'), img=$('cfEdImg'); const src=cfImg(); if(img.getAttribute('src')!==src) img.src=src||''; img.style.display=src?'':'none';
+  ed.querySelectorAll('.fl').forEach(x=>x.remove()); const W=ed.clientWidth||300;
+  CFF.forEach((f,k)=>{ const el=document.createElement('div'); el.className='fl'+(k===CFSEL?' on':''); el.dataset.k=k; el.textContent=f.sample||f.label;
+    el.style.cssText=`left:${f.x*100}%;top:${f.y*100}%;font-size:${(f.size/100*W).toFixed(1)}px;font-family:${FONTS[f.font]||FONTS.Amiri};color:${f.color};font-weight:${f.bold?700:400}`; ed.appendChild(el); });
+  const f=CFF[CFSEL]; $('cfCtl').hidden=!f; if(f){ $('fcLabel').value=f.label; $('fcSample').value=f.sample||''; $('fcFont').value=f.font; $('fcColor').value=f.color; $('fcSize').value=f.size; $('fcBold').checked=!!f.bold; } }
+$('cfEdImg').onload=()=>cfDraw();
+function cfAddField(label){ if(!cfImg()){ toast('اختر صورة التصميم أولاً'); return; } const n=CFF.length; CFF.push({id:'f'+Date.now().toString(36)+n,label,sample:'',font:'Amiri',size:5,color:'#5a3e12',bold:true,x:0.5,y:Math.min(0.85,0.3+0.1*n)}); CFSEL=CFF.length-1; cfDraw(); }
+$('cfFAdd').onclick=()=>cfAddField('خانة '+(CFF.length+1));
+$('cfChips').onclick=e=>{ const b=e.target.closest('[data-fp]'); if(b) cfAddField(b.dataset.fp); };
+const fcSet=(k,v)=>{ const f=CFF[CFSEL]; if(!f)return; f[k]=v; cfDraw(); };
+$('fcLabel').oninput=e=>fcSet('label',e.target.value.slice(0,40)); $('fcSample').oninput=e=>fcSet('sample',e.target.value.slice(0,60));
+$('fcFont').onchange=e=>fcSet('font',e.target.value); $('fcColor').oninput=e=>fcSet('color',e.target.value);
+$('fcSize').oninput=e=>fcSet('size',Number(e.target.value)); $('fcBold').onchange=e=>fcSet('bold',e.target.checked);
+$('fcDel').onclick=()=>{ if(CFSEL<0)return; CFF.splice(CFSEL,1); CFSEL=-1; cfDraw(); };
+(()=>{ const ed=$('cfEd'); let drag=null;
+  ed.addEventListener('pointerdown',e=>{ const el=e.target.closest('.fl'); if(!el){ CFSEL=-1; cfDraw(); return; } const k=Number(el.dataset.k), f=CFF[k], r=ed.getBoundingClientRect();
+    CFSEL=k; drag={k,dx:(e.clientX-r.left)/r.width-f.x,dy:(e.clientY-r.top)/r.height-f.y}; try{ ed.setPointerCapture(e.pointerId); }catch(_){} cfDraw(); e.preventDefault(); });
+  ed.addEventListener('pointermove',e=>{ if(!drag)return; const r=ed.getBoundingClientRect(), f=CFF[drag.k]; if(!f)return;
+    f.x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width-drag.dx)); f.y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height-drag.dy));
+    const el=ed.querySelector(`.fl[data-k="${drag.k}"]`); if(el){ el.style.left=f.x*100+'%'; el.style.top=f.y*100+'%'; } });
+  const end=()=>{ drag=null; }; ed.addEventListener('pointerup',end); ed.addEventListener('pointercancel',end); })();
+window.addEventListener('resize',()=>{ if($('cfWrap').classList.contains('open'))cfDraw(); });
+async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFTPL=''; CFTPL0=''; CFF=JSON.parse(JSON.stringify(cardFields(c))); CFSEL=-1;
+  $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
   $('cfType').value=c?c.type:CDTAB; $('cfName').value=c?c.name||'':''; $('cfPrice').value=c&&c.price!==''&&c.price!=null?c.price:''; $('cfDesc').value=c?c.desc||'':'';
-  $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; $('cfWrap').classList.add('open'); }
+  $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; $('cfTplPrev').style.visibility='hidden'; $('cfTplDel').hidden=true;
+  $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; $('cfWrap').classList.add('open'); cfDraw();
+  if(c){ const t=await cardTpl(c); if(CFCUR===c){ CFTPL=CFTPL0=t; $('cfTplPrev').src=t||''; $('cfTplPrev').style.visibility=t?'':'hidden'; $('cfTplDel').hidden=!t; cfDraw(); } } }
 $('cdAdd').onclick=()=>openCardForm(null);
 $('cfX').onclick=()=>$('cfWrap').classList.remove('open');
-$('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; }; r.readAsDataURL(f); };
+$('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; cfDraw(); }; r.readAsDataURL(f); };
+$('cfTplFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFTPL=await shrinkURL(r.result,1600,0.9); $('cfTplPrev').src=CFTPL; $('cfTplPrev').style.visibility=''; $('cfTplDel').hidden=false; cfDraw(); }; r.readAsDataURL(f); };
+$('cfTplDel').onclick=()=>{ CFTPL=''; $('cfTplPrev').style.visibility='hidden'; $('cfTplDel').hidden=true; cfDraw(); };
 $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التطبيق من حسابك'); return; }
   if(!CFPH){ toast('اختر صورة التصميم'); return; }
   const pv=$('cfPrice').value.trim(), id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
-  const d={kind:'card',type:$('cfType').value,name:$('cfName').value.trim().slice(0,80),price:pv===''?'':Number(pv),desc:$('cfDesc').value.trim().slice(0,160),photo:CFPH,code,created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
+  const fields=CFF.filter(f=>f.label.trim()).map(f=>({id:f.id,label:f.label.trim(),sample:f.sample||'',font:f.font,size:Math.round(f.size*10)/10,color:f.color,bold:!!f.bold,x:Math.round(f.x*10000)/10000,y:Math.round(f.y*10000)/10000}));
+  const d={kind:'card',type:$('cfType').value,name:$('cfName').value.trim().slice(0,80),price:pv===''?'':Number(pv),desc:$('cfDesc').value.trim().slice(0,160),photo:CFPH,code,fields,created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
-  try{ await CDB.doc('appowner/'+id).set(d); const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]={id,...d}; else CARDS.push({id,...d}); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
+  try{ await CDB.doc('appowner/'+id).set(d);
+    if(CFTPL!==CFTPL0){ try{ if(CFTPL) await tplRef(id).set({tpl:CFTPL,updated:Date.now()}); else await tplRef(id).delete(); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ قالب الطباعة'); } }
+    const nc={id,...d,__tpl:CFTPL}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
   catch(e){ console.warn(e); toast('تعذّر الحفظ'); } finally{ b.disabled=false; } };
 $('cfDel').onclick=async()=>{ const c=CFCUR; if(!c||!CDB)return; if(!confirmTap($('cfDel'),'اضغط مرة أخرى للتأكيد'))return;
-  try{ await CDB.doc('appowner/'+c.id).delete(); CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
+  try{ await CDB.doc('appowner/'+c.id).delete(); try{ await tplRef(c.id).delete(); }catch(e){} CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
+// ---------- one-tap design from a card order ----------
+function ldImgX(src){ return new Promise(r=>{ if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
+async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c))||c.photo); if(!base)throw new Error('img');
+  const k=Math.min(1,2400/Math.max(base.naturalWidth,base.naturalHeight)), W=Math.round(base.naturalWidth*k), H=Math.round(base.naturalHeight*k);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(base,0,0,W,H);
+  const F=cardFields(c); for(const f of F){ try{ await document.fonts.load(`${f.bold?700:400} 40px "${f.font}"`); }catch(e){} }
+  for(const f of F){ const v=String(vals[f.id]||'').trim(); if(!v)continue; const px=f.size/100*W, lh=px*1.35, L=v.split('\n');
+    x.font=`${f.bold?700:400} ${px}px ${FONTS[f.font]||FONTS.Amiri}`; x.fillStyle=f.color||'#000'; x.textAlign='center'; x.textBaseline='middle'; x.direction='rtl';
+    L.forEach((t,i)=>x.fillText(t,f.x*W,f.y*H+(i-(L.length-1)/2)*lh)); }
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95)); }
+let DZ=null;
+async function openDesign(o,l){ const c=CARDS.find(x=>x.id===l.cid); if(!c){ toast('هذا التصميم حُذف من البطاقات'); return; }
+  DZ={o,l,c,vals:{...(l.vals||{})},blob:null,url:''}; const F=cardFields(c);
+  $('dzBody').innerHTML=`<div style="font-size:13px;color:var(--muted)">طلب ${esc(o.no)} · ${esc(c.name||c.type)} ${c.code?'('+esc(c.code)+')':''}</div>
+    <div id="dzImg" style="margin-top:8px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)">جاري تجهيز التصميم…</div>
+    ${F.map(f=>`<label>${esc(f.label)}</label><input data-dz="${esc(f.id)}" value="${esc(DZ.vals[f.id]||'')}">`).join('')}
+    ${F.length?'<button type="button" class="go" id="dzRe" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">🔄 تحديث التصميم بعد التعديل</button>':''}
+    <button type="button" class="go" id="dzSave">💾 حفظ الصورة</button><button type="button" class="go wa" id="dzShare">↗️ مشاركة (واتساب / إنستغرام)</button>`;
+  $('dzWrap').classList.add('open'); if($('dzRe')) $('dzRe').onclick=dzRender; $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare; dzRender(); }
+async function dzRender(){ if(!DZ)return; document.querySelectorAll('#dzBody [data-dz]').forEach(x=>{ DZ.vals[x.dataset.dz]=x.value; });
+  $('dzImg').textContent='جاري تجهيز التصميم…';
+  try{ DZ.blob=await renderCardImage(DZ.c,DZ.vals); if(DZ.url)URL.revokeObjectURL(DZ.url); DZ.url=URL.createObjectURL(DZ.blob); $('dzImg').innerHTML=`<img class="res" src="${DZ.url}" alt="">`; }
+  catch(e){ console.warn(e); $('dzImg').textContent='تعذّر تجهيز التصميم'; } }
+const dzName=()=>'بطاقة-'+(DZ&&DZ.o.no||'')+'.jpg';
+async function dzSave(){ if(!DZ||!DZ.blob)return; try{ if(downloads){ await downloads.save({filename:dzName(),data:DZ.blob}); } else { const a=document.createElement('a'); a.href=DZ.url; a.download=dzName(); document.body.appendChild(a); a.click(); a.remove(); } toast('تم حفظ الصورة ✓'); }catch(e){ toast('تعذّر الحفظ'); } }
+async function dzShare(){ if(!DZ||!DZ.blob)return; const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { dzSave(); toast('المشاركة غير متاحة هنا — حُفظت الصورة لترسلها'); } }
+$('dzX').onclick=()=>$('dzWrap').classList.remove('open');
+// show the card details + design button inside the order
+const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,arguments); const o=orders.find(x=>x.id===curOrd); if(!o)return;
+  const CL=(o.lines||[]).filter(l=>l.cid); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
+  CL.forEach((l,i)=>{ const c=CARDS.find(x=>x.id===l.cid), F=cardFields(c), v=l.vals||{}; const box=document.createElement('div'); box.className='cdcard-ord';
+    const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
+    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 تصميم</button>`;
+    (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); }); };
 // ---------- boot ----------
 (()=>{const f=$('sFlag'); if(!f||f.tagName==='IMG')return; const N=48, FW=57; let h='';
   for(let k=0;k<N;k++){const x=k*FW/N, a=(0.35+2.1*k/(N-1)).toFixed(2); h+=`<i style="left:${x.toFixed(2)}px;width:${(FW/N+0.7).toFixed(2)}px;background-position:-${x.toFixed(2)}px 0;--a:${a};animation-delay:-${(k*0.034).toFixed(3)}s"></i>`;}
@@ -3438,7 +3545,7 @@ render();
       const oid='s_'+id;
       try{ const ex=await ordCol.doc(oid).get(); if(ex.exists){ await FS.doc('pubOrders/'+id).update({imported:true,orderId:oid}); return false; } }catch(e){}
       const seq=orders.reduce((m,o)=>Math.max(m,Number(o.seq)||0),0)+1;
-      const ls=(x.lines||[]).map(l=>({pid:l.pid||'',name:l.name||'',code:l.code||'',qty:Number(l.qty)||1,price:l.price==null?null:Number(l.price),total:Number(l.total)||0}));
+      const ls=(x.lines||[]).map(l=>({pid:l.pid||'',name:l.name||'',code:l.code||'',qty:Number(l.qty)||1,price:l.price==null?null:Number(l.price),total:Number(l.total)||0,...(l.cid?{cid:String(l.cid).slice(0,40),vals:(l.vals&&typeof l.vals==='object')?l.vals:{}}:{})}));
       const d=new Date(x.created||Date.now()), ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const o={seq,no:x.no||('OR-'+pad(seq)),date:ymd,name:x.name||'',phone:x.phone||'',address:x.address||'',note:x.note||'',lines:ls,sub:Number(x.sub)||0,...(x.disc?{disc:x.disc}:{}),total:Number(x.total)||0,...(x.gov?{gov:x.gov}:{}),...(x.ship?{ship:Number(x.ship)}:{}),stage:'new',status:'new',created:x.created||Date.now(),src:'store',pubId:id,held:true,mirrored:'new|new'};
       const add={}; ls.forEach(l=>{ if(l.pid) add[l.pid]=(add[l.pid]||0)+l.qty; });
@@ -3837,10 +3944,10 @@ render();
 // ---------- greeting cards: place the order directly in the app (Firebase) ----------
 (function(){
   const FS=FB.fs;
-  window.cardOrderSubmit=async function(c,{det,nt,pr}){
+  window.cardOrderSubmit=async function(c,{det,nt,pr,vals}){
     const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
-    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:1,price:null,total:0};
-    const note=[det?'التفاصيل: '+det:'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
+    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{}};
+    const note=[det?(vals&&Object.keys(vals).length?det.replace(/\n/g,' — '):'التفاصيل: '+det):'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
     const o={no,name:'عميل البطاقات',phone:'',address:'',note,lines:[line],items:{},sub:0,total:0,status:'new',created:Date.now()};
     await ref.set(o);
     try{ const my=JSON.parse(localStorage.getItem('rz_myorders')||'[]')||[]; my.unshift({id,no,at:o.created,total:0}); localStorage.setItem('rz_myorders',JSON.stringify(my.slice(0,30))); }catch(e){}
