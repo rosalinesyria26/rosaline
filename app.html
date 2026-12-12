@@ -831,7 +831,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='10.0'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='10.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -3358,9 +3358,16 @@ async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c
     L.forEach((t,i)=>x.fillText(t,f.x*W,f.y*H+(i-(L.length-1)/2)*lh)); }
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95)); }
 let DZ=null;
-async function openDesign(o,l){ const c=CARDS.find(x=>x.id===l.cid); if(!c){ toast('هذا التصميم حُذف من البطاقات'); return; }
-  DZ={o,l,c,vals:{...(l.vals||{})},blob:null,url:''}; const F=cardFields(c);
+function lineCard(l){ return (l.cid&&CARDS.find(x=>x.id===l.cid))||(/^💌/.test(l.name||'')&&l.code&&CARDS.find(x=>x.code===l.code))||null; }
+// customer values for each field: by field id, then by field name (also read back from the order notes)
+function lineVals(o,l,c){ const F=cardFields(c), v={}, raw=l.vals||{}, byL={...(l.lv||{})};
+  String(o.note||'').split(/\s+—\s+|\n/).forEach(t=>{ const m=t.match(/^\s*([^:：]{1,40})\s*[:：]\s*(.+?)\s*$/); if(m&&!byL[m[1].trim()]) byL[m[1].trim()]=m[2]; });
+  Object.entries(raw).forEach(([k,x])=>{ if(!F.some(f=>f.id===k)&&!byL[k]) byL[k]=x; });
+  F.forEach(f=>{ const x=raw[f.id]||byL[f.label.trim()]; if(x) v[f.id]=String(x); }); return v; }
+async function openDesign(o,l){ const c=lineCard(l); if(!c){ toast('هذا التصميم حُذف من البطاقات'); return; }
+  DZ={o,l,c,vals:lineVals(o,l,c),blob:null,url:''}; const F=cardFields(c);
   $('dzBody').innerHTML=`<div style="font-size:13px;color:var(--muted)">طلب ${esc(o.no)} · ${esc(c.name||c.type)} ${c.code?'('+esc(c.code)+')':''}</div>
+    ${!F.length?'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a5300;font-size:13px">هذا التصميم ليس له خانات بعد. افتح التصميم من صفحة البطاقات وأضف الخانات واسحبها إلى أماكنها، ثم ارجع إلى الطلب.</div>':(F.some(f=>DZ.vals[f.id])?'':'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a5300;font-size:13px">لم أجد بيانات العميل لهذه الخانات (ربما أُرسل الطلب قبل إضافة الخانات). اكتبها في الخانات بالأسفل ثم اضغط «تحديث التصميم».</div>')}
     <div id="dzImg" style="margin-top:8px;min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)">جاري تجهيز التصميم…</div>
     ${F.map(f=>`<label>${esc(f.label)}</label><input data-dz="${esc(f.id)}" value="${esc(DZ.vals[f.id]||'')}">`).join('')}
     ${F.length?'<button type="button" class="go" id="dzRe" style="background:#fff;color:var(--brand);border:1px solid var(--brand)">🔄 تحديث التصميم بعد التعديل</button>':''}
@@ -3377,9 +3384,9 @@ async function dzShare(){ if(!DZ||!DZ.blob)return; const f=new File([DZ.blob],dz
 $('dzX').onclick=()=>$('dzWrap').classList.remove('open');
 // show the card details + design button inside the order
 const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,arguments); const o=orders.find(x=>x.id===curOrd); if(!o)return;
-  const CL=(o.lines||[]).filter(l=>l.cid); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
-  CL.forEach((l,i)=>{ const c=CARDS.find(x=>x.id===l.cid), F=cardFields(c), v=l.vals||{}; const box=document.createElement('div'); box.className='cdcard-ord';
-    const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
+  const CL=(o.lines||[]).filter(l=>lineCard(l)); if(!CL.length)return; const host=$('ordDet'), tb=host.querySelector('table.dt');
+  CL.forEach((l,i)=>{ const c=lineCard(l), F=cardFields(c), v={...(l.vals||{})}; const box=document.createElement('div'); box.className='cdcard-ord';
+    const lvv=lineVals(o,l,c||{}); Object.assign(v,lvv); const rows=F.length?F.map(f=>`<b>${esc(f.label)}</b><span>${esc(v[f.id]||'—')}</span>`).join(''):Object.entries(v).map(([k,x])=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('');
     box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c&&c.photo?`<img src="${c.photo}" alt="" style="width:76px;border-radius:10px;flex:none">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c?(c.name||c.type):l.name)}</b>${c&&c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}<div class="kv">${rows}</div></div></div><button type="button" class="go" data-dzk="${i}" style="margin-top:6px">🎨 تصميم</button>`;
     (tb||host.lastElementChild).after(box); box.querySelector('[data-dzk]').onclick=()=>openDesign(o,l); }); };
 // ---------- boot ----------
@@ -3545,7 +3552,7 @@ render();
       const oid='s_'+id;
       try{ const ex=await ordCol.doc(oid).get(); if(ex.exists){ await FS.doc('pubOrders/'+id).update({imported:true,orderId:oid}); return false; } }catch(e){}
       const seq=orders.reduce((m,o)=>Math.max(m,Number(o.seq)||0),0)+1;
-      const ls=(x.lines||[]).map(l=>({pid:l.pid||'',name:l.name||'',code:l.code||'',qty:Number(l.qty)||1,price:l.price==null?null:Number(l.price),total:Number(l.total)||0,...(l.cid?{cid:String(l.cid).slice(0,40),vals:(l.vals&&typeof l.vals==='object')?l.vals:{}}:{})}));
+      const ls=(x.lines||[]).map(l=>({pid:l.pid||'',name:l.name||'',code:l.code||'',qty:Number(l.qty)||1,price:l.price==null?null:Number(l.price),total:Number(l.total)||0,...(l.cid?{cid:String(l.cid).slice(0,40),vals:(l.vals&&typeof l.vals==='object')?l.vals:{},...(l.lv&&typeof l.lv==='object'?{lv:l.lv}:{})}:{})}));
       const d=new Date(x.created||Date.now()), ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const o={seq,no:x.no||('OR-'+pad(seq)),date:ymd,name:x.name||'',phone:x.phone||'',address:x.address||'',note:x.note||'',lines:ls,sub:Number(x.sub)||0,...(x.disc?{disc:x.disc}:{}),total:Number(x.total)||0,...(x.gov?{gov:x.gov}:{}),...(x.ship?{ship:Number(x.ship)}:{}),stage:'new',status:'new',created:x.created||Date.now(),src:'store',pubId:id,held:true,mirrored:'new|new'};
       const add={}; ls.forEach(l=>{ if(l.pid) add[l.pid]=(add[l.pid]||0)+l.qty; });
@@ -3946,7 +3953,7 @@ render();
   const FS=FB.fs;
   window.cardOrderSubmit=async function(c,{det,nt,pr,vals}){
     const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
-    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{}};
+    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{},lv:Object.fromEntries((Array.isArray(c.fields)?c.fields:[]).filter(f=>vals&&vals[f.id]).map(f=>[String(f.label).slice(0,40),vals[f.id]]))};
     const note=[det?(vals&&Object.keys(vals).length?det.replace(/\n/g,' — '):'التفاصيل: '+det):'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
     const o={no,name:'عميل البطاقات',phone:'',address:'',note,lines:[line],items:{},sub:0,total:0,status:'new',created:Date.now()};
     await ref.set(o);
