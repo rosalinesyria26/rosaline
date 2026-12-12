@@ -800,7 +800,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='9.3'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='9.4'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -2833,7 +2833,7 @@ function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWra
   $('ordDet').innerHTML=`<h2 style="margin:0 0 4px">📥 طلب شراء ${esc(o.no)}</h2><div>${ostBadge(o)}</div>
     <div class="okv"><b>التاريخ والوقت</b><span>${fdt(o.date,o.created)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.gov?`<b>المحافظة</b><span>${esc(o.gov)}</span>`:''}${o.ship?`<b>أجور الشحن</b><span>${fmtS(o.ship)}${S}</span>`:''}${o.note?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
     <table class="dt" style="font-size:13px"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
-    ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
+    ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid?'':(/^💌/.test(l.name||'')?'<div style="font-size:11px;color:var(--brand)">طلب بطاقة — التفاصيل في الملاحظات</div>':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>')}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
     ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
     <tr class="tot"><td colspan="3">الإجمالي${o.disc?' بعد الخصم':''}${unk?' (بدون المنتجات غير المسعّرة)':''}</td><td>${fmtS(o.total||0)}${S}</td></tr></table>
     ${o.held?'<div style="font-size:12px;color:#8a5a00;background:#fff4e0;border-radius:10px;padding:8px 10px;margin-top:8px">🔒 طلب من المتجر — كمياته محجوزة من المخزن. عند تحويله إلى فاتورة بيع لا تُخصم مرة ثانية، وعند إلغائه تعود إلى المخزن.</div>':'<div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>'}`;
@@ -3232,32 +3232,28 @@ $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CD
 $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // customer: view a design and order it
 let CDCUR=null;
-function openCardOrder(c){ CDCUR=c; let me={}; try{ me=JSON.parse(localStorage.getItem('rz_cust')||'{}')||{}; }catch(e){}
+function openCardOrder(c){ CDCUR=c;
   const hasP=c.price!==''&&c.price!=null;
   $('cdBody').innerHTML=`${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     <div style="font-size:18px;font-weight:700">${esc(c.name||c.type)}</div>${c.desc?`<div style="color:var(--muted);font-size:14px;margin-top:2px">${esc(c.desc)}</div>`:''}
     <div style="color:var(--brand);font-weight:700;font-size:17px;margin-top:4px">${hasP?fmtS(c.price)+S+' للبطاقة':'السعر حسب الطلب'}</div>
-    <label>عدد البطاقات</label><input id="coQ" type="number" inputmode="numeric" min="1" value="50">
-    <div id="coTot" style="font-size:14px;margin-top:6px"></div>
     <label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>
-    <label>الاسم</label><input id="coN" value="${esc(me.n||'')}" autocomplete="name">
-    <label>رقم الهاتف</label><input id="coP" value="${esc(me.p||'')}" inputmode="tel" dir="ltr" autocomplete="tel">
-    <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button><div id="coMsg" style="font-size:13px;color:var(--muted);margin-top:8px;text-align:center"></div>`;
-  const tot=()=>{ const q=Math.max(0,Math.floor(Number($('coQ').value)||0)); $('coTot').innerHTML=hasP&&q?`الإجمالي: <b>${fmtS(q*Number(c.price))}${S}</b>`:''; };
-  $('coQ').oninput=tot; tot(); $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open'); }
-async function cardOrderGo(){ const c=CDCUR; if(!c)return; const q=Math.floor(Number($('coQ').value)||0), n=$('coN').value.trim(), ph=$('coP').value.trim(), det=$('coD').value.trim();
-  if(q<1){ toast('اكتبي عدد البطاقات'); $('coQ').focus(); return; } if(!n||!ph){ toast('اكتبي الاسم ورقم الهاتف'); (n?$('coP'):$('coN')).focus(); return; }
-  try{ const me=JSON.parse(localStorage.getItem('rz_cust')||'{}')||{}; localStorage.setItem('rz_cust',JSON.stringify({...me,n,p:ph})); }catch(e){}
+    <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
+    <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
+  $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open'); }
+async function cardOrderGo(){ const c=CDCUR; if(!c)return; const det=$('coD').value.trim(), nt=$('coM').value.trim();
+  if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
+  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة`:''}${det?`\nالتفاصيل: ${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
-    try{ const no=await window.cardOrderSubmit(c,{q,n,ph,det,pr});
-      $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً ${esc(n)} 🌸<br>سنتواصل معك على الرقم <b dir="ltr">${esc(ph)}</b> لتأكيد التصميم والتفاصيل.</div><button type="button" class="go" id="coDone">تم</button></div>`;
+    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr});
+      $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً لك 🌸<br>أرسلي رقم الطلب على واتساب لنتواصل معك ونؤكد التصميم.</div><button type="button" class="go wa" id="coWa">💬 إرسال رقم الطلب على واتساب</button><button type="button" class="go" id="coDone" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تم</button></div>`;
+      $('coWa').onclick=()=>window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt(no)),'_blank');
       $('coDone').onclick=()=>$('cdWrap').classList.remove('open');
     }catch(e){ console.warn(e); toast('تعذّر إرسال الطلب، تحقق من الاتصال وأعيدي المحاولة'); b.disabled=false; b.textContent='✅ تأكيد الطلب'; }
     return; }
-  const msg=`💌 طلب بطاقة — ${c.type}\nالتصميم: ${c.name||c.type}${c.code?' ('+c.code+')':''}\nالعدد: ${q}${hasP?`\nالسعر: ${fmtS(pr)}${S} للبطاقة — الإجمالي ${fmtS(pr*q)}${S}`:''}${det?`\nالتفاصيل: ${det}`:''}\n\nالاسم: ${n}\nالهاتف: ${ph}`;
-  window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(msg),'_blank'); }
+  window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt('')),'_blank'); }
 $('cdX').onclick=()=>$('cdWrap').classList.remove('open');
 $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove('open'); };
 // owner: add / edit / delete designs
@@ -3841,12 +3837,13 @@ render();
 // ---------- greeting cards: place the order directly in the app (Firebase) ----------
 (function(){
   const FS=FB.fs;
-  window.cardOrderSubmit=async function(c,{q,n,ph,det,pr}){
+  window.cardOrderSubmit=async function(c,{det,nt,pr}){
     const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
-    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:q,price:pr,total:pr==null?0:pr*q};
-    const o={no,name:n.slice(0,80),phone:ph.slice(0,30),address:'',note:(det?'تفاصيل البطاقة: '+det:'طلب بطاقة').slice(0,300),lines:[line],items:{},sub:line.total,total:line.total,status:'new',created:Date.now()};
+    const line={pid:'',name:('💌 '+c.type+' — '+(c.name||c.type)).slice(0,120),code:c.code||'',qty:1,price:null,total:0};
+    const note=[det?'التفاصيل: '+det:'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
+    const o={no,name:'عميل البطاقات',phone:'',address:'',note,lines:[line],items:{},sub:0,total:0,status:'new',created:Date.now()};
     await ref.set(o);
-    try{ const my=JSON.parse(localStorage.getItem('rz_myorders')||'[]')||[]; my.unshift({id,no,at:o.created,total:o.total}); localStorage.setItem('rz_myorders',JSON.stringify(my.slice(0,30))); }catch(e){}
+    try{ const my=JSON.parse(localStorage.getItem('rz_myorders')||'[]')||[]; my.unshift({id,no,at:o.created,total:0}); localStorage.setItem('rz_myorders',JSON.stringify(my.slice(0,30))); }catch(e){}
     try{ window.myBtn&&myBtn(); }catch(e){}
     return no; };
 })();
