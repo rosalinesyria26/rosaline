@@ -472,12 +472,17 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="empty" id="homeEmpty" hidden>لا توجد منتجات بعد.</div>
 </section>
 <section id="cardsView" hidden>
-  <div class="cdhead"><h2>💌 بطاقات التهنئة والدعوات</h2><span style="display:flex;gap:6px"><button type="button" id="cdAdd" hidden>➕ إضافة تصميم</button></span></div>
+  <div class="cdhead"><h2>💌 بطاقات التهنئة والدعوات</h2><span style="display:flex;gap:6px"><button type="button" id="cdCv" hidden>⚙️ ربط Canva</button><button type="button" id="cdAdd" hidden>➕ إضافة تصميم</button></span></div>
   <div class="cdtabs" id="cdTabs"></div>
   <div class="cdgrid" id="cdGrid"></div>
   <div class="empty" id="cdEmpty" hidden></div>
 </section>
 <div class="cdov" id="cdWrap"><div class="cdbox"><button type="button" class="x" id="cdX">✕</button><div id="cdBody"></div></div></div>
+<div class="cdov" id="cvWrap"><div class="cdbox"><button type="button" class="x" id="cvX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ ربط Canva (التعبئة التلقائية)</h3>
+  <label>رابط الخادم (Worker URL)</label><input id="cvUrl" dir="ltr" placeholder="https://rosaline-canva.xxxx.workers.dev">
+  <label>مفتاح التطبيق (APP_KEY)</label><input id="cvKey" dir="ltr" type="password" autocomplete="off">
+  <button type="button" class="go" id="cvSave">💾 حفظ واختبار الاتصال</button><a class="go" id="cvLogin" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;background:#7d2ae8">🔗 ربط حساب Canva (مرة واحدة)</a>
+  <div id="cvMsg" style="font-size:13px;margin-top:10px;text-align:center"></div></div></div>
 <div class="cdov" id="dzWrap"><div class="cdbox"><button type="button" class="x" id="dzX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">🎨 التصميم</h3><div id="dzBody"></div></div></div>
 <div class="cdov" id="cfWrap"><div class="cdbox"><button type="button" class="x" id="cfX">✕</button>
   <h3 style="margin:2px 0 8px;color:var(--brand)" id="cfTitle">تصميم جديد</h3>
@@ -493,6 +498,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="cfsec"><b>🎨 رابط التصميم في Canva</b>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">في Canva افتح التصميم ← مشاركة ← «رابط القالب» (Template link) ← نسخ، ثم الصقه هنا. يفتح لك نسخة جديدة في كل طلب، ولا يراه العملاء.</div>
     <input id="cfCanva" dir="ltr" placeholder="https://www.canva.com/design/..." style="margin-top:6px">
+    <label style="margin-top:10px">⚡ رقم قالب Canva للتعبئة التلقائية (Brand template ID)</label><input id="cfTid" dir="ltr" placeholder="مثلاً: DAFxxxxxxx">
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">الرقم الموجود في آخر رابط القالب بعد نشره كـ Brand Template. اتركه فارغاً إذا لم تجهّز التعبئة التلقائية لهذا التصميم.</div>
   </div>
   <button type="button" class="go" id="cfSave">💾 حفظ</button><button type="button" class="del" id="cfDel" hidden>🗑️ حذف التصميم</button>
 </div></div>
@@ -832,7 +839,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='13.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='13.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search)||(!!localStorage.getItem('rz_admin')&&!window.FB_ADMINURL);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
@@ -3255,7 +3262,7 @@ function cardsBoot(d){ CDB=d||null;
 }
 async function buildSnapCards(){ const out=[]; for(const c of CARDS){ out.push({id:c.id,kind:'card',type:c.type,name:c.name||'',code:c.code||'',price:c.price,desc:c.desc||'',fields:Array.isArray(c.fields)?c.fields:[],created:c.created||0,photo:await shrinkURL(c.photo||'',1080,0.86)}); } return out; }
 function renderCards(){
-  const own=cardOwner(); $('cdAdd').hidden=!own;
+  const own=cardOwner(); $('cdAdd').hidden=!own; $('cdCv').hidden=!own||!window.FBMODE;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   const L=CARDS.filter(c=>c.type===CDTAB).sort((a,b)=>(b.created||0)-(a.created||0));
   $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}${c.vid?'<span class="vtag">▶ فيديو</span>':''}${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':''}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
@@ -3375,7 +3382,7 @@ async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFiel
   $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; CFVID=null; CFVDEL=false; $('cfVidTag').hidden=!(c&&c.vid);
   $('cfVidBtn').style.display=window.FBMODE?'':'none'; $('cfVidMsg').textContent=c&&c.vid?'هذا التصميم فيديو ('+(c.vid.size/1048576).toFixed(1)+' ميغا). اختيار صورة يحوّله إلى صورة.':(window.FBMODE?'':'إضافة الفيديو متاحة في التطبيق الجديد (Firebase).');
   $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; cfChkDraw(); $('cfWrap').classList.add('open');
-  if(c){ const pv=await cardPriv(c); if(CFCUR===c) $('cfCanva').value=pv.canva||''; } }
+  $('cfTid').value=''; if(c){ const pv=await cardPriv(c); if(CFCUR===c){ $('cfCanva').value=pv.canva||''; $('cfTid').value=pv.tid||''; } } }
 $('cdAdd').onclick=()=>openCardForm(null);
 $('cfX').onclick=()=>$('cfWrap').classList.remove('open');
 $('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; CFVID=null; CFVDEL=!!(CFCUR&&CFCUR.vid); $('cfVidTag').hidden=true; $('cfVidMsg').textContent=CFVDEL?'سيُحذف الفيديو ويصبح التصميم صورة.':''; }; r.readAsDataURL(f); e.target.value=''; };
@@ -3397,8 +3404,9 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
       d.vid={n,size:CFVID.size,type:CFVID.type||'video/mp4',at:Date.now()}; delete VIDCACHE[id]; }
     else if(CFVDEL&&CFCUR&&CFCUR.vid){ for(let i=0;i<CFCUR.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+id+'_'+i).delete(); }catch(e){} } delete VIDCACHE[id]; }
     b.textContent='جاري الحفظ…'; await CDB.doc('appowner/'+id).set(d);
-    const old=CFCUR?await cardPriv(CFCUR):{}; if((old.canva||'')!==cv){ try{ await tplRef(id).set({canva:cv,updated:Date.now()}); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ رابط Canva'); } }
-    const nc={id,...d,__priv:{canva:cv}}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
+    const tid=$('cfTid').value.trim().replace(/^.*\/brand-templates?\//,'').replace(/[\/?#].*$/,'');
+    const old=CFCUR?await cardPriv(CFCUR):{}; if((old.canva||'')!==cv||(old.tid||'')!==tid){ try{ await tplRef(id).set({canva:cv,tid,updated:Date.now()}); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ رابط Canva'); } }
+    const nc={id,...d,__priv:{canva:cv,tid}}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
   catch(e){ console.warn(e); toast('تعذّر الحفظ'); } finally{ b.disabled=false; b.textContent='💾 حفظ'; } };
 $('cfDel').onclick=async()=>{ const c=CFCUR; if(!c||!CDB)return; if(!confirmTap($('cfDel'),'اضغط مرة أخرى للتأكيد'))return;
   try{ await CDB.doc('appowner/'+c.id).delete(); try{ await tplRef(c.id).delete(); }catch(e){} if(c.vid){ for(let i=0;i<c.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+c.id+'_'+i).delete(); }catch(e){} } } CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
@@ -3440,6 +3448,35 @@ async function dzSave(){ if(!DZ||!DZ.blob)return; try{ if(downloads){ await down
 async function dzShare(){ if(!DZ||!DZ.blob)return; const f=new File([DZ.blob],dzName(),{type:'image/jpeg'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { dzSave(); toast('المشاركة غير متاحة هنا — حُفظت الصورة لترسلها'); } }
 $('dzX').onclick=()=>$('dzWrap').classList.remove('open');
+// ---------- Canva autofill through the small Cloudflare server ----------
+let CVSET=null;
+async function cvSettings(){ if(CVSET)return CVSET; try{ const x=await tplRef('_canva').get(); CVSET=x.exists?x.data():{}; }catch(e){ CVSET={}; } return CVSET; }
+const cvBase=u=>String(u||'').trim().replace(/\/+$/,'');
+$('cdCv').onclick=async()=>{ const st=await cvSettings(); $('cvUrl').value=st.url||''; $('cvKey').value=st.key||''; $('cvMsg').textContent=''; cvLoginHref(); $('cvWrap').classList.add('open'); if(st.url&&st.key) cvTest(); };
+$('cvX').onclick=()=>$('cvWrap').classList.remove('open');
+function cvLoginHref(){ const u=cvBase($('cvUrl').value), k=$('cvKey').value.trim(); $('cvLogin').href=u&&k?u+'/login?key='+encodeURIComponent(k):'#'; }
+$('cvUrl').oninput=cvLoginHref; $('cvKey').oninput=cvLoginHref;
+async function cvTest(){ const u=cvBase($('cvUrl').value), k=$('cvKey').value.trim(); if(!u||!k){ $('cvMsg').textContent='اكتب الرابط والمفتاح'; return; } $('cvMsg').textContent='جاري الاختبار…';
+  try{ const r=await fetch(u+'/status?key='+encodeURIComponent(k)); const d=await r.json(); $('cvMsg').innerHTML=d.ok?(d.connected?'<b style="color:#1f7a45">✅ الخادم يعمل وحساب Canva مربوط</b>':'<b style="color:#8a5300">⚠️ الخادم يعمل لكن Canva غير مربوط — اضغط «ربط حساب Canva»</b>'):'<b style="color:#b42318">❌ المفتاح غير صحيح</b>'; }
+  catch(e){ $('cvMsg').innerHTML='<b style="color:#b42318">❌ تعذّر الوصول إلى الخادم — تحقق من الرابط</b>'; } }
+$('cvSave').onclick=async()=>{ const d={url:cvBase($('cvUrl').value),key:$('cvKey').value.trim(),updated:Date.now()}; try{ await tplRef('_canva').set(d); CVSET=d; toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } cvTest(); };
+async function cardAutofill(o,l,c,list){ const st=await cvSettings(), pv=await cardPriv(c);
+  if(!st.url||!st.key){ toast('اربط Canva أولاً من زر «⚙️ ربط Canva» في صفحة البطاقات'); return; }
+  if(!pv.tid){ toast('أضف «رقم قالب Canva» لهذا التصميم من صفحة البطاقات'); return; }
+  const data={}; const v={...(l.vals||{}),...lineVals(o,l,c)}; custFields(c).forEach(f=>{ if(v[f.id]){ data[f.id]=v[f.id]; data[f.label]=v[f.id]; } }); Object.entries(l.vals||{}).forEach(([k,x])=>{ if(!data[k])data[k]=x; });
+  $('dzBody').innerHTML='<div style="text-align:center;padding:40px 0;color:var(--muted)" id="afMsg">⚡ جاري تعبئة التصميم في Canva…<br><small>عادة من 10 إلى 30 ثانية</small></div>'; $('dzWrap').classList.add('open');
+  try{ const r=await fetch(st.url+'/autofill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:st.key,template:pv.tid,title:'روزالين '+(o.no||''),data})}); const d=await r.json();
+    if(!d.ok){ const m={not_connected:'حساب Canva غير مربوط — افتح «⚙️ ربط Canva» واضغط «ربط حساب Canva»',bad_key:'مفتاح التطبيق غير صحيح',no_matching_fields:'لم تتطابق أسماء الحقول في القالب مع خانات التطبيق. أسماء حقول القالب: '+(d.template_fields||[]).join('، ')}[d.error]||('خطأ من Canva: '+d.error);
+      $('dzBody').innerHTML=`<div style="padding:20px;background:#fff4e5;color:#8a5300;border-radius:12px">${esc(m)}</div>`; return; }
+    let blob=null; if(d.png){ $('afMsg').innerHTML='⚡ جاري تحميل الصورة…'; try{ const pr=await fetch(st.url+'/png?key='+encodeURIComponent(st.key)+'&u='+encodeURIComponent(d.png)); if(pr.ok) blob=await pr.blob(); }catch(e){} }
+    DZ={o,l,c,vals:v,blob,url:blob?URL.createObjectURL(blob):''};
+    $('dzBody').innerHTML=`<div style="font-size:13px;color:var(--muted)">طلب ${esc(o.no)} · ${esc(c.type)} ${c.code?'('+esc(c.code)+')':''}</div>
+      ${blob?`<img class="res" src="${DZ.url}" alt="" style="margin-top:8px">`:'<div style="margin-top:8px;color:var(--muted)">جُهّز التصميم في Canva، لكن تعذّر تحميل الصورة هنا.</div>'}
+      ${d.missing&&d.missing.length?`<div style="margin-top:8px;font-size:12px;color:#8a5300">حقول في القالب بلا بيانات من العميل: ${esc(d.missing.join('، '))}</div>`:''}
+      ${blob?'<button type="button" class="go" id="dzSave">💾 حفظ الصورة</button><button type="button" class="go wa" id="dzShare">↗️ مشاركة (واتساب / إنستغرام)</button>':''}
+      ${d.edit_url?`<a class="go" href="${esc(canvaAppUrl(d.edit_url))}" ${/^intent:/.test(canvaAppUrl(d.edit_url))?'':'target="_blank"'} rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;background:#7d2ae8">✏️ فتح التصميم المعبّأ في Canva للتعديل</a>`:''}`;
+    if(blob){ $('dzSave').onclick=dzSave; $('dzShare').onclick=dzShare; } }
+  catch(e){ console.warn(e); $('dzBody').innerHTML='<div style="padding:20px;background:#fff4e5;color:#8a5300;border-radius:12px">تعذّر الاتصال بالخادم. تحقق من الإنترنت ومن رابط الخادم في «⚙️ ربط Canva».</div>'; } }
 // show the card, the customer's data (copy buttons) and «open in Canva» inside the order
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const a=document.createElement('textarea'); a.value=t; a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); return ok; }catch(_){ return false; } } }
 const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,arguments); const o=orders.find(x=>x.id===curOrd); if(!o)return;
@@ -3452,6 +3489,7 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
       <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}<button type="button" class="cp" data-cp="${i}">📋 نسخ</button></span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
       ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)} <button type="button" class="cp" data-cpn>📋 نسخ</button></div>`:''}</div></div>
       ${list.length?'<button type="button" class="go" data-cpall style="margin-top:8px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ كل البيانات</button>':''}
+      ${window.FBMODE?'<button type="button" class="go" data-auto style="margin-top:8px;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية في Canva</button>':''}
       <a class="go" data-canva href="#" rel="noopener" style="margin-top:6px;display:block;text-align:center;text-decoration:none;box-sizing:border-box">🎨 فتح التصميم في تطبيق Canva</a>`;
     (tb||host.lastElementChild).after(box);
     const ca=box.querySelector('[data-canva]'); cardPriv(c).then(pv=>{ const u=pv&&pv.canva; if(u){ ca.href=canvaAppUrl(u); ca.dataset.ok='1'; if(!/^intent:/.test(ca.href)) ca.target='_blank'; } });
@@ -3460,6 +3498,7 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
       if(t.hasAttribute('data-cpn')){ if(await copyText(note)){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
       if(t.hasAttribute('data-cpall')){ if(await copyText(list.map(([k,x])=>k+': '+x).join('\n')+(note?'\nملاحظات: '+note:''))) toast('نُسخت كل البيانات ✓'); return; }
       if(t.hasAttribute('data-big')&&c.photo){ openViewer({photo:c.photo,name:c.name||c.type}); return; }
+      if(t.hasAttribute('data-auto')){ cardAutofill(o,l,c,list); return; }
       if(t.closest('[data-canva]')&&!t.closest('[data-canva]').dataset.ok){ e.preventDefault(); toast('أضف رابط Canva لهذا التصميم من صفحة البطاقات أولاً'); } }; }); };
 // Android: an intent link opens the Canva app directly (falls back to the browser if it is not installed); iPhone: canva.com links open the app by themselves
 function canvaAppUrl(u){ try{ if(/Android/i.test(navigator.userAgent)){ const x=new URL(u); return 'intent://'+x.host+x.pathname+x.search+'#Intent;scheme=https;package=com.canva.editor;S.browser_fallback_url='+encodeURIComponent(u)+';end'; } }catch(e){} return u; }
