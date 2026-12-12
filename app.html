@@ -799,7 +799,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='9.1'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
+window.FB_VER='9.2'; window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search);
 window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
 (function(){
@@ -880,7 +880,7 @@ function render(){
   $('stockHub').style.display = view==='stock' ? '' : 'none';
   const hv=view==='home'||view==='cards'; document.querySelector('main').hidden = hv;
   $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = hv?'':'hidden'; document.body.classList.toggle('vhome',hv);
-  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards(); $('cmFav').style.display = view==='cards'?'none':'';
+  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards(); $('cmFav').style.display = view==='cards'?'none':''; try{ tkSync(); }catch(e){}
   if(view==='home') renderHome();
   const pv=view==='prices', iv=view==='purchase'||view==='sale', bv=view==='budget', ev=view==='expenses', cv=view==='customers', ov=view==='orders', kv=view==='cash';
   $('cashView').hidden=!kv; if(kv){ $('empty').hidden=true; renderCash(); }
@@ -3188,9 +3188,13 @@ $('catSave').onclick=async()=>{ const c=$('catNew').value.trim().replace(/\s+/g,
 $('catNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); $('catSave').click();} });
 // ---------- news ticker (آخر العروض) ----------
 const TICKER=['شحن إلى جميع المحافظات السورية <span class="tk-flag" role="img" aria-label="علم سوريا"></span>'];
-(()=>{ const t=$('tkTrack'); if(!t)return; const one=TICKER.map(x=>`<span class="tk-item">${x}</span>`).join('');
+const TK_CARDS='<span class="tk-item">نصمم لك بطاقات أفراحك بكل جمال وحب</span>';
+window.__tkStore=TICKER.map(x=>`<span class="tk-item">${x}</span>`).join(''); let TKCUR='';
+function tkFill(one){ const t=$('tkTrack'); if(!t)return;
   let reps=1; t.innerHTML=one; const w=t.scrollWidth||300, vw=Math.max(360,window.innerWidth); while(reps<20&&w*reps<vw*1.2) reps++;
-  const half=one.repeat(reps); t.innerHTML=half+half; t.style.setProperty('--tkdur',Math.max(10,Math.round(w*reps/45))+'s'); })();
+  const half=one.repeat(reps); t.innerHTML=half+half; t.style.setProperty('--tkdur',Math.max(10,Math.round(w*reps/45))+'s'); }
+function tkSync(){ const one=view==='cards'?TK_CARDS:window.__tkStore; if(one===TKCUR)return; TKCUR=one; tkFill(one); }
+tkSync();
 // ---------- greeting cards & invitations (separate page: ?cards) ----------
 const CARD_TYPES=['دعوة زفاف','دعوة خطوبة','دعوة تخرج','تهنئة زواج','تهنئة تخرج','تهنئة نجاح','تهنئة مولود','تهنئة معايدة','تهنئة عيد'];
 let CARDS=[], CDTAB=CARD_TYPES[0], CDB=null, CARDS_OK=false;
@@ -3615,8 +3619,7 @@ render();
   function renderTicker(list){ const t=$('tkTrack'); if(!t||!Array.isArray(list)||!list.length)return;
     const flag='<span class="tk-flag" role="img" aria-label="علم سوريا"></span>';
     const one=list.map(x=>`<span class="tk-item">${esc(x).replace(/\[علم\]/g,flag)}</span>`).join('');
-    t.innerHTML=one; const w=t.scrollWidth||300, vw=Math.max(360,window.innerWidth); let reps=1; while(reps<20&&w*reps<vw*1.2) reps++;
-    const half=one.repeat(reps); t.innerHTML=half+half; t.style.setProperty('--tkdur',Math.max(10,Math.round(w*reps/45))+'s'); }
+    window.__tkStore=one; if(window.tkSync)tkSync(); }
   let bnrT=null;
   function renderBanners(){ let box=$('bnrBox'); const hv=$('homeView'); if(!hv)return;
     const list=BANNERS.filter(b=>b.img&&b.active!==false).sort((a,b)=>(a.order||0)-(b.order||0));
