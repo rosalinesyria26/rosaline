@@ -195,6 +195,75 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #dzWrap .sm{padding:9px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
 #dzEd{margin-top:8px}
 #dzWrap img.res{width:100%;border-radius:12px;display:block;background:#f3efe9}
+
+/* ---- cards page: look & feel ---- */
+:root{--gold:#c9a24b;--gold2:#e8c66a}
+#cardsView h2,#ivPage h1,#ivPage h2,.cdbox h3{font-family:"El Messiri","IBM Plex Sans Arabic",sans-serif}
+.cdtools{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:4px;scrollbar-width:none}.cdtools::-webkit-scrollbar{display:none}
+.cdtools button{flex:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cdtools button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.cdremind{background:#fff7e6;border:1px solid #f0d49a;color:#7a5200;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}
+.cdhero{position:relative;margin:0 0 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#0f4636,#1a5c47);box-shadow:0 8px 24px rgba(15,70,54,.25)}
+.cdhero .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.cdhero .trk::-webkit-scrollbar{display:none}
+.cdhero .sl{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;gap:14px;padding:16px;box-sizing:border-box;cursor:pointer;color:#fff;text-align:right}
+.cdhero .sl img{width:38%;max-width:170px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:3px solid var(--gold2);box-shadow:0 6px 18px rgba(0,0,0,.35);flex:none}
+.cdhero .sl b{display:block;font-family:"El Messiri",sans-serif;font-size:20px;color:var(--gold2)}.cdhero .sl span{font-size:13px;opacity:.9}
+.cdhero .sl .cta{display:inline-block;margin-top:10px;background:var(--gold2);color:#0f4636;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+.cdhero .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px}.cdhero .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4)}.cdhero .dots i.on{background:var(--gold2);width:16px;border-radius:3px}
+.cdfilt{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 12px;scrollbar-width:none}.cdfilt::-webkit-scrollbar{display:none}
+.cdfilt button{flex:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:12.5px;cursor:pointer}
+.cdfilt button.on{background:#0f4636;border-color:#0f4636;color:#fff}.cdfilt .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
+.cdpick{background:linear-gradient(90deg,#fdf3df,#fff);border:1px solid #efd9a8;border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.cdpick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-family:inherit;font-size:12px;cursor:pointer}
+.cdcard{animation:cdIn .45s both}.cdcard:active{transform:scale(.97)}.cdcard{transition:transform .15s,box-shadow .2s}.cdcard:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
+@keyframes cdIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.cdcard .bdg{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.cdcard .bdg span{background:rgba(255,255,255,.95);color:#7a4b00;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.cdcard .bdg span.vd{background:rgba(0,0,0,.65);color:#fff}
+.cdcard .fav{position:absolute;bottom:8px;left:8px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 5px rgba(0,0,0,.2);color:#c2185b}
+/* envelope opening + gallery */
+.envwrap{position:relative;overflow:hidden;border-radius:14px}
+.envwrap .env{position:absolute;inset:0;z-index:3;pointer-events:none;animation:envOut 1.2s .15s forwards}
+.envwrap .env .bk{position:absolute;inset:0;background:linear-gradient(160deg,#efe3cf,#e3d2b5)}
+.envwrap .env .fl{position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(#d9c39e,#cdb185);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;animation:flap .6s forwards}
+.envwrap .env .sl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c9405a,#8e1c34);box-shadow:0 2px 6px rgba(0,0,0,.35);color:#fbe3b0;display:flex;align-items:center;justify-content:center;font-size:24px;animation:seal .5s forwards}
+@keyframes flap{to{transform:rotateX(180deg);opacity:.0}}@keyframes seal{to{opacity:0;transform:translate(-50%,-50%) scale(.5)}}
+@keyframes envOut{0%{opacity:1}60%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(40%)}}
+.envwrap .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;animation:cardUp .9s .35s both}.envwrap .gal::-webkit-scrollbar{display:none}
+@keyframes cardUp{from{transform:translateY(30%) scale(.92);opacity:.2}to{transform:none;opacity:1}}
+.envwrap .gal>div{flex:0 0 100%;scroll-snap-align:center}.envwrap .gal img.big,.envwrap .gal video.big{width:100%;display:block;border-radius:14px}
+.galdots{display:flex;justify-content:center;gap:5px;margin-top:6px}.galdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.galdots i.on{background:var(--gold);width:16px;border-radius:3px}
+.cdpkgs{display:grid;gap:8px;margin-top:6px}.cdpkgs label{display:flex!important;gap:10px;align-items:flex-start;margin:0!important;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)!important;cursor:pointer}
+.cdpkgs label.on{border-color:var(--gold);background:#fdf7ea}.cdpkgs input{width:auto!important;margin-top:4px}.cdpkgs b{display:block}.cdpkgs small{color:var(--muted)}
+.cfgal{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cfgal div{position:relative}.cfgal img{width:60px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.cfgal button{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#b42318;color:#fff;font-size:12px;cursor:pointer}
+.cxbox{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;position:relative}
+@media(min-width:640px){.cxbox{border-radius:20px}}
+.cxtbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.cxtbl td,.cxtbl th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.cxtbl th{color:var(--muted);font-weight:600}
+.cxkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.cxkpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.cxkpi b{display:block;font-size:20px;color:#0f4636}.cxkpi span{font-size:12px;color:var(--muted)}
+.cxbar{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.myx{margin-top:10px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13.5px}.myx img{width:100%;border-radius:10px;margin-top:6px}.myx .row{display:flex;gap:6px;margin-top:8px}.myx .row button,.myx .bt{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:700;cursor:pointer;font-size:13px}
+.myx .ok{background:#1f7a45!important;color:#fff;border-color:#1f7a45!important}.myx textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit;min-height:60px}
+/* splash */
+#rzSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 40%,#1a5c47,#0f4636 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
+#rzSplash img{width:150px;animation:spIn 1s ease both}#rzSplash div{color:var(--gold2);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
+@keyframes spIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+/* digital invitation page */
+#ivPage{position:fixed;inset:0;z-index:80;overflow:auto;background:radial-gradient(circle at 50% 0,#fffaf1,#f3e9d8);color:#3d2f1d;text-align:center}
+#ivPage .in{max-width:480px;margin:0 auto;padding:22px 18px 40px}
+#ivPage h1{font-family:"Aref Ruqaa","El Messiri",serif;font-size:40px;margin:14px 0 4px;color:#7a5a1e;line-height:1.3}
+#ivPage .sub{font-size:16px;color:#6d5b3e}
+#ivPage .cd{display:flex;justify-content:center;gap:8px;margin:18px 0}#ivPage .cd div{background:#fff;border:1px solid #ecd9b4;border-radius:12px;padding:10px 6px;min-width:62px;box-shadow:0 4px 12px rgba(122,90,30,.08)}#ivPage .cd b{display:block;font-size:24px;color:#0f4636}#ivPage .cd span{font-size:11px;color:#8a7650}
+#ivPage .info{display:grid;gap:8px;margin:10px 0 16px}#ivPage .info div{background:#fff;border:1px solid #ecd9b4;border-radius:12px;padding:10px;font-size:15px}
+#ivPage .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ivPage .acts a,#ivPage .acts button{display:block;padding:12px;border-radius:12px;border:1px solid #d9c39e;background:#fff;color:#3d2f1d;text-decoration:none;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+#ivPage .rsvp{margin-top:18px;background:#fff;border:1px solid #ecd9b4;border-radius:16px;padding:14px;text-align:right}#ivPage .rsvp input,#ivPage .rsvp select,#ivPage .rsvp textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #e3d3b5;font-family:inherit;font-size:15px;margin-top:6px}
+#ivPage .rsvp .yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#ivPage .rsvp .yn button{padding:12px;border-radius:12px;border:0;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+#ivPage .foot{margin-top:24px;font-size:12px;color:#8a7650}#ivPage .foot a{color:#0f4636;font-weight:700}
+/* dark mode (customers' pages) */
+@media (prefers-color-scheme:dark){
+ body.guest{--bg:#111716;--ink:#ece6dc;--line:#2b3634;--muted:#9da7a5;--card:#18201f}
+ body.guest .cdcard,body.guest .cdtabs button,body.guest .cdfilt button,body.guest .cdtools button,body.guest .cdbox input,body.guest .cdbox textarea,body.guest .cdbox select,body.guest .cdbox .x,body.guest .cdpkgs label,body.guest .hbar .hb,body.guest .hcmenu,body.guest .myx,body.guest .cdpick button{background:#18201f;color:var(--ink);border-color:var(--line)}
+ body.guest .cdtabs button.on{background:var(--brand);color:#fff}body.guest .cdpick{background:#1e2624;border-color:#3a3220}body.guest .cdcard .tx .nm{color:var(--ink)}
+}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -473,10 +542,17 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 </section>
 <section id="cardsView" hidden>
   <div class="cdhead"><h2>💌 بطاقات التهنئة والدعوات</h2><span style="display:flex;gap:6px"><button type="button" id="cdCv" hidden>⚙️ ربط Canva</button><button type="button" id="cdAdd" hidden>➕ إضافة تصميم</button></span></div>
+  <div class="cdtools" id="cdTools"></div>
+  <div class="cdremind" id="cdRemind" hidden></div>
+  <div class="cdhero" id="cdHero" hidden></div>
   <div class="cdtabs" id="cdTabs"></div>
+  <div class="cdfilt" id="cdFilt" hidden></div>
+  <div class="cdpick" id="cdPick" hidden></div>
   <div class="cdgrid" id="cdGrid"></div>
   <div class="empty" id="cdEmpty" hidden></div>
 </section>
+<div class="cdov" id="cxWrap"><div class="cxbox"><button type="button" class="x" id="cxX" style="position:absolute;top:10px;left:10px;z-index:20;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer">✕</button><div id="cxBody"></div></div></div>
+<div id="ivPage" hidden></div>
 <div class="cdov" id="cdWrap"><div class="cdbox"><button type="button" class="x" id="cdX">✕</button><div id="cdBody"></div></div></div>
 <div class="cdov" id="cvWrap"><div class="cdbox"><button type="button" class="x" id="cvX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ ربط Canva (التعبئة التلقائية)</h3>
   <label>رابط الخادم (Worker URL)</label><input id="cvUrl" dir="ltr" placeholder="https://rosaline-canva.xxxx.workers.dev">
@@ -490,6 +566,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <label>صورة أو فيديو التصميم</label><div style="display:flex;gap:10px;align-items:center"><div style="position:relative;flex:none"><img id="cfPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f3efe9;border:1px solid var(--line)"><span id="cfVidTag" hidden style="position:absolute;inset:auto 0 6px 0;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000">▶ فيديو</span></div>
     <div style="display:flex;flex-direction:column;gap:6px;flex:1"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">📷 إضافة صورة<input type="file" id="cfFile" accept="image/*" hidden></label><label class="btn" id="cfVidBtn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">🎬 إضافة فيديو<input type="file" id="cfVid" accept="video/*" hidden></label></div></div>
   <div id="cfVidMsg" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="cfFeat" style="width:auto"> ⭐ تصميم مميز (يظهر في الواجهة أعلى الصفحة)</label>
+  <div class="cfsec"><b>🖼️ صور إضافية للتصميم (حتى 4)</b><div style="font-size:12px;color:var(--muted);margin-top:4px">مثل الظرف، الوجه الخلفي، أو البطاقة مطبوعة. يقلّبها العميل بإصبعه.</div>
+    <div class="cfgal" id="cfGal"></div><label class="btn" style="margin:6px 0 0;cursor:pointer;color:var(--ink);display:inline-block">➕ إضافة صورة<input type="file" id="cfGalFile" accept="image/*" multiple hidden></label></div>
+  <div class="cfsec"><b>🎨 اللون والطابع (للفلترة)</b><div class="cfchk" id="cfTags"></div></div>
   <div class="cfsec"><b>📝 الخانات التي يعبّئها العميل لهذا التصميم</b>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">علّم الخانات الموجودة في هذا التصميم فقط. يراها العميل تحت الصورة ويجب أن يعبّئها.</div>
     <div class="cfchk" id="cfChk"></div>
@@ -3226,15 +3306,78 @@ function cardsBoot(d){ CDB=d||null;
     if(view==='cards')renderCards(); if(cardOwner()&&typeof schedulePub==='function')schedulePub(); },e=>{ CARDS_OK=true; if(SNAP&&Array.isArray(SNAP.cards)){ CARDS=SNAP.cards.map(c=>({...c,type:normCT(c.type)})); if(view==='cards')renderCards(); } }); }catch(e){}
 }
 async function buildSnapCards(){ const out=[]; for(const c of CARDS){ out.push({id:c.id,kind:'card',type:c.type,name:c.name||'',code:c.code||'',price:c.price,desc:c.desc||'',fields:Array.isArray(c.fields)?c.fields:[],created:c.created||0,photo:await shrinkURL(c.photo||'',1080,0.86)}); } return out; }
+
+// ======================= cards: extras (look, gallery, filters, favourites, hero, badges) =======================
+const CARD_COLORS=['ذهبي','وردي','أبيض','كحلي','أخضر','بنفسجي','أسود','فضي'], CARD_STYLES=['كلاسيكي','عصري','إسلامي','زهور','فاخر','بسيط'];
+let CDCOL='', CDSTY='', CDFAV=false, CDPICKS=null, CDCFG=null, CFGAL=[], CFGAL0=0, CFTAGS={colors:[],styles:[]};
+try{ const m=(location.search+'&'+location.hash).match(/[?&#]f=([A-Za-z0-9_,]+)/); if(m) CDPICKS=m[1].split(',').filter(Boolean).slice(0,30); }catch(e){}
+const cfavGet=()=>{ try{ return JSON.parse(localStorage.getItem('rz_cfav')||'[]')||[]; }catch(e){ return []; } };
+const cfavSet=a=>{ try{ localStorage.setItem('rz_cfav',JSON.stringify(a.slice(0,60))); }catch(e){} };
+const isNewCard=c=>Date.now()-(c.created||0)<14*864e5;
+function topOrdered(){ return CARDS.filter(c=>(c.orders||0)>0).sort((a,b)=>(b.orders||0)-(a.orders||0)).slice(0,3).map(c=>c.id); }
+async function cardCfg(){ if(CDCFG)return CDCFG; CDCFG={pkgs:[],sham:'',depNote:''}; try{ if(CDB){ const x=await CDB.doc('appowner/cardcfg').get(); if(x.exists) CDCFG={...CDCFG,...x.data()}; } }catch(e){} return CDCFG; }
+async function cardGal(c){ if(!c||!c.gal||!CDB)return []; if(c.__gal)return c.__gal; const out=[]; for(let i=0;i<c.gal;i++){ try{ const x=await CDB.doc('appowner/cg_'+c.id+'_'+i).get(); if(x.exists&&x.data().img) out.push(x.data().img); }catch(e){} } c.__gal=out; return out; }
+function cardsToolsHTML(own){ if(own) return `<button type="button" id="tAdd">➕ إضافة تصميم</button><button type="button" id="tDash">📊 لوحة البطاقات</button><button type="button" id="tWeek">🖼️ بوست الأسبوع</button><button type="button" id="tSet">⚙️ إعدادات البطاقات</button>${window.FBMODE?'<button type="button" id="tCv">🔗 ربط Canva</button>':''}`;
+  const n=cfavGet().length; return `<button type="button" id="tFav" class="${CDFAV?'on':''}">♡ المفضلة${n?' ('+n+')':''}</button>${CDFAV&&n?'<button type="button" id="tFavSh">📤 مشاركة المفضلة</button>':''}`; }
+let HEROT=null;
+function renderHero(own){ const box=$('cdHero'); let L=CARDS.filter(c=>c.featured&&c.photo); if(!L.length) L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.orders||0)-(a.orders||0)||(b.created||0)-(a.created||0)).slice(0,5);
+  L=L.slice(0,6); box.hidden=!L.length||CDFAV||!!CDPICKS; clearInterval(HEROT); if(box.hidden)return;
+  box.innerHTML=`<div class="trk">${L.map(c=>`<div class="sl" data-hero="${c.id}"><img src="${c.photo}" alt=""><div><b>${esc(c.type)}</b><span>${c.vid?'🎬 دعوة فيديو · ':''}${c.code?esc(c.code):''}</span><div><span class="cta">${own?'✏️ تعديل':'اطلبي هذا التصميم 💌'}</span></div></div></div>`).join('')}</div>${L.length>1?`<div class="dots">${L.map((c,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`;
+  const trk=box.querySelector('.trk'), dots=[...box.querySelectorAll('.dots i')]; let i=0;
+  trk.onscroll=()=>{ const k=Math.round(Math.abs(trk.scrollLeft)/trk.clientWidth); dots.forEach((d,j)=>d.classList.toggle('on',j===k)); i=k; };
+  if(L.length>1) HEROT=setInterval(()=>{ if(!document.body.contains(trk)||view!=='cards'){ clearInterval(HEROT); return; } i=(i+1)%L.length; const dir=getComputedStyle(trk).direction==='rtl'?-1:1; trk.scrollTo({left:dir*i*trk.clientWidth,behavior:'smooth'}); },4500);
+  box.onclick=e=>{ const sl=e.target.closest('[data-hero]'); if(!sl)return; const c=CARDS.find(x=>x.id===sl.dataset.hero); if(!c)return; if(cardOwner()) openCardForm(c); else openCardOrder(c); }; }
+function cardsListFor(own){ let L;
+  if(CDPICKS) L=CARDS.filter(c=>CDPICKS.includes(c.id));
+  else if(CDFAV){ const f=cfavGet(); L=CARDS.filter(c=>f.includes(c.id)); }
+  else L=CARDS.filter(c=>c.type===CDTAB);
+  if(CDCOL) L=L.filter(c=>(c.colors||[]).includes(CDCOL)); if(CDSTY) L=L.filter(c=>(c.styles||[]).includes(CDSTY));
+  return L.sort((a,b)=>(b.featured?1:0)-(a.featured?1:0)||(b.created||0)-(a.created||0)); }
+function renderFilters(){ const base=CDPICKS||CDFAV?CARDS:CARDS.filter(c=>c.type===CDTAB); const cols=CARD_COLORS.filter(x=>base.some(c=>(c.colors||[]).includes(x))), sts=CARD_STYLES.filter(x=>base.some(c=>(c.styles||[]).includes(x)));
+  const box=$('cdFilt'); box.hidden=!cols.length&&!sts.length; if(box.hidden){ CDCOL=CDSTY=''; return; }
+  box.innerHTML=`<button type="button" data-fc="" class="${!CDCOL&&!CDSTY?'on':''}">الكل</button>${cols.map(x=>`<button type="button" data-fc="${esc(x)}" class="${CDCOL===x?'on':''}">🎨 ${esc(x)}</button>`).join('')}${sts.length&&cols.length?'<span class="sep"></span>':''}${sts.map(x=>`<button type="button" data-fs="${esc(x)}" class="${CDSTY===x?'on':''}">✨ ${esc(x)}</button>`).join('')}`; }
+$('cdFilt').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; if(b.dataset.fc!=null){ CDCOL=b.dataset.fc===CDCOL?'':b.dataset.fc; if(b.dataset.fc==='') CDSTY=''; } if(b.dataset.fs!=null) CDSTY=b.dataset.fs===CDSTY?'':b.dataset.fs; renderCards(); };
+$('cdTools').onclick=async e=>{ const b=e.target.closest('button'); if(!b)return; const id=b.id;
+  if(id==='tAdd') openCardForm(null); else if(id==='tCv') $('cdCv').click(); else if(id==='tDash') cardsDash(); else if(id==='tWeek') weeklyPost(); else if(id==='tSet') cardsSettings();
+  else if(id==='tFav'){ CDFAV=!CDFAV; CDPICKS=null; renderCards(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else if(id==='tFavSh'){ const u=CARDS_LINK+'&f='+cfavGet().join(','); const t='💌 هذه التصاميم التي أعجبتني من روزالين، شو رأيك؟\n'+u; if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(err){ if(err&&err.name==='AbortError')return; } } if(await copyText(t)) toast('نُسخ الرابط ✓ — أرسليه لمن تريدين'); } };
+$('cdPick').onclick=e=>{ if(e.target.closest('button')){ CDPICKS=null; CDFAV=false; renderCards(); } };
+$('cxX').onclick=()=>$('cxWrap').classList.remove('open'); $('cxWrap').onclick=e=>{ if(e.target===$('cxWrap'))$('cxWrap').classList.remove('open'); };
+function cxOpen(h){ $('cxBody').innerHTML=h; $('cxWrap').classList.add('open'); }
+
+// ---- owner: keep order counts on the designs (for «most requested» badge) ----
+let CNTSYNC=0;
+function syncCardCounts(){ if(!cardOwner()||!CDB||!Array.isArray(orders)||Date.now()-CNTSYNC<60000)return; CNTSYNC=Date.now();
+  const cnt={}; orders.forEach(o=>{ if(o.status==='cancelled')return; (o.lines||[]).forEach(l=>{ const c=lineCard(l); if(c) cnt[c.id]=(cnt[c.id]||0)+1; }); });
+  CARDS.forEach(c=>{ const n=cnt[c.id]||0; if((c.orders||0)!==n){ c.orders=n; CDB.doc('appowner/'+c.id).update({orders:n}).catch(()=>{}); } }); }
+
+// ---- owner reminders ----
+let INVLIST=null;
+async function loadInvites(){ if(INVLIST||!window.FBMODE||!cardOwner())return INVLIST||[]; try{ const sn=await CDB.collection('invites').get(); INVLIST=sn.docs.map(d=>({id:d.id,...d.data()})); }catch(e){ INVLIST=[]; } return INVLIST; }
+async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hidden=true; return; } const now=Date.now(), msgs=[];
+  const late=(orders||[]).filter(o=>o.status!=='cancelled'&&(!o.stage||o.stage==='new')&&(o.lines||[]).some(l=>/^💌/.test(l.name||''))&&now-(o.created||Date.parse(o.date)||now)>2*864e5);
+  if(late.length) msgs.push(`⏰ ${late.length} طلب بطاقة بانتظار التصميم منذ أكثر من يومين: ${late.slice(0,4).map(o=>o.no).join('، ')}`);
+  const inv=await loadInvites(); const soon=inv.filter(v=>v.at&&Date.parse(v.at)>now&&Date.parse(v.at)-now<7*864e5);
+  if(soon.length) msgs.push(`📅 حفلات خلال أسبوع: ${soon.map(v=>esc(v.title||'')+' ('+new Date(v.at).toLocaleDateString('ar')+')').join('، ')}`);
+  const rep=(orders||[]).filter(o=>o.pubReply==='change'&&!o.replySeen); if(rep.length) msgs.push(`✏️ ${rep.length} عميل طلب تعديلاً على المسودة: ${rep.map(o=>o.no).join('، ')}`);
+  box.hidden=!msgs.length; box.innerHTML=msgs.join('<br>'); }
 function renderCards(){
-  const own=cardOwner(); $('cdAdd').hidden=!own; $('cdCv').hidden=!own||!window.FBMODE;
-  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
-  const L=CARDS.filter(c=>c.type===CDTAB).sort((a,b)=>(b.created||0)-(a.created||0));
-  $('cdGrid').innerHTML=L.map(c=>`<button type="button" class="cdcard" data-cd="${c.id}"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}${c.vid?'<span class="vtag">▶ فيديو</span>':''}${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':''}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
-  $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم في هذا القسم حالياً، تواصلي معنا لطلب تصميم خاص 🌸';
+  const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
+  $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=false;
+  renderHero(own); if(own){ syncCardCounts(); renderRemind(); } else $('cdRemind').hidden=true;
+  const pickMode=!!CDPICKS||CDFAV; $('cdTabs').style.opacity=pickMode?.45:1;
+  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB&&!pickMode?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
+  $('cdPick').hidden=!pickMode; if(pickMode) $('cdPick').innerHTML=CDPICKS?'<span>💌 تصاميم مختارة لك</span><button type="button">عرض كل التصاميم</button>':'<span>♡ تصاميمك المفضلة</span><button type="button">رجوع للأقسام</button>';
+  renderFilters();
+  const L=cardsListFor(own), fav=cfavGet(), top=topOrdered();
+  $('cdGrid').innerHTML=L.map((c,k)=>`<button type="button" class="cdcard" data-cd="${c.id}" style="animation-delay:${Math.min(k,12)*45}ms"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}
+    <div class="bdg">${c.featured?'<span>⭐ مميز</span>':''}${top.includes(c.id)?'<span>🔥 الأكثر طلباً</span>':''}${isNewCard(c)?'<span>✨ جديد</span>':''}${c.vid?'<span class="vd">▶ فيديو</span>':''}${c.gal?'<span class="vd">🖼️ '+(c.gal+1)+'</span>':''}</div>
+    ${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':`<span class="fav" data-fav="1" role="button">${fav.includes(c.id)?'♥':'♡'}</span>`}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
+  $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=CDFAV?'لم تضيفي تصاميم للمفضلة بعد — اضغطي ♡ على أي تصميم.':(own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم هنا حالياً، تواصلي معنا لطلب تصميم خاص 🌸');
 }
-$('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; renderCards(); };
-$('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()&&e.target.closest('[data-igp]')){ e.stopPropagation(); cardIgPost(c); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
+$('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; renderCards(); };
+$('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()&&e.target.closest('[data-igp]')){ e.stopPropagation(); cardIgPost(c); return; }
+  if(!cardOwner()&&e.target.closest('[data-fav]')){ e.stopPropagation(); let f=cfavGet(); f=f.includes(c.id)?f.filter(x=>x!==c.id):[c.id,...f]; cfavSet(f); if(!f.includes(c.id)&&CDFAV){ renderCards(); return; } e.target.closest('[data-fav]').textContent=f.includes(c.id)?'♥':'♡'; $('cdTools').innerHTML=cardsToolsHTML(false); toast(f.includes(c.id)?'أُضيف للمفضلة ♥':'أُزيل من المفضلة'); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // ---------- Instagram post from a design ----------
 const CARDS_LINK='https://rosalinesyria26.github.io/rosaline/app.html?cards';
 async function cardPostImage(c){ const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
@@ -3301,24 +3444,32 @@ function custFields(c){ const F=cardFields(c); if(F.length||!c||!WEDDING_TYPES.i
   return std.concat(F.filter(f=>!std.some(x=>x.id===f.id))); }
 function openCardOrder(c){ CDCUR=c;
   const hasP=c.price!==''&&c.price!=null, F=custFields(c);
-  $('cdBody').innerHTML=`${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}
+  try{ window.rzTrack&&rzTrack('pv_c'+String(c.id).replace(/[^A-Za-z0-9]/g,'')); }catch(e){}
+  $('cdBody').innerHTML=`<div class="envwrap"><div class="env"><div class="bk"></div><div class="fl"></div><div class="sl">💌</div></div><div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>f.kind==='time'?`<label>${esc(f.label)}</label><div style="display:flex;gap:6px"><input data-cf="${esc(f.id)}" data-tm="1" inputmode="numeric" placeholder="مثلاً 8:00" dir="ltr" style="flex:1"><select data-ap="${esc(f.id)}" style="width:auto;flex:none"><option value="مساءً">مساءً PM</option><option value="صباحاً">صباحاً AM</option></select></div>`:`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
+    <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open');
+  cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
+    const gal=$('coGal'), dots=$('coDots'); dots.innerHTML=[0,...g].map((x,i)=>`<i class="${i?'':'on'}"></i>`).join(''); gal.onscroll=()=>{ const k=Math.round(Math.abs(gal.scrollLeft)/gal.clientWidth); [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k)); }; });
+  cardCfg().then(cfg=>{ if(CDCUR!==c||!$('coPk')||!(cfg.pkgs||[]).length)return; $('coPk').innerHTML=`<label>اختاري الباقة</label><div class="cdpkgs">${cfg.pkgs.map((p,i)=>`<label class="${i?'':'on'}"><input type="radio" name="coPkg" value="${i}" ${i?'':'checked'}><span><b>${esc(p.name)}${p.price?' — '+esc(p.price):''}</b>${p.desc?`<small>${esc(p.desc)}</small>`:''}</span></label>`).join('')}</div>`;
+    $('coPk').onchange=()=>$('coPk').querySelectorAll('.cdpkgs label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); });
   if(c.vid) cardVideo(c,p=>{ const el=$('coVidP'); if(el) el.textContent='جاري تحميل الفيديو… '+Math.round(p*100)+'%'; }).then(b=>{ if(CDCUR!==c||!$('coVid'))return; if(!b){ const el=$('coVidP'); if(el) el.remove(); return; } $('coVid').innerHTML=`<video class="big" src="${URL.createObjectURL(b)}" controls playsinline autoplay muted loop poster="${c.photo||''}"></video>`; }).catch(e=>{ const el=$('coVidP'); if(el) el.textContent='تعذّر تحميل الفيديو'; }); }
 async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c), P=cardFields(c), vals={};
   document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ let v=x.value.trim(); if(v&&x.dataset.tm){ const ap=document.querySelector(`#cdBody [data-ap="${CSS.escape(x.dataset.cf)}"]`); v=v+' '+(ap?ap.value:''); } if(v)vals[x.dataset.cf]=v.trim().slice(0,200); });
-  const det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''), nt=$('coM').value.trim();
+  const pkI=document.querySelector('#cdBody input[name=coPkg]:checked'), pkg=pkI&&CDCFG&&CDCFG.pkgs?CDCFG.pkgs[Number(pkI.value)]:null, pkgT=pkg?pkg.name+(pkg.price?' ('+pkg.price+')':''):'';
+  let det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''); const nt=$('coM').value.trim();
   if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
   if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
   else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
+  if(pkgT) det=(det?det+'\n':'')+'الباقة: '+pkgT;
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
   const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
-    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals});
+    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals,pkg:pkgT});
       $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً لك 🌸<br>أرسلي رقم الطلب على واتساب لنتواصل معك ونؤكد التصميم.</div><button type="button" class="go wa" id="coWa">💬 إرسال رقم الطلب على واتساب</button><button type="button" class="go" id="coDone" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تم</button></div>`;
       $('coWa').onclick=()=>window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt(no)),'_blank');
       $('coDone').onclick=()=>$('cdWrap').classList.remove('open');
@@ -3347,6 +3498,7 @@ async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFiel
   $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; CFVID=null; CFVDEL=false; $('cfVidTag').hidden=!(c&&c.vid);
   $('cfVidBtn').style.display=window.FBMODE?'':'none'; $('cfVidMsg').textContent=c&&c.vid?'هذا التصميم فيديو ('+(c.vid.size/1048576).toFixed(1)+' ميغا). اختيار صورة يحوّله إلى صورة.':(window.FBMODE?'':'إضافة الفيديو متاحة في التطبيق الجديد (Firebase).');
   $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; cfChkDraw(); $('cfWrap').classList.add('open');
+  $('cfFeat').checked=!!(c&&c.featured); CFTAGS={colors:[...((c&&c.colors)||[])],styles:[...((c&&c.styles)||[])]}; cfTagsDraw(); CFGAL=[]; CFGAL0=c&&c.gal||0; cfGalDraw(); if(c&&c.gal){ cardGal(c).then(g=>{ if(CFCUR===c){ CFGAL=g.slice(); cfGalDraw(); } }); }
   $('cfTid').value=''; if(c){ const pv=await cardPriv(c); if(CFCUR===c){ $('cfCanva').value=pv.canva||''; $('cfTid').value=pv.tid||''; } } }
 $('cdAdd').onclick=()=>openCardForm(null);
 $('cfX').onclick=()=>$('cfWrap').classList.remove('open');
@@ -3360,7 +3512,7 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
   const id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
   const order=FIELD_SET.map(p=>p.k); const fields=CFF.slice().sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); }).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})}));
-  const d={kind:'card',type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,...(CFCUR&&CFCUR.vid&&!CFVID&&!CFVDEL?{vid:CFCUR.vid}:{}),created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
+  const d={kind:'card',type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,featured:$('cfFeat').checked,colors:CFTAGS.colors,styles:CFTAGS.styles,gal:CFGAL.length,orders:CFCUR&&CFCUR.orders||0,...(CFCUR&&CFCUR.vid&&!CFVID&&!CFVDEL?{vid:CFCUR.vid}:{}),created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
   try{
     if(CFVID){ const buf=await CFVID.arrayBuffer(), n=Math.ceil(buf.byteLength/VCHUNK);
@@ -3368,13 +3520,157 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
       const oldN=CFCUR&&CFCUR.vid?CFCUR.vid.n:0; for(let i=n;i<oldN;i++){ try{ await CDB.doc('appowner/cv_'+id+'_'+i).delete(); }catch(e){} }
       d.vid={n,size:CFVID.size,type:CFVID.type||'video/mp4',at:Date.now()}; delete VIDCACHE[id]; }
     else if(CFVDEL&&CFCUR&&CFCUR.vid){ for(let i=0;i<CFCUR.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+id+'_'+i).delete(); }catch(e){} } delete VIDCACHE[id]; }
+    for(let i=0;i<CFGAL.length;i++){ b.textContent='جاري حفظ الصور… '+(i+1)+'/'+CFGAL.length; await CDB.doc('appowner/cg_'+id+'_'+i).set({kind:'cgal',card:id,i,img:CFGAL[i]}); }
+    for(let i=CFGAL.length;i<CFGAL0;i++){ try{ await CDB.doc('appowner/cg_'+id+'_'+i).delete(); }catch(e){} }
     b.textContent='جاري الحفظ…'; await CDB.doc('appowner/'+id).set(d);
     const tid=$('cfTid').value.trim().replace(/^.*\/brand-templates?\//,'').replace(/[\/?#].*$/,'');
     const old=CFCUR?await cardPriv(CFCUR):{}; if((old.canva||'')!==cv||(old.tid||'')!==tid){ try{ await tplRef(id).set({canva:cv,tid,updated:Date.now()}); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ رابط Canva'); } }
-    const nc={id,...d,__priv:{canva:cv,tid}}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
+    const nc={id,...d,__priv:{canva:cv,tid},__gal:CFGAL.slice()}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
   catch(e){ console.warn(e); toast('تعذّر الحفظ'); } finally{ b.disabled=false; b.textContent='💾 حفظ'; } };
 $('cfDel').onclick=async()=>{ const c=CFCUR; if(!c||!CDB)return; if(!confirmTap($('cfDel'),'اضغط مرة أخرى للتأكيد'))return;
-  try{ await CDB.doc('appowner/'+c.id).delete(); try{ await tplRef(c.id).delete(); }catch(e){} if(c.vid){ for(let i=0;i<c.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+c.id+'_'+i).delete(); }catch(e){} } } CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
+  try{ await CDB.doc('appowner/'+c.id).delete(); try{ await tplRef(c.id).delete(); }catch(e){} if(c.vid){ for(let i=0;i<c.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+c.id+'_'+i).delete(); }catch(e){} } } for(let i=0;i<(c.gal||0);i++){ try{ await CDB.doc('appowner/cg_'+c.id+'_'+i).delete(); }catch(e){} } CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
+
+// ---- owner form helpers: tags + gallery ----
+function cfTagsDraw(){ $('cfTags').innerHTML=CARD_COLORS.map(x=>`<label class="${CFTAGS.colors.includes(x)?'on':''}"><input type="checkbox" data-tc="${esc(x)}" ${CFTAGS.colors.includes(x)?'checked':''}> 🎨 ${esc(x)}</label>`).join('')+CARD_STYLES.map(x=>`<label class="${CFTAGS.styles.includes(x)?'on':''}"><input type="checkbox" data-ts="${esc(x)}" ${CFTAGS.styles.includes(x)?'checked':''}> ✨ ${esc(x)}</label>`).join(''); }
+$('cfTags').onchange=e=>{ const b=e.target; const k=b.dataset.tc!=null?'colors':'styles', v=b.dataset.tc!=null?b.dataset.tc:b.dataset.ts; CFTAGS[k]=b.checked?[...CFTAGS[k],v]:CFTAGS[k].filter(x=>x!==v); cfTagsDraw(); };
+function cfGalDraw(){ $('cfGal').innerHTML=CFGAL.map((u,i)=>`<div><img src="${u}" alt=""><button type="button" data-gd="${i}">✕</button></div>`).join(''); }
+$('cfGal').onclick=e=>{ const b=e.target.closest('[data-gd]'); if(!b)return; CFGAL.splice(Number(b.dataset.gd),1); cfGalDraw(); };
+$('cfGalFile').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; for(const f of fs){ if(CFGAL.length>=4){ toast('الحد الأقصى 4 صور إضافية'); break; } const u=await new Promise(r=>{ const rd=new FileReader(); rd.onload=()=>r(rd.result); rd.readAsDataURL(f); }); CFGAL.push(await shrinkURL(u,1000,0.82)); } cfGalDraw(); };
+
+// ---- cards settings: packages, Sham Cash, deposit ----
+async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); const pk=(cfg.pkgs&&cfg.pkgs.length?cfg.pkgs:[{name:'صورة رقمية',price:'',desc:'تصميم البطاقة بصيغة صورة'},{name:'صورة + فيديو',price:'',desc:'بطاقة صورة ودعوة فيديو'},{name:'دعوة رقمية + تأكيد حضور',price:'',desc:'رابط دعوة فيه عدّاد وموقع القاعة وتأكيد الحضور'},{name:'مطبوعة مع ظروف',price:'',desc:'طباعة البطاقات مع الظروف'}]);
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ إعدادات البطاقات</h3><div class="cdbox" style="padding:0;max-height:none;background:none"><b>📦 الباقات</b><div style="font-size:12px;color:var(--muted)">يختار العميل واحدة منها عند الطلب. اترك الاسم فارغاً لحذف الباقة.</div>
+    <div id="pkL">${pk.concat([{name:'',price:'',desc:''}]).map((p,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><input data-pn="${i}" placeholder="اسم الباقة" value="${esc(p.name)}"><div style="display:flex;gap:6px;margin-top:6px"><input data-pp="${i}" placeholder="السعر (اختياري)" value="${esc(p.price||'')}" style="flex:1"><input data-pd="${i}" placeholder="وصف قصير" value="${esc(p.desc||'')}" style="flex:2"></div></div>`).join('')}</div>
+    <label>💳 حساب شام كاش لاستلام العربون</label><input id="stSham" value="${esc(cfg.sham||'')}" placeholder="رقم الحساب أو الاسم">
+    <label>نص العربون للعميل</label><input id="stDep" value="${esc(cfg.depNote||'')}" placeholder="مثلاً: عربون 50% قبل البدء بالتصميم">
+    <button type="button" class="go" id="stSave">💾 حفظ الإعدادات</button></div>`);
+  $('stSave').onclick=async()=>{ const pkgs=[]; document.querySelectorAll('#pkL [data-pn]').forEach(x=>{ const i=x.dataset.pn, n=x.value.trim(); if(n) pkgs.push({name:n.slice(0,60),price:document.querySelector(`#pkL [data-pp="${i}"]`).value.trim().slice(0,40),desc:document.querySelector(`#pkL [data-pd="${i}"]`).value.trim().slice(0,120)}); });
+    const d={kind:'cfg',pkgs,sham:$('stSham').value.trim().slice(0,80),depNote:$('stDep').value.trim().slice(0,160),updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
+
+// ---- cards dashboard ----
+async function cardsDash(){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحضير…</div>'); const days=30, views={};
+  if(window.FBMODE&&CDB){ const now=new Date(); await Promise.all(Array.from({length:days},async(_,i)=>{ const d=new Date(now-i*864e5), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); try{ const x=await CDB.doc('stats/'+k).get(); if(x.exists){ for(const [kk,v] of Object.entries(x.data())) if(kk.startsWith('pv_c')) views[kk]=(views[kk]||0)+(Number(v)||0); } }catch(e){} })); }
+  const cnt={}, byType={}; let tot=0; (orders||[]).forEach(o=>{ if(o.status==='cancelled')return; (o.lines||[]).forEach(l=>{ const c=lineCard(l); if(!c)return; tot++; cnt[c.id]=(cnt[c.id]||0)+1; byType[c.type]=(byType[c.type]||0)+1; }); });
+  const vOf=c=>views['pv_c'+String(c.id).replace(/[^A-Za-z0-9]/g,'')]||0, totV=CARDS.reduce((s,c)=>s+vOf(c),0);
+  const rows=CARDS.map(c=>({c,o:cnt[c.id]||0,v:vOf(c)})).sort((a,b)=>b.o-a.o||b.v-a.v), mx=Math.max(1,...Object.values(byType));
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">📊 لوحة البطاقات</h3><div class="cxkpi"><div><b>${CARDS.length}</b><span>تصميم</span></div><div><b>${tot}</b><span>طلب بطاقة</span></div><div><b>${totV}</b><span>مشاهدة (30 يوم)</span></div></div>
+    <h4 style="margin:14px 0 4px">الأقسام الأكثر طلباً</h4>${CARD_TYPES.filter(t=>byType[t]).sort((a,b)=>byType[b]-byType[a]).map(t=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><span style="width:110px">${esc(t)}</span><div class="cxbar" style="width:${byType[t]/mx*60}%"></div><b>${byType[t]}</b></div>`).join('')||'<div style="color:var(--muted);font-size:13px">لا توجد طلبات بعد</div>'}
+    <h4 style="margin:14px 0 4px">التصاميم</h4><table class="cxtbl"><tr><th></th><th>التصميم</th><th>طلبات</th><th>مشاهدات</th><th>التحويل</th></tr>${rows.map(r=>`<tr><td><img src="${r.c.photo||''}" style="width:34px;height:44px;object-fit:cover;border-radius:6px"></td><td>${esc(r.c.code||'')}<br><small style="color:var(--muted)">${esc(r.c.type)}</small></td><td><b>${r.o}</b></td><td>${r.v}</td><td>${r.v?Math.round(r.o/r.v*100)+'%':'—'}</td></tr>`).join('')}</table>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">المشاهدات تُحسب من فتح العملاء للتصميم، وتبدأ من تاريخ هذا التحديث.</div>`); }
+
+// ---- weekly Instagram collage ----
+async function weeklyPost(){ const L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.featured?1:0)-(a.featured?1:0)||(b.orders||0)-(a.orders||0)||(b.created||0)-(a.created||0)).slice(0,4);
+  if(!L.length){ toast('أضف تصاميم أولاً'); return; } cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري تجهيز البوست…</div>');
+  const W=1080,H=1350,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); try{ await document.fonts.load('700 60px "El Messiri"'); }catch(e){}
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#0f4636'); g.addColorStop(1,'#1a5c47'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  const lg=await ldImg(LOGO_W); if(lg){ const lh=90,lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,40,lw,lh); }
+  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#e8c66a'; x.font='700 52px "El Messiri", sans-serif'; x.fillText('تصاميم الأسبوع 💌',W/2,200);
+  const gw=440,gh=520,gx=[W/2+20,W/2-20-gw],gy=[250,250+gh+30];
+  for(let i=0;i<L.length;i++){ const im=await ldImg(L[i].photo); const px=i%2===0?gx[0]:gx[1], py=gy[Math.floor(i/2)]; x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=30; x.beginPath(); x.roundRect(px-8,py-8,gw+16,gh+16,22); x.fill(); x.restore();
+    if(im){ const r=Math.max(gw/im.width,gh/im.height), sw=gw/r, sh=gh/r; x.save(); x.beginPath(); x.roundRect(px,py,gw,gh,16); x.clip(); x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,px,py,gw,gh); x.restore(); }
+    if(L[i].code){ x.fillStyle='rgba(15,70,54,.85)'; x.beginPath(); x.roundRect(px+gw/2-70,py+gh-56,140,42,21); x.fill(); x.fillStyle='#fff'; x.font='700 26px sans-serif'; x.direction='ltr'; x.fillText(L[i].code,px+gw/2,py+gh-27); x.direction='rtl'; } }
+  x.fillStyle='rgba(255,255,255,.92)'; x.font='600 30px "IBM Plex Sans Arabic", sans-serif'; x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-40);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92)), url=URL.createObjectURL(blob), f=new File([blob],'rosaline-week.jpg',{type:'image/jpeg'});
+  const cap=`💌 تصاميم الأسبوع من روزالين\n${L.map(c=>'• '+c.type+(c.code?' — '+c.code:'')).join('\n')}\nنصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاطلبي تصميمك: ${CARDS_LINK}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`;
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🖼️ بوست الأسبوع</h3><img src="${url}" style="width:100%;border-radius:12px"><label>نص المنشور</label><textarea id="wkCap" style="width:100%;min-height:120px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);padding:8px;font-family:inherit">${esc(cap)}</textarea>
+    <button type="button" class="go" id="wkGo" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;color:#fff;font-family:inherit;font-size:16px;font-weight:700;background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)">📸 نشر على إنستغرام</button>`);
+  $('wkGo').onclick=async()=>{ const ok=await copyText($('wkCap').value); if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); if(ok)toast('نُسخ النص ✓ — الصقه في الوصف'); return; }catch(e){ if(e&&e.name==='AbortError')return; } } const a=document.createElement('a'); a.href=url; a.download='rosaline-week.jpg'; document.body.appendChild(a); a.click(); a.remove(); toast('حُفظت الصورة'); }; }
+
+// ======================= orders: drafts, approval, final, deposit, messages (Firebase) =======================
+const MSG_TPL=['استلمنا طلبك 🌸 وسنبدأ بالتصميم قريباً.','المسودة جاهزة 👀 راجعيها من «طلباتي» وأخبرينا برأيك.','بانتظار تحويل العربون عبر شام كاش لنبدأ بالتصميم 💳','عدّلنا التصميم حسب طلبك، راجعي المسودة الجديدة ✏️','التصميم النهائي جاهز ✅ تجدينه في «طلباتي». ألف مبروك 💐'];
+async function pubUpd(o,data){ if(!o.pubId){ toast('هذا الطلب ليس من المتجر'); return false; } try{ await CDB.doc('pubOrders/'+o.pubId).update(data); return true; }catch(e){ console.warn(e); toast('تعذّر الإرسال للعميل'); return false; } }
+async function pickImage(maxW){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>{ const f=i.files[0]; if(!f)return res(''); const r=new FileReader(); r.onload=async()=>res(await shrinkURL(r.result,maxW||1200,0.84)); r.readAsDataURL(f); }; i.click(); }); }
+function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=document.createElement('div'); ex.style.cssText='margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)';
+  ex.innerHTML=`${o.pubReply?`<div style="padding:8px 10px;border-radius:10px;margin-bottom:8px;${o.pubReply==='ok'?'background:#e6f4ec;color:#1f7a45':'background:#fff4e5;color:#8a5300'}"><b>${o.pubReply==='ok'?'✅ العميل وافق على المسودة':'✏️ العميل طلب تعديلاً'}</b>${o.pubReplyNote?`<div>${esc(o.pubReplyNote)}</div>`:''}</div>`:''}
+    ${o.receipt?`<div style="margin-bottom:8px"><b>💳 إيصال العربون:</b><img src="${o.receipt}" style="width:100%;max-width:260px;border-radius:10px;display:block;margin-top:4px;cursor:zoom-in" data-rc></div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:13px;padding:10px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:13px;padding:10px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button></div>
+    <label style="display:block;margin-top:10px;font-size:13px;color:var(--muted)">💬 رسالة تظهر للعميل في «طلباتي»</label><select data-tp style="width:100%;margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit"><option value="">— اختر رداً جاهزاً —</option>${MSG_TPL.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>
+    <textarea data-ms style="width:100%;box-sizing:border-box;margin-top:6px;min-height:56px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit">${esc(o.msg||'')}</textarea><button type="button" class="go" data-sm style="margin-top:6px;padding:10px;font-size:14px">إرسال الرسالة للعميل</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button type="button" class="go" data-inv style="margin:0;font-size:13px;padding:10px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة الرقمية':'إنشاء دعوة رقمية'}</button>${o.inv?'<button type="button" class="go" data-rsvp style="margin:0;font-size:13px;padding:10px;background:#0f4636">👥 قائمة الحضور</button>':''}</div>
+    ${o.inv?`<div style="font-size:12px;margin-top:6px;word-break:break-all" dir="ltr">${esc(invLink(o.inv))}</div>`:''}`;
+  box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
+  ex.onclick=async e=>{ const t=e.target;
+    if(t.hasAttribute('data-rc')) return openViewer({photo:o.receipt,name:'إيصال'});
+    if(t.hasAttribute('data-dr')||t.hasAttribute('data-fn')){ const fin=t.hasAttribute('data-fn'); const img=await pickImage(1300); if(!img)return; t.textContent='جاري الرفع…';
+      const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done'}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
+      if(await pubUpd(o,upd)){ await ordCol.doc(o.id).update(fin?{finalAt:now,stage,stageAt:now}:{draftAt:now,stage,stageAt:now,pubReply:'',pubReplyNote:''}); toast(fin?'وصل التصميم النهائي للعميل ✓':'وصلت المسودة للعميل ✓'); } renderOrdDet(); return; }
+    if(t.hasAttribute('data-sm')){ const m=ex.querySelector('[data-ms]').value.trim().slice(0,400); if(await pubUpd(o,{msg:m,msgAt:Date.now()})){ await ordCol.doc(o.id).update({msg:m}); toast('وصلت الرسالة للعميل ✓'); } return; }
+    if(t.hasAttribute('data-inv')) return openInviteEditor(o);
+    if(t.hasAttribute('data-rsvp')) return openRsvpList(o); };
+  ex.querySelector('[data-tp]').onchange=e=>{ const v=e.target.value; if(v!=='') ex.querySelector('[data-ms]').value=MSG_TPL[Number(v)]; }; }
+// customer replies / receipts arrive here (owner)
+window.onPubOrders=docs=>{ if(!Array.isArray(orders)||!ordCol)return; for(const d of docs){ const x=d.data(), o=orders.find(q=>q.pubId===d.id); if(!o)continue; const up={};
+    if((x.replyAt||0)>(o.pubReplyAt||0)){ up.pubReply=x.reply||''; up.pubReplyNote=x.replyNote||''; up.pubReplyAt=x.replyAt; up.replySeen=false; toast(x.reply==='ok'?`✅ ${o.no}: العميل وافق على المسودة`:`✏️ ${o.no}: العميل طلب تعديلاً`); }
+    if((x.receiptAt||0)>(o.receiptAt||0)&&x.receipt){ up.receipt=x.receipt; up.receiptAt=x.receiptAt; toast(`💳 ${o.no}: وصل إيصال العربون`); }
+    if(Object.keys(up).length){ Object.assign(o,up); ordCol.doc(o.id).update(up).catch(()=>{}); try{ beep(); }catch(e){} } } };
+// customer side inside «طلباتي»
+window.myExtra=async(el,x,id)=>{ if(!(x.lines||[]).some(l=>/^💌/.test(l.name||'')))return; const host=el.firstElementChild||el; let box=host.querySelector('.myx');
+  const sig=[x.msgAt,x.draftAt,x.finalAt,x.reply,x.receiptAt].join('|'); if(box&&box.dataset.sig===sig)return; if(!box){ box=document.createElement('div'); box.className='myx'; host.appendChild(box); } box.dataset.sig=sig;
+  const cfg=await cardCfg(); const parts=[];
+  if(x.msg) parts.push(`<div>💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
+  if(x.final) parts.push(`<div style="margin-top:8px"><b>✅ تصميمك النهائي جاهز</b><img src="${x.final}"><div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
+  else if(x.draft){ parts.push(`<div style="margin-top:8px"><b>👀 المسودة جاهزة — راجعيها</b><img src="${x.draft}">${x.reply==='ok'?'<div style="margin-top:6px;color:#1f7a45;font-weight:700">✅ وافقتِ على المسودة، نجهّز التصميم النهائي</div>':x.reply==='change'?'<div style="margin-top:6px;color:#8a5300;font-weight:700">✏️ أرسلتِ طلب تعديل، سنرسل مسودة جديدة</div>':`<div class="row"><button type="button" class="ok" data-ok>✅ موافقة</button><button type="button" data-ch>✏️ أريد تعديل</button></div><div data-chb hidden><textarea placeholder="اكتبي التعديل المطلوب"></textarea><button type="button" class="bt" data-chs style="width:100%;margin-top:6px">إرسال التعديل</button></div>`}</div>`); }
+  if(cfg.sham&&!x.final){ parts.push(x.receipt?'<div style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال العربون ✓</div>':`<div style="margin-top:8px">💳 <b>العربون:</b> ${esc(cfg.depNote||'حوّلي العربون')} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b><div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
+  box.innerHTML=parts.join('')||'<div style="color:var(--muted)">نعمل على تصميمك 🎨 ستظهر المسودة هنا.</div>';
+  const upd=async d=>{ try{ await CDB.doc('pubOrders/'+id).update(d); return true; }catch(e){ toast('تعذّر الإرسال، حاولي مجدداً'); return false; } };
+  box.onclick=async e=>{ const t=e.target;
+    if(t.hasAttribute('data-ok')){ if(await upd({reply:'ok',replyNote:'',replyAt:Date.now()})) toast('شكراً! وصلت موافقتك ✓'); }
+    if(t.hasAttribute('data-ch')) box.querySelector('[data-chb]').hidden=false;
+    if(t.hasAttribute('data-chs')){ const n=box.querySelector('[data-chb] textarea').value.trim(); if(!n){ toast('اكتبي التعديل'); return; } if(await upd({reply:'change',replyNote:n.slice(0,500),replyAt:Date.now()})) toast('وصل طلب التعديل ✓'); }
+    if(t.hasAttribute('data-rc')){ const img=await pickImage(1000); if(img&&await upd({receipt:img,receiptAt:Date.now()})) toast('وصل الإيصال ✓ شكراً'); }
+    if(t.hasAttribute('data-dl')||t.hasAttribute('data-sh')){ const b=await (await fetch(x.final)).blob(), f=new File([b],'rosaline-'+(x.no||'card')+'.jpg',{type:b.type||'image/jpeg'});
+      if(t.hasAttribute('data-sh')&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(err){} return; }
+      const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); } }; };
+
+// ======================= digital invitation + RSVP =======================
+const invLink=id=>CARDS_LINK.replace('?cards','?inv='+id);
+async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), c=l&&lineCard(l), v=l?{...(l.vals||{}),...lineVals(o,l,c)}:{}; let cur={};
+  if(o.inv){ try{ const d=await CDB.doc('invites/'+o.inv).get(); if(d.exists) cur=d.data(); }catch(e){} }
+  let img=cur.img||(c&&c.photo)||'';
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">💌 الدعوة الرقمية</h3><div style="font-size:12px;color:var(--muted)">صفحة دعوة خاصة بالعروسين: عدّاد تنازلي، موقع القاعة، إضافة للتقويم، وتأكيد الحضور.</div>
+    <div class="cdbox" style="padding:0;background:none;max-height:none"><label>صورة الدعوة</label><img id="ivImg" src="${img}" style="width:120px;border-radius:10px;display:block"><button type="button" class="go" id="ivPick" style="background:#fff;color:var(--ink);border:1px solid var(--line);padding:10px;font-size:14px">🖼️ تغيير الصورة (مثلاً التصميم النهائي)</button>
+    <label>الاسمان</label><input id="ivT" value="${esc(cur.title||[v.groom,v.bride].filter(Boolean).join(' & '))}">
+    <label>العبارة تحت الاسمين</label><input id="ivS" value="${esc(cur.sub||'يتشرفون بدعوتكم لحضور حفل زفافهم')}">
+    <label>اليوم والتاريخ (كما يُكتب)</label><input id="ivD" value="${esc(cur.dateText||v.date||'')}">
+    <label>موعد الحفل (للعدّاد والتقويم)</label><input id="ivAt" type="datetime-local" value="${esc(cur.at||'')}">
+    <label>القاعة</label><input id="ivH" value="${esc(cur.hall||v.hall||'')}">
+    <label>رابط موقع القاعة على الخريطة (اختياري)</label><input id="ivM" dir="ltr" value="${esc(cur.map||'')}" placeholder="https://maps.google.com/...">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ivR" style="width:auto" ${cur.rsvp===false?'':'checked'}> تفعيل تأكيد الحضور</label>
+    <button type="button" class="go" id="ivSave">💾 حفظ الدعوة</button><div id="ivOut"></div></div>`);
+  $('ivPick').onclick=async()=>{ const u=await pickImage(1300); if(u){ img=u; $('ivImg').src=u; } };
+  $('ivSave').onclick=async()=>{ const id=o.inv||(Date.now().toString(36)+Math.random().toString(36).slice(2,8)); const d={title:$('ivT').value.trim().slice(0,80),sub:$('ivS').value.trim().slice(0,120),dateText:$('ivD').value.trim().slice(0,80),at:$('ivAt').value,hall:$('ivH').value.trim().slice(0,80),map:$('ivM').value.trim().slice(0,400),rsvp:$('ivR').checked,img,order:o.no||'',created:cur.created||Date.now(),updated:Date.now()};
+    try{ await CDB.doc('invites/'+id).set(d); if(!o.inv){ o.inv=id; await ordCol.doc(o.id).update({inv:id}); } INVLIST=null;
+      const link=invLink(id); $('ivOut').innerHTML=`<div style="margin-top:10px;padding:10px;border-radius:12px;background:#e6f4ec"><b>✅ جاهزة</b><div dir="ltr" style="word-break:break-all;font-size:12px;margin:6px 0">${esc(link)}</div><div style="display:flex;gap:6px"><button type="button" class="go" id="ivCp" style="margin:0;padding:10px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent('💌 دعوتكم الرقمية: '+link)}" target="_blank" style="margin:0;padding:10px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 إرسال</a></div></div>`;
+      $('ivCp').onclick=async()=>{ if(await copyText(link)) toast('نُسخ الرابط ✓'); }; if(o.pubId) pubUpd(o,{msg:'دعوتك الرقمية جاهزة 💌 '+link,msgAt:Date.now()}); renderOrdDet(); }catch(e){ console.warn(e); toast('تعذّر الحفظ — تأكد من تحديث قواعد Firebase'); } }; }
+async function openRsvpList(o){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحميل…</div>'); let L=[]; try{ const sn=await CDB.collection('invites/'+o.inv+'/rsvp').get(); L=sn.docs.map(d=>d.data()).sort((a,b)=>(b.created||0)-(a.created||0)); }catch(e){ cxOpen('<div style="padding:20px">تعذّر التحميل — تأكد من تحديث قواعد Firebase</div>'); return; }
+  const yes=L.filter(r=>r.status==='yes'), no=L.filter(r=>r.status==='no'), ppl=yes.reduce((s,r)=>s+(Number(r.count)||1),0);
+  const txt='👥 قائمة الحضور ('+(o.no||'')+')\nسيحضر: '+ppl+' شخص ('+yes.length+' ردّ)\nاعتذر: '+no.length+'\n\n'+L.map(r=>(r.status==='yes'?'✅ ':'❌ ')+r.name+(r.status==='yes'?' ×'+(r.count||1):'')+(r.note?' — '+r.note:'')).join('\n');
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">👥 قائمة الحضور</h3><div class="cxkpi"><div><b>${ppl}</b><span>شخص سيحضر</span></div><div><b>${yes.length}</b><span>ردّ بالحضور</span></div><div><b>${no.length}</b><span>اعتذار</span></div></div>
+    <table class="cxtbl"><tr><th>الاسم</th><th>الرد</th><th>العدد</th><th>ملاحظة</th></tr>${L.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.status==='yes'?'✅':'❌'}</td><td>${r.status==='yes'?(r.count||1):'—'}</td><td>${esc(r.note||'')}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--muted)">لا توجد ردود بعد</td></tr>'}</table>
+    <button type="button" class="go wa" id="rvSh" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:14px;color:#fff;font-family:inherit;font-weight:700">📤 إرسال القائمة للعريس</button>`);
+  $('rvSh').onclick=async()=>{ if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }; }
+function wantInvite(){ const m=(location.search+'&').match(/[?&]inv=([A-Za-z0-9]+)/); return m?m[1]:''; }
+async function openInvite(id){ const v=$('ivPage'); v.hidden=false; document.body.style.overflow='hidden'; v.innerHTML='<div class="in" style="padding-top:120px;color:#8a7650">💌 جاري فتح الدعوة…</div>';
+  let d=null; for(let i=0;i<40&&!CDB;i++) await new Promise(r=>setTimeout(r,150)); try{ const x=await CDB.doc('invites/'+id).get(); if(x.exists) d=x.data(); }catch(e){}
+  if(!d){ v.innerHTML='<div class="in" style="padding-top:120px">لم نجد هذه الدعوة 🌸</div>'; return; }
+  const at=d.at?new Date(d.at):null, done=(()=>{ try{ return localStorage.getItem('rz_rsvp_'+id)||''; }catch(e){ return ''; } })();
+  const gcal=at?'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('حفل '+(d.title||''))+'&dates='+fmtCal(at)+'/'+fmtCal(new Date(at.getTime()+4*36e5))+'&location='+encodeURIComponent(d.hall||'')+'&details='+encodeURIComponent((d.sub||'')+'\n'+location.href):'';
+  v.innerHTML=`<div class="in"><div class="envwrap" style="max-width:380px;margin:0 auto"><div class="env"><div class="bk"></div><div class="fl"></div><div class="sl">💌</div></div><div class="gal"><div><img class="big" src="${d.img||''}" alt="" style="width:100%;border-radius:14px;box-shadow:0 10px 30px rgba(122,90,30,.25)"></div></div></div>
+    <h1>${esc(d.title||'')}</h1><div class="sub">${esc(d.sub||'')}</div>
+    ${at&&at>new Date()?'<div class="cd" id="ivCd"></div>':''}
+    <div class="info">${d.dateText?`<div>📅 ${esc(d.dateText)}</div>`:''}${d.hall?`<div>📍 ${esc(d.hall)}</div>`:''}</div>
+    <div class="acts">${d.map?`<a href="${esc(d.map)}" target="_blank" rel="noopener">📍 موقع القاعة</a>`:''}${gcal?`<a href="${gcal}" target="_blank" rel="noopener">📅 أضف للتقويم</a>`:''}${at?'<button type="button" id="ivIcs">🗓️ تقويم الهاتف</button>':''}<button type="button" id="ivShare">💬 مشاركة الدعوة</button></div>
+    ${d.rsvp!==false?`<div class="rsvp" id="ivR">${done?`<div style="text-align:center;font-weight:700;color:#0f4636">${done==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`:`<b>هل ستشاركوننا الفرحة؟</b><input id="rvN" placeholder="الاسم"><select id="rvC">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} ${n===1?'شخص':'أشخاص'}</option>`).join('')}</select><textarea id="rvM" placeholder="كلمة للعروسين (اختياري)" style="min-height:60px"></textarea><div class="yn"><button type="button" data-rv="yes" style="background:#0f4636;color:#fff">✅ سأحضر</button><button type="button" data-rv="no" style="background:#f1e6d3;color:#6d5b3e">🙏 أعتذر</button></div>`}</div>`:''}
+    <div class="foot">صُممت بحب من <a href="${CARDS_LINK}">روزالين 💌</a> — صمّمي دعوتك الآن</div></div>`;
+  if($('ivCd')){ const tick=()=>{ const ms=at-new Date(); if(ms<=0){ $('ivCd')&&($('ivCd').innerHTML='<div><b>🎉</b><span>اليوم</span></div>'); return; } const dd=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s2=Math.floor(ms%6e4/1e3); if($('ivCd')) $('ivCd').innerHTML=`<div><b>${dd}</b><span>يوم</span></div><div><b>${h}</b><span>ساعة</span></div><div><b>${m}</b><span>دقيقة</span></div><div><b>${s2}</b><span>ثانية</span></div>`; }; tick(); setInterval(tick,1000); }
+  if($('ivIcs')) $('ivIcs').onclick=()=>{ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rosaline//AR','BEGIN:VEVENT','UID:'+id+'@rosaline','DTSTAMP:'+fmtCal(new Date())+'Z','DTSTART:'+fmtCal(at),'DTEND:'+fmtCal(new Date(at.getTime()+4*36e5)),'SUMMARY:حفل '+(d.title||''),'LOCATION:'+(d.hall||''),'DESCRIPTION:'+location.href,'END:VEVENT','END:VCALENDAR'].join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='invitation.ics'; document.body.appendChild(a); a.click(); a.remove(); };
+  $('ivShare').onclick=async()=>{ const t='💌 '+(d.title||'')+' '+(d.sub||'')+'\n'+location.href; if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
+  if($('ivR')) $('ivR').onclick=async e=>{ const b=e.target.closest('[data-rv]'); if(!b)return; const n=$('rvN').value.trim(); if(!n){ toast('اكتب الاسم'); $('rvN').focus(); return; } b.disabled=true;
+    try{ await CDB.collection('invites/'+id+'/rsvp').doc().set({name:n.slice(0,60),count:b.dataset.rv==='yes'?Number($('rvC').value):0,status:b.dataset.rv,note:$('rvM').value.trim().slice(0,200),created:Date.now()}); try{ localStorage.setItem('rz_rsvp_'+id,b.dataset.rv); }catch(err){}
+      $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#0f4636">${b.dataset.rv==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`; }catch(err){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } }; }
+function fmtCal(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'; }
+// splash for customers
+(function(){ try{ if(!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO_W}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
 // ---------- one-tap design from a card order ----------
 function ldImgX(src){ return new Promise(r=>{ if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
 async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c))||c.photo); if(!base)throw new Error('img');
@@ -3456,7 +3752,7 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
       ${list.length?'<button type="button" class="go" data-cpall style="margin-top:8px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ كل البيانات</button>':''}
       ${window.FBMODE?'<button type="button" class="go" data-auto style="margin-top:8px;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية في Canva</button>':''}
       <a class="go" data-canva href="#" rel="noopener" style="margin-top:6px;display:block;text-align:center;text-decoration:none;box-sizing:border-box">🎨 فتح التصميم في تطبيق Canva</a>`;
-    (tb||host.lastElementChild).after(box);
+    (tb||host.lastElementChild).after(box); ordCardExtras(o,box);
     const ca=box.querySelector('[data-canva]'); cardPriv(c).then(pv=>{ const u=pv&&pv.canva; if(u){ ca.href=canvaAppUrl(u); ca.dataset.ok='1'; if(!/^intent:/.test(ca.href)) ca.target='_blank'; } });
     box.onclick=async e=>{ const t=e.target;
       if(t.dataset.cp!=null){ const x=list[Number(t.dataset.cp)]; if(x&&await copyText(String(x[1]))){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
@@ -3479,7 +3775,7 @@ render();
 (async()=>{
   const timer=setTimeout(()=>setStatus('تعذّر الوصول إلى البيانات حالياً… تحقق من الاتصال'),10000);
   const [d,user,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
-  downloads=dl; cardsBoot(d);
+  downloads=dl; cardsBoot(d); if(wantInvite()) openInvite(wantInvite());
   const uid=user?await user.id():null;
   if(!d||!uid){clearTimeout(timer);
     if(SNAP&&Array.isArray(SNAP.items)){ CATMODE=true; view=wantCards()?'cards':'home'; items=applyHolds(SNAP.items.slice()); setStatus(''); $('sub').textContent=''; render(); return; }
