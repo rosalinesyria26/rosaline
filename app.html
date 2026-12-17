@@ -147,11 +147,17 @@ body.guest #menuBtn, body.guest #bkBtn, body.guest #drawer, body.guest .sheet-bg
 .burger{width:40px;height:36px;border:1px solid var(--brand);border-radius:10px;background:transparent;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;padding:0}
 .burger span{display:block;width:18px;height:2px;border-radius:2px;background:var(--brand)}
 .custbtn{display:none;position:relative;align-items:center;gap:4px;height:36px;padding:0 12px;border:1px solid var(--brand);border-radius:10px;background:#fff;color:var(--brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
-body.storefile .custbtn{display:flex}body.storefile .hfav{display:none!important}
+body.storefile .custbtn{display:none!important}.hacts{display:none;align-items:center;gap:6px}body.storefile .hacts{display:flex}body.storefile .hfav{display:none!important}
 .cb-ar{font-size:11px}.cb-dot{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;border-radius:999px;background:#b4234a;color:#fff;font-size:11px;line-height:18px;padding:0 4px;display:none}
 #custMenu{position:fixed;z-index:50;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(9,67,99,.18);padding:6px;display:none}
 #custMenu.open{display:block}#custMenu button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;font-family:inherit;font-size:15px;color:var(--ink);padding:12px;border-radius:10px;cursor:pointer;text-align:right}
 #custMenu button:active,#custMenu button.on{background:var(--brand-soft,#e6eef3)}#custMenu small{color:var(--muted);font-size:12px}
+#hActs #custMenu{position:static;display:flex!important;flex-direction:row-reverse;gap:6px;min-width:0;background:none;border:0;box-shadow:none;padding:0;border-radius:0}
+#hActs #custMenu button{width:auto;height:36px;padding:0 11px;border:1px solid var(--brand);border-radius:10px;background:#fff;color:var(--brand);font-weight:700;font-size:13.5px;gap:5px;justify-content:center;position:relative;white-space:nowrap}
+#hActs #custMenu button span{display:flex;align-items:center;gap:5px}#hActs #custMenu button svg{flex:none}
+#hActs #custMenu button.on{background:var(--brand);color:#fff}
+#hActs #custMenu small{position:absolute;top:-7px;left:-7px;min-width:18px;height:18px;border-radius:999px;background:#b4234a;color:#fff;font-size:10.5px;font-weight:700;line-height:18px;padding:0 4px;text-align:center}
+#hActs #custMenu small:empty{display:none}
 .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:none}
 .drawer{position:fixed;top:0;bottom:0;left:0;width:min(78vw,300px);background:var(--bg);z-index:31;padding:18px 14px;box-shadow:4px 0 24px rgba(0,0,0,.15);transform:translateX(-105%);transition:transform .2s ease;overflow:auto}
 body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
@@ -424,7 +430,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 </head>
 <body class="guest">
 <header>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1 style="line-height:0"><img id="hdrLogo" alt="روزالين ROSALINE" style="height:40px;width:auto;display:block;mix-blend-mode:multiply"></h1><img class="semb" id="sFlag" alt="" aria-hidden="true" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="opacity:0;pointer-events:none"><div style="display:flex;align-items:center;gap:8px"><button class="bkbtn" id="bkBtn" hidden>💾 نسخة احتياطية</button><button class="custbtn" id="custBtn" type="button" aria-haspopup="true" aria-label="قائمتي">قائمتي <span class="cb-ar">▾</span><b class="cb-dot" id="custDot"></b></button><button class="burger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span><b class="mdot" id="mDot"></b></button></div></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1 style="line-height:0"><img id="hdrLogo" alt="روزالين ROSALINE" style="height:40px;width:auto;display:block;mix-blend-mode:multiply"></h1><img class="semb" id="sFlag" alt="" aria-hidden="true" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="opacity:0;pointer-events:none"><div style="display:flex;align-items:center;gap:8px"><button class="bkbtn" id="bkBtn" hidden>💾 نسخة احتياطية</button><button class="custbtn" id="custBtn" type="button" aria-haspopup="true" aria-label="قائمتي">قائمتي <span class="cb-ar">▾</span><b class="cb-dot" id="custDot"></b></button><div class="hacts" id="hActs"></div><button class="burger" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span><b class="mdot" id="mDot"></b></button></div></div>
   <div class="sub" id="sub">جاري التحميل…</div>
   <div class="tk" id="ticker" aria-label="آخر العروض"><div class="tk-track" id="tkTrack"></div></div>
   <div class="tabs" hidden><button class="tab on" data-v="stock">المخزن</button><button class="tab" data-v="purchase">الشراء</button><button class="tab" data-v="sale">البيع</button><button class="tab" data-v="prices">الأصناف</button></div>
@@ -997,7 +1003,7 @@ function render(){
   $('stockHub').style.display = view==='stock' ? '' : 'none';
   const hv=view==='home'||view==='cards'; document.querySelector('main').hidden = hv;
   $('homeView').hidden = view!=='home'; $('sFlag').style.visibility = hv?'':'hidden'; document.body.classList.toggle('vhome',hv);
-  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards(); $('cmFav').style.display = view==='cards'?'none':''; try{ tkSync(); }catch(e){}
+  $('cardsView').hidden = view!=='cards'; if(view==='cards') renderCards(); try{ custMenuSync(); }catch(e){} try{ tkSync(); }catch(e){}
   if(view==='home') renderHome();
   const pv=view==='prices', iv=view==='purchase'||view==='sale', bv=view==='budget', ev=view==='expenses', cv=view==='customers', ov=view==='orders', kv=view==='cash';
   $('cashView').hidden=!kv; if(kv){ $('empty').hidden=true; renderCash(); }
@@ -2204,13 +2210,14 @@ function togFav(id){ FAV.has(id)?FAV.delete(id):FAV.add(id); try{localStorage.se
 $('hQ').addEventListener('input',()=>renderHome()); $('hSort').addEventListener('change',()=>renderHome());
 $('hFav').onclick=()=>{FAVONLY=!FAVONLY; renderHome();};
 // customer corner menu (قائمتي): favourites (+ my orders in the online edition)
-function custMenuSync(){ const n=FAV.size; $('cmFavN').textContent=FAVONLY?'عرض الكل':(n?n+' منتج':''); $('cmFav').classList.toggle('on',FAVONLY);
-  $('cmFav').firstElementChild.textContent=(FAVONLY?'♥':'♡')+' المفضلة'; const d=$('custDot'); if(d){ d.style.display=n?'block':'none'; d.textContent=n; } }
+function custMenuSync(){ let n=FAV.size, on=FAVONLY; try{ if(view==='cards'){ n=cfavGet().length; on=CDFAV; } }catch(e){} $('cmFavN').textContent=n?String(n):''; $('cmFav').classList.toggle('on',on);
+  $('cmFav').firstElementChild.textContent=(on?'♥':'♡')+' المفضلة'; const d=$('custDot'); if(d){ d.style.display=n?'block':'none'; d.textContent=n; } }
 $('custBtn').onclick=e=>{ e.stopPropagation(); const m=$('custMenu'); if(m.classList.contains('open')){m.classList.remove('open');return;}
   custMenuSync(); const r=$('custBtn').getBoundingClientRect(); m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8,r.left)+'px'; m.classList.add('open'); };
 document.addEventListener('click',e=>{ const m=$('custMenu'); if(m.classList.contains('open')&&!e.target.closest('#custMenu'))m.classList.remove('open'); });
 window.addEventListener('scroll',()=>$('custMenu').classList.remove('open'),{passive:true});
-$('cmFav').onclick=()=>{ $('custMenu').classList.remove('open'); if(PDP.p)closePdp(); FAVONLY=!FAVONLY; renderHome(); custMenuSync(); window.scrollTo({top:0,behavior:'smooth'}); if(FAVONLY&&!FAV.size)toast('لم تضيفي منتجات للمفضلة بعد — اضغطي ♡ على أي منتج'); };
+$('hActs').appendChild($('custMenu'));
+$('cmFav').onclick=()=>{ $('custMenu').classList.remove('open'); if(view==='cards'){ CDFAV=!CDFAV; CDPICKS=null; renderCards(); custMenuSync(); window.scrollTo({top:0,behavior:'smooth'}); if(CDFAV&&!cfavGet().length) toast('لم تضيفي تصاميم للمفضلة بعد — اضغطي ♡ على أي تصميم'); return; } if(PDP.p)closePdp(); FAVONLY=!FAVONLY; renderHome(); custMenuSync(); window.scrollTo({top:0,behavior:'smooth'}); if(FAVONLY&&!FAV.size)toast('لم تضيفي منتجات للمفضلة بعد — اضغطي ♡ على أي منتج'); };
 const PDP={p:null,frames:[],q:1};
 async function openPdp(p){ PDP.p=p; PDP.q=1; PDP.frames=p.photo?[p.photo]:[]; drawPdp(); $('pdpWrap').classList.add('open'); window.scrollTo(0,0);
   if(window.STOREFILE){ try{history.replaceState(null,'','#p='+p.id);}catch(e){} }
@@ -3351,7 +3358,7 @@ function topOrdered(){ return CARDS.filter(c=>(c.orders||0)>0).sort((a,b)=>(b.or
 async function cardCfg(){ if(CDCFG)return CDCFG; CDCFG={pkgs:[],sham:'',depNote:''}; try{ if(CDB){ const x=await CDB.doc('appowner/cardcfg').get(); if(x.exists) CDCFG={...CDCFG,...x.data()}; } }catch(e){} return CDCFG; }
 async function cardGal(c){ if(!c||!c.gal||!CDB)return []; if(c.__gal)return c.__gal; const out=[]; for(let i=0;i<c.gal;i++){ try{ const x=await CDB.doc('appowner/cg_'+c.id+'_'+i).get(); if(x.exists&&x.data().img) out.push(x.data().img); }catch(e){} } c.__gal=out; return out; }
 function cardsToolsHTML(own){ if(own) return `<button type="button" id="tAdd">➕ إضافة تصميم</button><button type="button" id="tDash">📊 لوحة البطاقات</button><button type="button" id="tWeek">🖼️ بوست الأسبوع</button><button type="button" id="tSet">⚙️ إعدادات البطاقات</button>${window.FBMODE?'<button type="button" id="tCv">🔗 ربط Canva</button>':''}`;
-  const n=cfavGet().length; return `<button type="button" id="tFav" class="${CDFAV?'on':''}">♡ المفضلة${n?' ('+n+')':''}</button>${CDFAV&&n?'<button type="button" id="tFavSh">📤 مشاركة المفضلة</button>':''}`; }
+  const n=cfavGet().length; return CDFAV&&n?'<button type="button" id="tFavSh">📤 مشاركة المفضلة</button>':''; }
 let HEROT=null;
 function renderHero(own){ const box=$('cdHero'); let L=CARDS.filter(c=>c.featured&&c.photo); if(!L.length) L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.orders||0)-(a.orders||0)||(b.created||0)-(a.created||0)).slice(0,5);
   L=L.slice(0,6); box.hidden=!L.length||CDFAV||!!CDPICKS; clearInterval(HEROT); if(box.hidden)return;
@@ -3396,7 +3403,7 @@ async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hi
   box.hidden=!msgs.length; box.innerHTML=msgs.join('<br>'); }
 function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
-  $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=false;
+  $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
   renderHero(own); if(own){ syncCardCounts(); renderRemind(); } else $('cdRemind').hidden=true;
   const pickMode=!!CDPICKS||CDFAV; $('cdTabs').style.opacity=pickMode?.45:1;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB&&!pickMode?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
@@ -3410,7 +3417,7 @@ function renderCards(){
 }
 $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; renderCards(); };
 $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()&&e.target.closest('[data-igp]')){ e.stopPropagation(); cardIgPost(c); return; }
-  if(!cardOwner()&&e.target.closest('[data-fav]')){ e.stopPropagation(); let f=cfavGet(); f=f.includes(c.id)?f.filter(x=>x!==c.id):[c.id,...f]; cfavSet(f); if(!f.includes(c.id)&&CDFAV){ renderCards(); return; } e.target.closest('[data-fav]').textContent=f.includes(c.id)?'♥':'♡'; $('cdTools').innerHTML=cardsToolsHTML(false); toast(f.includes(c.id)?'أُضيف للمفضلة ♥':'أُزيل من المفضلة'); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
+  if(!cardOwner()&&e.target.closest('[data-fav]')){ e.stopPropagation(); let f=cfavGet(); f=f.includes(c.id)?f.filter(x=>x!==c.id):[c.id,...f]; cfavSet(f); if(!f.includes(c.id)&&CDFAV){ renderCards(); return; } e.target.closest('[data-fav]').textContent=f.includes(c.id)?'♥':'♡'; $('cdTools').innerHTML=cardsToolsHTML(false); $('cdTools').hidden=!$('cdTools').innerHTML; custMenuSync(); toast(f.includes(c.id)?'أُضيف للمفضلة ♥':'أُزيل من المفضلة'); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // ---------- Instagram post from a design ----------
 const CARDS_LINK='https://rosalinesyria26.github.io/rosaline/app.html?cards';
 async function cardPostImage(c){ const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
@@ -4038,8 +4045,8 @@ render();
     $('okShWa').onclick=()=>shareImg('wa'); $('okShIg').onclick=()=>shareImg('ig');
     $('okMine').onclick=()=>{ $('okWrap').style.display='none'; openMine(); };
     // my orders
-    const cm=$('custMenu'); const mb=document.createElement('button'); mb.type='button'; mb.id='cmMine'; mb.setAttribute('role','menuitem'); mb.innerHTML='<span>📦 طلباتي</span><small id="cmMineN"></small>'; cm.insertBefore(mb,cm.firstChild);
-    window.myBtn=()=>{ const n=myGet().length; $('cmMineN').textContent=n?n+' طلب':''; }; myBtn();
+    const cm=$('custMenu'); const mb=document.createElement('button'); mb.type='button'; mb.id='cmMine'; mb.setAttribute('role','menuitem'); mb.innerHTML='<span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/><path d="m7.5 5.5 9 5"/></svg>طلباتي</span><small id="cmMineN"></small>'; cm.insertBefore(mb,cm.firstChild);
+    window.myBtn=()=>{ const n=myGet().length; $('cmMineN').textContent=n?String(n):''; }; myBtn();
     mb.onclick=()=>{ cm.classList.remove('open'); openMine(); }; $('myClose').onclick=()=>{ $('myWrap').style.display='none'; unsubs.forEach(u=>u()); unsubs=[]; };
   }
   let unsubs=[];
