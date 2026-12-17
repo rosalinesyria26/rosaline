@@ -2138,6 +2138,7 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
   toast('جاري تجهيز طلب الشراء…'); oiVia=via; oiNo=orderNo();
   try{ oiBlob=await orderImage(oiNo); }catch(err){ console.warn(err); oiBlob=null; }
   if(!oiBlob){toast('تعذّر تجهيز الصورة');return;}
+  try{ window.rzLocalOrder&&rzLocalOrder(oiNo,via); }catch(err){}
   { // order issued: empty the cart (stock changes only via sales invoices)
     CART={}; cartSave(); try{localStorage.removeItem('rz_cpn');}catch(e){}
     if(SNAP&&Array.isArray(SNAP.items)&&CATMODE) items=applyHolds(SNAP.items.slice());
@@ -2156,6 +2157,24 @@ async function sendOrder(e,via){ e.preventDefault(); if(!cartLines().length){toa
   $('oiWrap').classList.add('open'); $('oiWrap').scrollTop=0;
   CPN=null; $('ctCode').value=''; $('ctCodeSt').textContent='';
 }
+// «طلباتي» for the WhatsApp/Instagram store (orders kept on this phone)
+(function(){ if(window.FBMODE)return; const cm=$('custMenu'); if(!cm)return;
+  const KEY='rz_localorders', get=()=>{ try{ return JSON.parse(localStorage.getItem(KEY)||'[]')||[]; }catch(e){ return []; } }, put=a=>{ try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,30))); }catch(e){} };
+  const mb=document.createElement('button'); mb.type='button'; mb.id='cmMine'; mb.setAttribute('role','menuitem');
+  mb.innerHTML='<span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/><path d="m7.5 5.5 9 5"/></svg>طلباتي</span><small id="cmMineN"></small>';
+  cm.insertBefore(mb,cm.firstChild);
+  const sync=()=>{ const n=get().length; $('cmMineN').textContent=n?String(n):''; }; sync();
+  window.rzLocalOrder=(no,via)=>{ const L=cartLines(), T=cartTotal(); const a=get(); a.unshift({no,at:Date.now(),via,lines:L.map(l=>({name:l.p.name,code:l.p.code||'',q:l.q,pr:cPrice(l.p)})),total:T.t||0,unk:!!T.unk,cpn:CPN?CPN.code+' ('+CPN.pct+'%)':''}); put(a); sync(); };
+  const draw=()=>{ const a=get(); cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand);display:flex;align-items:center;gap:6px">${mb.querySelector('svg').outerHTML} طلباتي</h3><div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">الطلبات التي أرسلتِها من هذا الهاتف. للاستفسار عن أي طلب اضغطي «متابعة على واتساب».</div>
+    ${a.length?a.map((o,i)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b dir="ltr" style="color:var(--brand)">${esc(o.no)}</b><span style="font-size:12px;color:var(--muted)">${new Date(o.at).toLocaleString('ar')}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">أُرسل عبر ${o.via==='ig'?'إنستغرام':'واتساب'}${o.cpn?' · كود الخصم '+esc(o.cpn):''}</div>
+      <div style="margin-top:8px;font-size:13.5px">${o.lines.map(l=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(l.name)}${l.code?` <small dir="ltr" style="color:var(--muted)">${esc(l.code)}</small>`:''} ×${l.q}</span><span>${l.pr!=null?fmtS(l.pr*l.q)+' ل.س':'—'}</span></div>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px;font-weight:700"><span>الإجمالي</span><span>${o.total?fmtS(o.total)+' ل.س':'—'}${o.unk?' +':''}</span></div>
+      <div style="display:flex;gap:6px;margin-top:10px"><a href="https://wa.me/${STORE_WA_NO}?text=${encodeURIComponent('مرحباً روزالين 🌸 أستفسر عن طلبي رقم '+o.no)}" target="_blank" rel="noopener" style="flex:1;margin:0;background:#1f9d55;color:#fff;font-weight:700;display:block;padding:10px;font-size:13.5px;text-align:center;text-decoration:none;border-radius:12px">💬 متابعة على واتساب</a><button type="button" data-lod="${i}" style="flex:none;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-family:inherit;cursor:pointer">🗑️</button></div></div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px 0">لا توجد طلبات بعد.</div>'}`);
+    $('cxBody').onclick=e=>{ const b=e.target.closest('[data-lod]'); if(!b)return; const a2=get(); a2.splice(Number(b.dataset.lod),1); put(a2); sync(); draw(); }; };
+  mb.onclick=()=>{ cm.classList.remove('open'); draw(); };
+})();
 $('ctWa').addEventListener('click',e=>sendOrder(e,'wa'));
 $('ctIg').addEventListener('click',e=>sendOrder(e,'ig'));
 $('oiClose').onclick=()=>$('oiWrap').classList.remove('open');
