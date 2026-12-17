@@ -8,8 +8,8 @@
 //   GET  /login?key=APP_KEY   → connect your Canva account (open once in the browser)
 //   GET  /callback            → Canva sends you back here (register this URL in Canva)
 //   GET  /status?key=APP_KEY  → is Canva connected?
-//   POST /autofill            → {key, template, data:{name:value}} → {edit_url, png}
-//   GET  /png?key=..&u=..     → returns the exported PNG (Canva download links can't be read by the app directly)
+//   POST /autofill            → {key, template, data:{name:value}, format:'png'|'mp4'} → {edit_url, png | video}
+//   GET  /png?key=..&u=..     → returns the exported PNG or MP4 (Canva download links can't be read by the app directly)
 
 const API = 'https://api.canva.com/rest/v1';
 const SCOPES = 'brandtemplate:meta:read brandtemplate:content:read design:content:read design:content:write design:meta:read asset:read asset:write';
@@ -85,7 +85,7 @@ export default {
       if (p === '/png') {
         if (url.searchParams.get('key') !== env.APP_KEY) return json({ ok: false, error: 'bad_key' }, 403);
         const u = new URL(url.searchParams.get('u') || '');
-        if (u.protocol !== 'https:') return json({ ok: false, error: 'bad_url' }, 400);
+        if (u.protocol !== 'https:' || !/(^|\.)canva(-[a-z]+)?\.com$|amazonaws\.com$|cloudfront\.net$/.test(u.hostname)) return json({ ok: false, error: 'bad_url' }, 400);
         const r = await fetch(u.toString());
         return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', ...CORS } });
       }
@@ -108,13 +108,23 @@ export default {
         const design = (done.result && done.result.design) || {};
         const edit = design.url || (design.urls && design.urls.edit_url) || '';
         const did = design.id || ((edit.match(/\/design\/([^/]+)/) || [])[1]) || '';
-        let png = '';
+        let png = '', video = '', exportError = '';
         if (did) {
-          const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: { type: 'png', export_quality: 'regular' } }) });
-          const exd = await poll(env, '/exports/' + ex.job.id);
-          png = (exd.urls && exd.urls[0]) || '';
+          try {
+            if (b.format === 'mp4') { // video invitation: try portrait first, then landscape
+              let exd = null;
+              for (const q of ['vertical_1080p', 'horizontal_1080p']) {
+                try { const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: { type: 'mp4', quality: q } }) }); exd = await poll(env, '/exports/' + ex.job.id, 100); break; } catch (e) { exportError = String(e.message || e); }
+              }
+              video = (exd && exd.urls && exd.urls[0]) || '';
+            } else {
+              const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: { type: 'png', export_quality: 'regular' } }) });
+              const exd = await poll(env, '/exports/' + ex.job.id);
+              png = (exd.urls && exd.urls[0]) || '';
+            }
+          } catch (e) { exportError = String(e.message || e); }
         }
-        return json({ ok: true, edit_url: edit, png, missing, filled: Object.keys(data) });
+        return json({ ok: true, edit_url: edit, png, video, export_error: (png || video) ? '' : exportError, missing, filled: Object.keys(data) });
       }
       return json({ ok: true, service: 'rosaline-canva' });
     } catch (e) {
