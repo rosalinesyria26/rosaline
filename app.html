@@ -16,12 +16,12 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:16px}
 button,input,select{font:inherit;color:inherit}
-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.6'%3E%3Crect x='20' y='20' width='56' height='56'/%3E%3Crect x='20' y='20' width='56' height='56' transform='rotate%2845 48 48%29'/%3E%3Cpath d='M0 48h8M88 48h8M48 0v8M48 88v8M0 0l8 8M96 0l-8 8M0 96l8-8M96 96l-8-8'/%3E%3Ccircle cx='48' cy='48' r='13'/%3E%3C/g%3E%3C/svg%3E") center/96px 96px repeat,linear-gradient(100deg,#87a29a 0%,#89a99f 55%,#8cada3 100%);color:#fff;padding:8px 14px 8px;position:sticky;top:0;z-index:5;overflow:hidden;border-bottom:3px solid var(--brand);isolation:isolate}
-#hdrLogo{mix-blend-mode:normal!important}
+header{background:#fff;color:var(--ink);padding:8px 14px 8px;position:sticky;top:0;z-index:5;overflow:hidden;border-bottom:1px solid var(--line);isolation:isolate}
+#hdrLogo{mix-blend-mode:multiply}
 .semb{height:46px;width:auto;flex:none;margin-inline:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
-header .burger{border-color:rgba(255,255,255,.85)}header .burger span{background:#fff}
-header .custbtn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.85);color:#fff}
-header .bkbtn{border-color:#fff;color:#fff}
+header .burger{border-color:var(--brand)}header .burger span{background:var(--brand)}
+header .custbtn{background:#fff;border-color:var(--brand);color:var(--brand)}
+header .bkbtn{border-color:var(--brand);color:var(--brand)}
 body.vhome header{border-bottom:0;padding-bottom:0}
 .tk{display:none;margin:8px -14px 0;border-top:1.5px solid var(--brand);border-bottom:1.5px solid var(--brand);background:#fff;overflow:hidden;direction:ltr;height:27px;position:relative}
 body.vhome .tk{display:block}
@@ -34,7 +34,7 @@ body.vhome .tk{display:block}
 @media (prefers-reduced-motion:reduce){.tk-track{animation-duration:60s}}
 header h1{margin:0;font-size:20px;font-weight:700}
 .bkbtn{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
-header .sub{opacity:.9;color:#dfeee8;font-size:13px;margin-top:2px}
+header .sub{opacity:.9;color:var(--muted);font-size:13px;margin-top:2px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:rgba(9,67,99,.10);backdrop-filter:blur(1px);color:var(--brand);border-radius:12px;padding:8px 10px}
 .stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
@@ -203,16 +203,16 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdtools button{flex:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .cdtools button.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .cdremind{background:#fff7e6;border:1px solid #f0d49a;color:#7a5200;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}
-.cdhero{position:relative;margin:0 0 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#87a29a,#8cada3);box-shadow:0 8px 24px rgba(15,70,54,.25)}
+.cdhero{position:relative;margin:0 0 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#fbf7ef,#f2e9d8);border:1px solid #eadfc9;box-shadow:0 8px 24px rgba(120,95,50,.12)}
 .cdhero .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.cdhero .trk::-webkit-scrollbar{display:none}
-.cdhero .sl{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;gap:14px;padding:16px;box-sizing:border-box;cursor:pointer;color:#fff;text-align:right}
+.cdhero .sl{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;gap:14px;padding:16px;box-sizing:border-box;cursor:pointer;color:var(--ink);text-align:right}
 .cdhero .sl img{width:38%;max-width:170px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:3px solid var(--gold2);box-shadow:0 6px 18px rgba(0,0,0,.35);flex:none}
-.cdhero .sl b{display:block;font-family:"El Messiri",sans-serif;font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(15,70,54,.45)}.cdhero .sl span{font-size:13px;opacity:.9}
-.cdhero .sl .cta{display:inline-block;margin-top:10px;background:var(--gold2);color:#0f4636;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
-.cdhero .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px}.cdhero .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4)}.cdhero .dots i.on{background:var(--gold2);width:16px;border-radius:3px}
+.cdhero .sl b{display:block;font-family:"El Messiri",sans-serif;font-size:20px;color:var(--brand)}.cdhero .sl span{font-size:13px;opacity:.9}
+.cdhero .sl .cta{display:inline-block;margin-top:10px;background:var(--gold2);color:var(--brand);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+.cdhero .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px}.cdhero .dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.15)}.cdhero .dots i.on{background:var(--gold2);width:16px;border-radius:3px}
 .cdfilt{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 12px;scrollbar-width:none}.cdfilt::-webkit-scrollbar{display:none}
 .cdfilt button{flex:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:12.5px;cursor:pointer}
-.cdfilt button.on{background:#87a29a;border-color:#0f4636;color:#fff}.cdfilt .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
+.cdfilt button.on{background:var(--brand);border-color:var(--brand);color:#fff}.cdfilt .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 .cdpick{background:linear-gradient(90deg,#fdf3df,#fff);border:1px solid #efd9a8;border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 .cdpick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-family:inherit;font-size:12px;cursor:pointer}
 .cdcard{animation:cdIn .45s both}.cdcard:active{transform:scale(.97)}.cdcard{transition:transform .15s,box-shadow .2s}.cdcard:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
@@ -239,25 +239,25 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cxbox{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;position:relative}
 @media(min-width:640px){.cxbox{border-radius:20px}}
 .cxtbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.cxtbl td,.cxtbl th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.cxtbl th{color:var(--muted);font-weight:600}
-.cxkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.cxkpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.cxkpi b{display:block;font-size:20px;color:#0f4636}.cxkpi span{font-size:12px;color:var(--muted)}
+.cxkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.cxkpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.cxkpi b{display:block;font-size:20px;color:#094363}.cxkpi span{font-size:12px;color:var(--muted)}
 .cxbar{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .myx{margin-top:10px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13.5px}.myx img{width:100%;border-radius:10px;margin-top:6px}.myx .row{display:flex;gap:6px;margin-top:8px}.myx .row button,.myx .bt{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:700;cursor:pointer;font-size:13px}
 .myx .ok{background:#1f7a45!important;color:#fff;border-color:#1f7a45!important}.myx textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit;min-height:60px}
 /* splash */
-#rzSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 40%,#8cada3,#87a29a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
-#rzSplash img{width:150px;animation:spIn 1s ease both}#rzSplash div{color:var(--gold2);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
+#rzSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 40%,#fff,#f6f0e4 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
+#rzSplash img{width:170px;mix-blend-mode:multiply;animation:spIn 1s ease both}#rzSplash div{color:var(--brand);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
 @keyframes spIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 /* digital invitation page */
 #ivPage{position:fixed;inset:0;z-index:80;overflow:auto;background:radial-gradient(circle at 50% 0,#fffaf1,#f3e9d8);color:#3d2f1d;text-align:center}
 #ivPage .in{max-width:480px;margin:0 auto;padding:22px 18px 40px}
 #ivPage h1{font-family:"Aref Ruqaa","El Messiri",serif;font-size:40px;margin:14px 0 4px;color:#7a5a1e;line-height:1.3}
 #ivPage .sub{font-size:16px;color:#6d5b3e}
-#ivPage .cd{display:flex;justify-content:center;gap:8px;margin:18px 0}#ivPage .cd div{background:#fff;border:1px solid #ecd9b4;border-radius:12px;padding:10px 6px;min-width:62px;box-shadow:0 4px 12px rgba(122,90,30,.08)}#ivPage .cd b{display:block;font-size:24px;color:#0f4636}#ivPage .cd span{font-size:11px;color:#8a7650}
+#ivPage .cd{display:flex;justify-content:center;gap:8px;margin:18px 0}#ivPage .cd div{background:#fff;border:1px solid #ecd9b4;border-radius:12px;padding:10px 6px;min-width:62px;box-shadow:0 4px 12px rgba(122,90,30,.08)}#ivPage .cd b{display:block;font-size:24px;color:#094363}#ivPage .cd span{font-size:11px;color:#8a7650}
 #ivPage .info{display:grid;gap:8px;margin:10px 0 16px}#ivPage .info div{background:#fff;border:1px solid #ecd9b4;border-radius:12px;padding:10px;font-size:15px}
 #ivPage .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ivPage .acts a,#ivPage .acts button{display:block;padding:12px;border-radius:12px;border:1px solid #d9c39e;background:#fff;color:#3d2f1d;text-decoration:none;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
 #ivPage .rsvp{margin-top:18px;background:#fff;border:1px solid #ecd9b4;border-radius:16px;padding:14px;text-align:right}#ivPage .rsvp input,#ivPage .rsvp select,#ivPage .rsvp textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #e3d3b5;font-family:inherit;font-size:15px;margin-top:6px}
 #ivPage .rsvp .yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#ivPage .rsvp .yn button{padding:12px;border-radius:12px;border:0;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
-#ivPage .foot{margin-top:24px;font-size:12px;color:#8a7650}#ivPage .foot a{color:#0f4636;font-weight:700}
+#ivPage .foot{margin-top:24px;font-size:12px;color:#8a7650}#ivPage .foot a{color:#094363;font-weight:700}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -914,7 +914,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
 window.FB_VER='14.0'; (function(){ try{ const cards=/[?&]cards/.test(location.search), h=document.head; const l=document.createElement('link'); l.rel='manifest'; l.href=cards?'manifest-cards.json':'manifest-store.json'; h.appendChild(l);
-  const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-192.png'; h.appendChild(ai); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#87a29a'; h.appendChild(tc);
+  const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-192.png'; h.appendChild(ai); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#ffffff'; h.appendChild(tc);
   const am=document.createElement('meta'); am.name='apple-mobile-web-app-capable'; am.content='yes'; h.appendChild(am); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} })(); window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search)||(!!localStorage.getItem('rz_admin')&&!window.FB_ADMINURL);
@@ -1979,7 +1979,7 @@ $('bkPdf').onclick=()=>{
   exportPagesPDF(pages,`روزالين-نسخة-احتياطية-${stamp()}.pdf`);
 };
 
-$('hdrLogo').src=LOGO_W;
+$('hdrLogo').src=LOGO;
 // ---------- one-time product import (seed.json beside the page) ----------
 async function applySeed(uid){
   let seed=null;
@@ -3416,16 +3416,15 @@ const CARDS_LINK='https://rosalinesyria26.github.io/rosaline/app.html?cards';
 async function cardPostImage(c){ const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
   try{ await document.fonts.load('700 60px "IBM Plex Sans Arabic"'); await document.fonts.load('700 60px "Amiri"'); }catch(e){}
   const F=(w,sz,f)=>`${w} ${sz}px "${f||'IBM Plex Sans Arabic'}", sans-serif`;
-  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#87a29a'); g.addColorStop(.55,'#89a99f'); g.addColorStop(1,'#8cada3'); x.fillStyle=g; x.fillRect(0,0,W,H);
-  x.strokeStyle='rgba(255,255,255,.07)'; x.lineWidth=2; for(let yy=0;yy<H;yy+=120)for(let xx=0;xx<W;xx+=120){ x.strokeRect(xx+30,yy+30,60,60); x.save(); x.translate(xx+60,yy+60); x.rotate(Math.PI/4); x.strokeRect(-30,-30,60,60); x.restore(); }
-  let y=50; const lg=await ldImg(LOGO_W); if(lg){ const lh=100, lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,y,lw,lh); y+=lh+26; }
-  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#e8c66a'; x.font=F(700,44,'Amiri'); x.fillText('💌 '+c.type,W/2,y+36); y+=70;
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#fdfaf4'); g.addColorStop(1,'#f3ebdc'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  let y=50; const lg=await ldImg(LOGO); if(lg){ const lh=100, lw=lg.width*lh/lg.height; x.save(); x.globalCompositeOperation='multiply'; x.drawImage(lg,(W-lw)/2,y,lw,lh); x.restore(); y+=lh+26; }
+  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#094363'; x.font=F(700,44,'Amiri'); x.fillText('💌 '+c.type,W/2,y+36); y+=70;
   const im=await ldImg(c.photo); const foot=300; if(im){ const maxH=H-y-foot, maxW=W-200; let ph=maxH, pw=ph*im.width/im.height; if(pw>maxW){ pw=maxW; ph=pw*im.height/im.width; } const px=(W-pw)/2;
-    x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=44; x.beginPath(); x.roundRect(px-14,y-14,pw+28,ph+28,30); x.fill(); x.restore();
+    x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(120,95,50,.25)'; x.shadowBlur=44; x.beginPath(); x.roundRect(px-14,y-14,pw+28,ph+28,30); x.fill(); x.restore();
     x.save(); x.beginPath(); x.roundRect(px,y,pw,ph,22); x.clip(); x.drawImage(im,px,y,pw,ph); x.restore(); y+=ph+56; }
-  if(c.code){ x.fillStyle='#fff'; x.font=F(700,44); x.direction='ltr'; x.fillText(c.code,W/2,y+16); x.direction='rtl'; }
-  const fy=H-150, bw=560, bh=84; x.fillStyle='#e8c66a'; x.beginPath(); x.roundRect((W-bw)/2,fy,bw,bh,bh/2); x.fill(); x.fillStyle='#0f4636'; x.font=F(700,42); x.fillText('اطلبي تصميمك الآن',W/2,fy+56);
-  x.fillStyle='rgba(255,255,255,.92)'; x.font=F(600,32); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-34);
+  if(c.code){ x.fillStyle='#094363'; x.font=F(700,44); x.direction='ltr'; x.fillText(c.code,W/2,y+16); x.direction='rtl'; }
+  const fy=H-150, bw=560, bh=84; x.fillStyle='#e8c66a'; x.beginPath(); x.roundRect((W-bw)/2,fy,bw,bh,bh/2); x.fill(); x.fillStyle='#094363'; x.font=F(700,42); x.fillText('اطلبي تصميمك الآن',W/2,fy+56);
+  x.fillStyle='#094363'; x.font=F(600,32); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-34);
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.93)); }
 function cardCaption(c){ return `💌 ${c.type}${c.code?' — '+c.code:''}\nنصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاختاري تصميمك واطلبيه من هنا: ${CARDS_LINK}\nأو راسلينا واتساب ${STORE_WA_NO.replace(/^963/,'0')}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`; }
 async function cardIgPost(c){ if(c.vid){ $('cdBody').innerHTML='<div style="text-align:center;padding:40px 0;color:var(--muted)" id="igvp">جاري تجهيز الفيديو…</div>'; $('cdWrap').classList.add('open');
@@ -3595,14 +3594,14 @@ async function cardsDash(){ cxOpen('<div style="text-align:center;padding:30px;c
 async function weeklyPost(){ const L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.featured?1:0)-(a.featured?1:0)||(b.orders||0)-(a.orders||0)||(b.created||0)-(a.created||0)).slice(0,4);
   if(!L.length){ toast('أضف تصاميم أولاً'); return; } cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري تجهيز البوست…</div>');
   const W=1080,H=1350,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); try{ await document.fonts.load('700 60px "El Messiri"'); }catch(e){}
-  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#87a29a'); g.addColorStop(1,'#8cada3'); x.fillStyle=g; x.fillRect(0,0,W,H);
-  const lg=await ldImg(LOGO_W); if(lg){ const lh=90,lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,40,lw,lh); }
-  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#e8c66a'; x.font='700 52px "El Messiri", sans-serif'; x.fillText('تصاميم الأسبوع 💌',W/2,200);
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#fdfaf4'); g.addColorStop(1,'#f3ebdc'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  const lg=await ldImg(LOGO); if(lg){ const lh=90,lw=lg.width*lh/lg.height; x.save(); x.globalCompositeOperation='multiply'; x.drawImage(lg,(W-lw)/2,40,lw,lh); x.restore(); }
+  x.direction='rtl'; x.textAlign='center'; x.fillStyle='#094363'; x.font='700 52px "El Messiri", sans-serif'; x.fillText('تصاميم الأسبوع 💌',W/2,200);
   const gw=440,gh=520,gx=[W/2+20,W/2-20-gw],gy=[250,250+gh+30];
   for(let i=0;i<L.length;i++){ const im=await ldImg(L[i].photo); const px=i%2===0?gx[0]:gx[1], py=gy[Math.floor(i/2)]; x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=30; x.beginPath(); x.roundRect(px-8,py-8,gw+16,gh+16,22); x.fill(); x.restore();
     if(im){ const r=Math.max(gw/im.width,gh/im.height), sw=gw/r, sh=gh/r; x.save(); x.beginPath(); x.roundRect(px,py,gw,gh,16); x.clip(); x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,px,py,gw,gh); x.restore(); }
-    if(L[i].code){ x.fillStyle='rgba(15,70,54,.85)'; x.beginPath(); x.roundRect(px+gw/2-70,py+gh-56,140,42,21); x.fill(); x.fillStyle='#fff'; x.font='700 26px sans-serif'; x.direction='ltr'; x.fillText(L[i].code,px+gw/2,py+gh-27); x.direction='rtl'; } }
-  x.fillStyle='rgba(255,255,255,.92)'; x.font='600 30px "IBM Plex Sans Arabic", sans-serif'; x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-40);
+    if(L[i].code){ x.fillStyle='rgba(9,67,99,.85)'; x.beginPath(); x.roundRect(px+gw/2-70,py+gh-56,140,42,21); x.fill(); x.fillStyle='#fff'; x.font='700 26px sans-serif'; x.direction='ltr'; x.fillText(L[i].code,px+gw/2,py+gh-27); x.direction='rtl'; } }
+  x.fillStyle='#094363'; x.font='600 30px "IBM Plex Sans Arabic", sans-serif'; x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,H-40);
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92)), url=URL.createObjectURL(blob), f=new File([blob],'rosaline-week.jpg',{type:'image/jpeg'});
   const cap=`💌 تصاميم الأسبوع من روزالين\n${L.map(c=>'• '+c.type+(c.code?' — '+c.code:'')).join('\n')}\nنصمم لك بطاقات أفراحك بكل جمال وحب 🤍\nاطلبي تصميمك: ${CARDS_LINK}\n#دعوات_زفاف #بطاقات_تهنئة #روزالين`;
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🖼️ بوست الأسبوع</h3><img src="${url}" style="width:100%;border-radius:12px"><label>نص المنشور</label><textarea id="wkCap" style="width:100%;min-height:120px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);padding:8px;font-family:inherit">${esc(cap)}</textarea>
@@ -3619,7 +3618,7 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:13px;padding:10px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:13px;padding:10px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button></div>
     <label style="display:block;margin-top:10px;font-size:13px;color:var(--muted)">💬 رسالة تظهر للعميل في «طلباتي»</label><select data-tp style="width:100%;margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit"><option value="">— اختر رداً جاهزاً —</option>${MSG_TPL.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>
     <textarea data-ms style="width:100%;box-sizing:border-box;margin-top:6px;min-height:56px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit">${esc(o.msg||'')}</textarea><button type="button" class="go" data-sm style="margin-top:6px;padding:10px;font-size:14px">إرسال الرسالة للعميل</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button type="button" class="go" data-inv style="margin:0;font-size:13px;padding:10px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة الرقمية':'إنشاء دعوة رقمية'}</button>${o.inv?'<button type="button" class="go" data-rsvp style="margin:0;font-size:13px;padding:10px;background:#0f4636">👥 قائمة الحضور</button>':''}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button type="button" class="go" data-inv style="margin:0;font-size:13px;padding:10px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة الرقمية':'إنشاء دعوة رقمية'}</button>${o.inv?'<button type="button" class="go" data-rsvp style="margin:0;font-size:13px;padding:10px;background:#094363">👥 قائمة الحضور</button>':''}</div>
     ${o.inv?`<div style="font-size:12px;margin-top:6px;word-break:break-all" dir="ltr">${esc(invLink(o.inv))}</div>`:''}`;
   box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
   ex.onclick=async e=>{ const t=e.target;
@@ -3693,17 +3692,17 @@ async function openInvite(id){ const v=$('ivPage'); v.hidden=false; document.bod
     ${at&&at>new Date()?'<div class="cd" id="ivCd"></div>':''}
     <div class="info">${d.dateText?`<div>📅 ${esc(d.dateText)}</div>`:''}${d.hall?`<div>📍 ${esc(d.hall)}</div>`:''}</div>
     <div class="acts">${d.map?`<a href="${esc(d.map)}" target="_blank" rel="noopener">📍 موقع القاعة</a>`:''}${gcal?`<a href="${gcal}" target="_blank" rel="noopener">📅 أضف للتقويم</a>`:''}${at?'<button type="button" id="ivIcs">🗓️ تقويم الهاتف</button>':''}<button type="button" id="ivShare">💬 مشاركة الدعوة</button></div>
-    ${d.rsvp!==false?`<div class="rsvp" id="ivR">${done?`<div style="text-align:center;font-weight:700;color:#0f4636">${done==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`:`<b>هل ستشاركوننا الفرحة؟</b><input id="rvN" placeholder="الاسم"><select id="rvC">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} ${n===1?'شخص':'أشخاص'}</option>`).join('')}</select><textarea id="rvM" placeholder="كلمة للعروسين (اختياري)" style="min-height:60px"></textarea><div class="yn"><button type="button" data-rv="yes" style="background:#0f4636;color:#fff">✅ سأحضر</button><button type="button" data-rv="no" style="background:#f1e6d3;color:#6d5b3e">🙏 أعتذر</button></div>`}</div>`:''}
+    ${d.rsvp!==false?`<div class="rsvp" id="ivR">${done?`<div style="text-align:center;font-weight:700;color:#094363">${done==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`:`<b>هل ستشاركوننا الفرحة؟</b><input id="rvN" placeholder="الاسم"><select id="rvC">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} ${n===1?'شخص':'أشخاص'}</option>`).join('')}</select><textarea id="rvM" placeholder="كلمة للعروسين (اختياري)" style="min-height:60px"></textarea><div class="yn"><button type="button" data-rv="yes" style="background:#094363;color:#fff">✅ سأحضر</button><button type="button" data-rv="no" style="background:#f1e6d3;color:#6d5b3e">🙏 أعتذر</button></div>`}</div>`:''}
     <div class="foot">صُممت بحب من <a href="${CARDS_LINK}">روزالين 💌</a> — صمّمي دعوتك الآن</div></div>`;
   if($('ivCd')){ const tick=()=>{ const ms=at-new Date(); if(ms<=0){ $('ivCd')&&($('ivCd').innerHTML='<div><b>🎉</b><span>اليوم</span></div>'); return; } const dd=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s2=Math.floor(ms%6e4/1e3); if($('ivCd')) $('ivCd').innerHTML=`<div><b>${dd}</b><span>يوم</span></div><div><b>${h}</b><span>ساعة</span></div><div><b>${m}</b><span>دقيقة</span></div><div><b>${s2}</b><span>ثانية</span></div>`; }; tick(); setInterval(tick,1000); }
   if($('ivIcs')) $('ivIcs').onclick=()=>{ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rosaline//AR','BEGIN:VEVENT','UID:'+id+'@rosaline','DTSTAMP:'+fmtCal(new Date())+'Z','DTSTART:'+fmtCal(at),'DTEND:'+fmtCal(new Date(at.getTime()+4*36e5)),'SUMMARY:حفل '+(d.title||''),'LOCATION:'+(d.hall||''),'DESCRIPTION:'+location.href,'END:VEVENT','END:VCALENDAR'].join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='invitation.ics'; document.body.appendChild(a); a.click(); a.remove(); };
   $('ivShare').onclick=async()=>{ const t='💌 '+(d.title||'')+' '+(d.sub||'')+'\n'+location.href; if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
   if($('ivR')) $('ivR').onclick=async e=>{ const b=e.target.closest('[data-rv]'); if(!b)return; const n=$('rvN').value.trim(); if(!n){ toast('اكتب الاسم'); $('rvN').focus(); return; } b.disabled=true;
     try{ await CDB.collection('invites/'+id+'/rsvp').doc().set({name:n.slice(0,60),count:b.dataset.rv==='yes'?Number($('rvC').value):0,status:b.dataset.rv,note:$('rvM').value.trim().slice(0,200),created:Date.now()}); try{ localStorage.setItem('rz_rsvp_'+id,b.dataset.rv); }catch(err){}
-      $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#0f4636">${b.dataset.rv==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`; }catch(err){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } }; }
+      $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#094363">${b.dataset.rv==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`; }catch(err){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } }; }
 function fmtCal(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'; }
 // splash for customers
-(function(){ try{ if(!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO_W}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
+(function(){ try{ if(!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
 // ---------- one-tap design from a card order ----------
 function ldImgX(src){ return new Promise(r=>{ if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
 async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c))||c.photo); if(!base)throw new Error('img');
@@ -4337,23 +4336,22 @@ render();
     async function offImage(kind,txt){ const W=1080, H=kind==='story'?1920:1350, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
       try{ await document.fonts.load('700 60px "IBM Plex Sans Arabic"'); }catch(e){}
       const F=(w,sz)=>`${w} ${sz}px "IBM Plex Sans Arabic", sans-serif`;
-      const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#87a29a'); g.addColorStop(.55,'#89a99f'); g.addColorStop(1,'#8cada3'); x.fillStyle=g; x.fillRect(0,0,W,H);
-      x.strokeStyle='rgba(255,255,255,.07)'; x.lineWidth=2; for(let yy=0;yy<H;yy+=120)for(let xx=0;xx<W;xx+=120){ x.strokeRect(xx+30,yy+30,60,60); x.save(); x.translate(xx+60,yy+60); x.rotate(Math.PI/4); x.strokeRect(-30,-30,60,60); x.restore(); }
-      const top=kind==='story'?150:70; const lg=await ldImg(LOGO_W); let y=top; if(lg){ const lh=kind==='story'?150:120, lw=lg.width*lh/lg.height; x.drawImage(lg,(W-lw)/2,y,lw,lh); y+=lh+40; }
+      const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#fdfaf4'); g.addColorStop(1,'#f3ebdc'); x.fillStyle=g; x.fillRect(0,0,W,H);
+      const top=kind==='story'?150:70; const lg=await ldImg(LOGO); let y=top; if(lg){ const lh=kind==='story'?150:120, lw=lg.width*lh/lg.height; x.save(); x.globalCompositeOperation='multiply'; x.drawImage(lg,(W-lw)/2,y,lw,lh); x.restore(); y+=lh+40; }
       const pv=$('offPh').value, src=pv==='__up'?upImg:((items.find(p=>p.id===pv)||{}).photo||''), im=src?await ldImg(src):null;
       const clean=txt.replace(/https?:\/\/\S+/g,'').replace(/[ \t]+\n/g,'\n').replace(/[ \t]*[:：][ \t]*$/gm,'').trim();
-      x.direction='rtl'; x.textAlign='center'; x.fillStyle='#fff';
+      x.direction='rtl'; x.textAlign='center'; x.fillStyle='#094363';
       const wrap=(t,sz,maxW)=>{ x.font=F(700,sz); const out=[]; t.split('\n').forEach(par=>{ let ln=''; par.split(/\s+/).forEach(w=>{ const tt=ln?ln+' '+w:w; if(x.measureText(tt).width>maxW&&ln){ out.push(ln); ln=w; } else ln=tt; }); out.push(ln); }); return out; };
       const foot=kind==='story'?330:230, avail=H-y-foot; let sz=kind==='story'?66:58, lines, ph=0;
       if(im){ ph=Math.min(kind==='story'?820:560, avail*.62); }
       for(;sz>=34;sz-=4){ lines=wrap(clean,sz,W-150); if(lines.length*sz*1.45<=avail-ph-(im?50:0))break; }
       if(im){ const pw=Math.min(W-160, ph*im.width/im.height), phh=pw*im.height/im.width, px=(W-pw)/2, r=34;
-        x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=40; x.beginPath(); x.roundRect(px-14,y-14,pw+28,phh+28,r+10); x.fill(); x.restore();
+        x.save(); x.fillStyle='#fff'; x.shadowColor='rgba(120,95,50,.25)'; x.shadowBlur=40; x.beginPath(); x.roundRect(px-14,y-14,pw+28,phh+28,r+10); x.fill(); x.restore();
         x.save(); x.beginPath(); x.roundRect(px,y,pw,phh,r); x.clip(); x.drawImage(im,px,y,pw,phh); x.restore(); y+=phh+60; }
-      const bh=lines.length*sz*1.45, ty=im?y:y+Math.max(0,(avail-bh)/2); x.font=F(700,sz); x.fillStyle='#fff'; lines.forEach((l,i)=>x.fillText(l,W/2,ty+sz+i*sz*1.45));
+      const bh=lines.length*sz*1.45, ty=im?y:y+Math.max(0,(avail-bh)/2); x.font=F(700,sz); x.fillStyle='#094363'; lines.forEach((l,i)=>x.fillText(l,W/2,ty+sz+i*sz*1.45));
       const fy=H-foot+(kind==='story'?40:20); x.fillStyle='#e8c66a'; x.font=F(700,kind==='story'?52:46); x.beginPath(); const bw=kind==='story'?560:500, bhh=kind==='story'?104:92; x.roundRect((W-bw)/2,fy,bw,bhh,bhh/2); x.fill();
-      x.fillStyle='#0f4636'; x.fillText('اطلبي الآن 🛍️',W/2,fy+bhh*.66);
-      x.fillStyle='rgba(255,255,255,.92)'; x.font=F(600,kind==='story'?38:34); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,fy+bhh+(kind==='story'?80:70));
+      x.fillStyle='#094363'; x.fillText('اطلبي الآن 🛍️',W/2,fy+bhh*.66);
+      x.fillStyle='#094363'; x.font=F(600,kind==='story'?38:34); x.direction='ltr'; x.fillText('@'+STORE_IG_NAME+'   •   WhatsApp '+STORE_WA_NO.replace(/^963/,'0'),W/2,fy+bhh+(kind==='story'?80:70));
       return await new Promise(r=>c.toBlob(r,'image/png')); }
     function drawOff(){ const t=$('offTxt').value; $('offList').innerHTML=offAll.filter(c=>waNo(c.phone)).slice(0,40).map(c=>`<div class="fxrow"><div class="grow"><b>${offTop.has(c.key)?'⭐ ':''}${esc(c.name)}</b><div class="meta" dir="ltr" style="text-align:right">${esc(c.phone)} · ${fmtS(c.total)}${S}</div></div><a class="btn" style="flex:none;text-decoration:none;color:#1f7a3f;border-color:#bfe3cb" target="_blank" rel="noopener" href="https://wa.me/${waNo(c.phone)}?text=${encodeURIComponent(t)}">إرسال ↗</a></div>`).join('')||'<div class="meta">لا يوجد عملاء بأرقام هواتف بعد.</div>'; } }
   FB.authReady.then(async u=>{ if(u&&isStaff()&&!window.FB_PREVIEW){ const t=setInterval(()=>{ if(UID&&col){ clearInterval(t); owner(); } },300); } else if(window.STOREFILE){ guest(); } });
