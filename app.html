@@ -264,6 +264,16 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #ivPage .rsvp{margin-top:18px;background:#fff;border:1px solid #ecd9b4;border-radius:16px;padding:14px;text-align:right}#ivPage .rsvp input,#ivPage .rsvp select,#ivPage .rsvp textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #e3d3b5;font-family:inherit;font-size:15px;margin-top:6px}
 #ivPage .rsvp .yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#ivPage .rsvp .yn button{padding:12px;border-radius:12px;border:0;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
 #ivPage .foot{margin-top:24px;font-size:12px;color:#8a7650}#ivPage .foot a{color:#094363;font-weight:700}
+
+#rzSel{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center;animation:rzsF .15s}
+#rzSel .sh{background:var(--bg,#fff);width:100%;max-width:520px;max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:10px 12px 18px;box-shadow:0 -8px 30px rgba(0,0,0,.18);animation:rzsU .2s}
+@media(min-width:640px){#rzSel{align-items:center}#rzSel .sh{border-radius:18px}}
+#rzSel .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;font-weight:700;color:var(--brand)}
+#rzSel .hd button{border:0;background:var(--line);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px;flex:none}
+#rzSel .op{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:12px 12px;border:0;border-radius:12px;background:none;font-family:inherit;font-size:15px;color:var(--ink);cursor:pointer;line-height:1.5}
+#rzSel .op:hover{background:rgba(9,67,99,.06)}#rzSel .op.on{background:rgba(9,67,99,.1);font-weight:700;color:var(--brand)}#rzSel .op .ck{margin-inline-start:auto;flex:none}
+#rzSel .op[disabled]{opacity:.4;cursor:default}#rzSel .grp{font-size:12px;color:var(--muted);padding:8px 12px 2px}
+@keyframes rzsF{from{opacity:0}}@keyframes rzsU{from{transform:translateY(30px)}}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -3668,10 +3678,8 @@ async function pickImage(maxW){ return new Promise(res=>{ const i=document.creat
 function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=document.createElement('div'); ex.style.cssText='margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)';
   ex.innerHTML=`${o.pubReply?`<div style="padding:8px 10px;border-radius:10px;margin-bottom:8px;${o.pubReply==='ok'?'background:#e6f4ec;color:#1f7a45':'background:#fff4e5;color:#8a5300'}"><b>${o.pubReply==='ok'?'✅ العميل وافق على المسودة':'✏️ العميل طلب تعديلاً'}</b>${o.pubReplyNote?`<div>${esc(o.pubReplyNote)}</div>`:''}</div>`:''}
     ${o.receipt?`<div style="margin-bottom:8px"><b>💳 إيصال العربون:</b><img src="${o.receipt}" style="width:100%;max-width:260px;border-radius:10px;display:block;margin-top:4px;cursor:zoom-in" data-rc></div>`:''}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:13px;padding:10px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:13px;padding:10px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button></div>
-    <label style="display:block;margin-top:10px;font-size:13px;color:var(--muted)">💬 رسالة تظهر للعميل في «طلباتي»</label><select data-tp style="width:100%;margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit"><option value="">— اختر رداً جاهزاً —</option>${MSG_TPL.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>
-    <textarea data-ms style="width:100%;box-sizing:border-box;margin-top:6px;min-height:56px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit">${esc(o.msg||'')}</textarea><button type="button" class="go" data-sm style="margin-top:6px;padding:10px;font-size:14px">إرسال الرسالة للعميل</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button type="button" class="go" data-inv style="margin:0;font-size:13px;padding:10px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة الرقمية':'إنشاء دعوة رقمية'}</button>${o.inv?'<button type="button" class="go" data-rsvp style="margin:0;font-size:13px;padding:10px;background:#094363">👥 قائمة الحضور</button>':''}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:12.5px;padding:10px 4px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:12.5px;padding:10px 4px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button><button type="button" class="go" data-inv style="margin:0;font-size:12.5px;padding:10px 4px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة':'دعوة رقمية'}</button></div>
+    ${o.inv?'<button type="button" class="go" data-rsvp style="margin-top:6px;font-size:13px;padding:10px;background:#094363">👥 قائمة الحضور</button>':''}
     ${o.inv?`<div style="font-size:12px;margin-top:6px;word-break:break-all" dir="ltr">${esc(invLink(o.inv))}</div>`:''}`;
   box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
   ex.onclick=async e=>{ const t=e.target;
@@ -3679,10 +3687,16 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
     if(t.hasAttribute('data-dr')||t.hasAttribute('data-fn')){ const fin=t.hasAttribute('data-fn'); const img=await pickImage(1300); if(!img)return; t.textContent='جاري الرفع…';
       const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done'}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
       if(await pubUpd(o,upd)){ await ordCol.doc(o.id).update(fin?{finalAt:now,stage,stageAt:now}:{draftAt:now,stage,stageAt:now,pubReply:'',pubReplyNote:''}); toast(fin?'وصل التصميم النهائي للعميل ✓':'وصلت المسودة للعميل ✓'); } renderOrdDet(); return; }
-    if(t.hasAttribute('data-sm')){ const m=ex.querySelector('[data-ms]').value.trim().slice(0,400); if(await pubUpd(o,{msg:m,msgAt:Date.now()})){ await ordCol.doc(o.id).update({msg:m}); toast('وصلت الرسالة للعميل ✓'); } return; }
     if(t.hasAttribute('data-inv')) return openInviteEditor(o);
     if(t.hasAttribute('data-rsvp')) return openRsvpList(o); };
-  ex.querySelector('[data-tp]').onchange=e=>{ const v=e.target.value; if(v!=='') ex.querySelector('[data-ms]').value=MSG_TPL[Number(v)]; }; }
+  // message to the customer: lives in the «order stage» box, above the stage buttons
+  const ms=document.createElement('div'); ms.className='ordmsg';
+  ms.innerHTML=`<h3 style="margin:0 0 6px">💬 رسالة للعميل</h3><div class="meta" style="margin-bottom:6px">تظهر للعميل في «طلباتي».</div><select data-tp data-title="💬 ردود جاهزة للعميل" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);font-family:inherit;background:#fff"><option value="">— اختر رداً جاهزاً —</option>${MSG_TPL.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>
+    <textarea data-ms style="width:100%;box-sizing:border-box;margin-top:6px;min-height:56px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit">${esc(o.msg||'')}</textarea><button type="button" data-sm style="display:block;width:100%;margin-top:6px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;border:0;border-radius:12px;background:var(--brand);color:#fff;cursor:pointer">📨 إرسال الرسالة للعميل</button>
+    <div style="border-top:1px dashed var(--line);margin:12px 0 10px"></div>`;
+  ms.querySelector('[data-tp]').onchange=e=>{ const v=e.target.value; if(v!=='') ms.querySelector('[data-ms]').value=MSG_TPL[Number(v)]; };
+  ms.querySelector('[data-sm]').onclick=async()=>{ const m=ms.querySelector('[data-ms]').value.trim().slice(0,400); if(await pubUpd(o,{msg:m,msgAt:Date.now()})){ await ordCol.doc(o.id).update({msg:m}); toast('وصلت الرسالة للعميل ✓'); } };
+  Promise.resolve().then(()=>{ const st=[...$('ordDet').querySelectorAll('.fxcard')].find(x=>x.querySelector('[data-stg]')); if(st) st.insertBefore(ms,st.firstChild); else box.appendChild(ms); }); }
 // customer replies / receipts arrive here (owner)
 window.onPubOrders=docs=>{ if(!Array.isArray(orders)||!ordCol)return; for(const d of docs){ const x=d.data(), o=orders.find(q=>q.pubId===d.id); if(!o)continue; const up={};
     if((x.replyAt||0)>(o.pubReplyAt||0)){ up.pubReply=x.reply||''; up.pubReplyNote=x.replyNote||''; up.pubReplyAt=x.replyAt; up.replySeen=false; toast(x.reply==='ok'?`✅ ${o.no}: العميل وافق على المسودة`:`✏️ ${o.no}: العميل طلب تعديلاً`); }
@@ -3786,6 +3800,27 @@ function pvWatermark(bm){ const W=bm.width,H=bm.height,cv=document.createElement
   return cv; }
 ldImg(LOGO).then(i=>{ PVLOGO=i; }).catch(()=>{});
 $('pvX').onclick=()=>$('pvWrap').classList.remove('open'); $('pvWrap').onclick=e=>{ if(e.target===$('pvWrap'))$('pvWrap').classList.remove('open'); }; $('pvWrap').oncontextmenu=e=>e.preventDefault();
+
+// ---------- app-styled dropdowns: every <select> opens an in-app sheet instead of the system picker ----------
+(function(){ let down=null;
+  const label=s=>{ if(s.dataset.title)return s.dataset.title; const id=s.id&&document.querySelector('label[for="'+CSS.escape(s.id)+'"]'); if(id)return id.textContent; let p=s.previousElementSibling; for(let i=0;i<3&&p;i++,p=p.previousElementSibling) if(p.tagName==='LABEL'||p.tagName==='B')return p.textContent; const l=s.closest('label'); if(l)return l.textContent.replace(s.textContent,''); return 'اختر'; };
+  function open(s){ const cur=s.value, w=document.createElement('div'); w.id='rzSel';
+    let h=''; [...s.children].forEach(c=>{ if(c.tagName==='OPTGROUP'){ h+=`<div class="grp">${esc(c.label)}</div>`; [...c.children].forEach(o=>h+=opt(o)); } else h+=opt(c); });
+    function opt(o){ return `<button type="button" class="op ${o.value===cur&&o.selected?'on':''}" data-v="${esc(o.value)}" ${o.disabled?'disabled':''}><span>${esc(o.textContent)}</span>${o.value===cur&&o.selected?'<span class="ck">✓</span>':''}</button>`; }
+    w.innerHTML=`<div class="sh" role="listbox"><div class="hd"><span>${esc(String(label(s)).trim().slice(0,60)||'اختر')}</span><button type="button" data-x aria-label="إغلاق">✕</button></div>${h}</div>`;
+    document.body.appendChild(w); const on=w.querySelector('.op.on'); if(on) on.scrollIntoView({block:'center'});
+    const close=()=>w.remove();
+    w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')){ close(); return; } const b=e.target.closest('.op'); if(!b||b.disabled)return;
+      close(); if(s.value!==b.dataset.v){ s.value=b.dataset.v; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } }; }
+  const skip=s=>!s||s.disabled||s.multiple||s.dataset.native!=null||s.size>1;
+  document.addEventListener('pointerdown',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s))return; e.preventDefault(); down=s; },true);
+  document.addEventListener('mousedown',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s))return; e.preventDefault(); },true);
+  document.addEventListener('touchstart',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s))return; e.preventDefault(); down=s; },{capture:true,passive:false});
+  document.addEventListener('pointerup',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s)||s!==down){ down=null; return; } down=null; e.preventDefault(); s.blur(); open(s); },true);
+  document.addEventListener('touchend',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s))return; e.preventDefault(); if(!document.getElementById('rzSel')){ down=null; s.blur(); open(s); } },{capture:true,passive:false});
+  document.addEventListener('click',e=>{ const s=e.target.closest&&e.target.closest('select'); if(skip(s))return; e.preventDefault(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const w=document.getElementById('rzSel'); if(w)w.remove(); return; } const s=document.activeElement; if(s&&s.tagName==='SELECT'&&!skip(s)&&(e.key===' '||e.key==='Enter'||e.key==='ArrowDown'&&e.altKey)){ e.preventDefault(); open(s); } },true);
+  window.rzSelectOpen=open; })();
 // ---------- one-tap design from a card order ----------
 function ldImgX(src){ return new Promise(r=>{ if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
 async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c))||c.photo); if(!base)throw new Error('img');
