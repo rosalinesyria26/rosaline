@@ -60,10 +60,15 @@ async function fillTemplate(env, template, dataIn, title) {
   const ds = await canva(env, '/brand-templates/' + encodeURIComponent(template) + '/dataset');
   const fields = (ds && ds.dataset) || {}, given = {};
   for (const [k, v] of Object.entries(dataIn || {})) if (v != null && String(v).trim()) given[norm(k)] = String(v);
-  const data = {}, missing = [];
+  const data = {}, missing = [], imgs = [];
   for (const [name, f] of Object.entries(fields)) {
+    const v = given[norm(name)];
+    if (f && f.type === 'image') { if (v) imgs.push([name, v]); else missing.push(name); continue; }
     if (f && f.type && f.type !== 'text') continue;
-    const v = given[norm(name)]; if (v) data[name] = { type: 'text', text: v }; else missing.push(name);
+    if (v) data[name] = { type: 'text', text: v }; else missing.push(name);
+  }
+  for (const [name, v] of imgs) { // image field → QR code of the value (e.g. the venue's map link)
+    try { data[name] = { type: 'image', asset_id: await qrAsset(env, v) }; } catch (e) { missing.push(name); }
   }
   if (!Object.keys(data).length) return { error: 'no_matching_fields', template_fields: Object.keys(fields) };
   const job = await canva(env, '/autofills', { method: 'POST', body: JSON.stringify({ brand_template_id: template, title: title || 'Rosaline order', data }) });
@@ -80,6 +85,20 @@ async function exportPng(env, did, height, pro) {
     try { const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: f }) }); const exd = await poll(env, '/exports/' + ex.job.id, 40); return (exd.urls && exd.urls[0]) || ''; } catch (e) { err = String(e.message || e); }
   }
   throw new Error(err || 'export_failed');
+}
+
+// make a QR code PNG for a text/link and upload it to Canva as an asset → asset id
+async function qrAsset(env, text) {
+  const key = 'qr:' + await sha(text), hit = await env.KV.get(key); if (hit) return hit;
+  const img = await fetch('https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=12&format=png&data=' + encodeURIComponent(text));
+  if (!img.ok) throw new Error('qr_failed');
+  const tok = await accessToken(env);
+  const r = await fetch(API + '/asset-uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/octet-stream', 'Asset-Upload-Metadata': JSON.stringify({ name_base64: btoa('Rosaline QR') }) }, body: await img.arrayBuffer() });
+  const d = await r.json().catch(() => ({})); if (!r.ok || !d.job) throw new Error('asset_upload: ' + (d.message || r.status));
+  const job = d.job.status === 'success' ? d.job : await poll(env, '/asset-uploads/' + d.job.id);
+  const id = job.asset && job.asset.id; if (!id) throw new Error('asset_upload: no id');
+  await env.KV.put(key, id, { expirationTtl: 86400 * 30 });
+  return id;
 }
 const okHost = h => /(^|\.)canva(-[a-z]+)?\.com$|amazonaws\.com$|cloudfront\.net$/.test(h);
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
