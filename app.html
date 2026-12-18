@@ -3842,17 +3842,19 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
     const note=(o.note||'').split(/\s+—\s+/).filter(t=>/^ملاحظات\s*:/.test(t)).map(t=>t.replace(/^ملاحظات\s*:\s*/,'')).join('\n');
     const box=document.createElement('div'); box.className='cdcard-ord';
     box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c.photo?`<img src="${c.photo}" alt="" data-big style="width:84px;border-radius:10px;flex:none;cursor:zoom-in">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c.name||c.type)}</b>${c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}
-      <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}<button type="button" class="cp" data-cp="${i}">📋 نسخ</button></span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
-      ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)} <button type="button" class="cp" data-cpn>📋 نسخ</button></div>`:''}</div></div>
-      ${list.length?'<button type="button" class="go" data-cpall style="margin-top:8px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ كل البيانات</button>':''}
-      ${window.FBMODE?'<button type="button" class="go" data-auto style="margin-top:8px;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية في Canva</button>':''}
-      <a class="go" data-canva href="#" rel="noopener" style="margin-top:6px;display:block;text-align:center;text-decoration:none;box-sizing:border-box">🎨 فتح التصميم في تطبيق Canva</a>`;
+      <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
+      ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)}</div>`:''}</div></div>
+      <div class="ordacts" style="display:grid;grid-template-columns:repeat(${window.FBMODE?3:2},1fr);gap:6px;margin-top:10px">
+        ${window.FBMODE?'<button type="button" class="go" data-auto style="margin:0;padding:11px 4px;font-size:13px;white-space:nowrap;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية</button>':''}
+        <a class="go" data-canva href="#" rel="noopener" style="margin:0;padding:11px 4px;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;white-space:nowrap">🎨 Canva</a>
+        <button type="button" class="go" data-cpall style="margin:0;padding:11px 4px;font-size:13px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ</button>
+      </div>`;
     (tb||host.lastElementChild).after(box); ordCardExtras(o,box);
     const ca=box.querySelector('[data-canva]'); cardPriv(c).then(pv=>{ const u=pv&&pv.canva; if(u){ ca.href=canvaAppUrl(u); ca.dataset.ok='1'; if(!/^intent:/.test(ca.href)) ca.target='_blank'; } });
     box.onclick=async e=>{ const t=e.target;
       if(t.dataset.cp!=null){ const x=list[Number(t.dataset.cp)]; if(x&&await copyText(String(x[1]))){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
       if(t.hasAttribute('data-cpn')){ if(await copyText(note)){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); } return; }
-      if(t.hasAttribute('data-cpall')){ if(await copyText(list.map(([k,x])=>k+': '+x).join('\n')+(note?'\nملاحظات: '+note:''))) toast('نُسخت كل البيانات ✓'); return; }
+      if(t.hasAttribute('data-cpall')){ if(!list.length&&!note){ toast('لا توجد بيانات للنسخ'); return; } if(await copyText(list.map(([k,x])=>k+': '+x).join('\n')+(note?'\nملاحظات: '+note:''))){ t.textContent='✓ نُسخ'; setTimeout(()=>t.textContent='📋 نسخ',1500); toast('نُسخت كل البيانات ✓'); } return; }
       if(t.hasAttribute('data-big')&&c.photo){ openViewer({photo:c.photo,name:c.name||c.type}); return; }
       if(t.hasAttribute('data-auto')){ cardAutofill(o,l,c,list); return; }
       if(t.closest('[data-canva]')&&!t.closest('[data-canva]').dataset.ok){ e.preventDefault(); toast('أضف رابط Canva لهذا التصميم من صفحة البطاقات أولاً'); } }; }); };
