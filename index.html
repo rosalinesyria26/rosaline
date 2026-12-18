@@ -559,6 +559,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <label>مفتاح التطبيق (APP_KEY)</label><input id="cvKey" dir="ltr" type="password" autocomplete="off">
   <button type="button" class="go" id="cvSave">💾 حفظ واختبار الاتصال</button><a class="go" id="cvLogin" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;background:#7d2ae8">🔗 ربط حساب Canva (مرة واحدة)</a>
   <div id="cvMsg" style="font-size:13px;margin-top:10px;text-align:center"></div></div></div>
+<div class="cdov" id="pvWrap"><div class="cdbox" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"><button type="button" class="x" id="pvX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">👁️ معاينة تصميمك</h3><div id="pvBody"></div></div></div>
 <div class="cdov" id="dzWrap"><div class="cdbox"><button type="button" class="x" id="dzX">✕</button><h3 style="margin:2px 0 8px;color:var(--brand)">🎨 التصميم</h3><div id="dzBody"></div></div></div>
 <div class="cdov" id="cfWrap"><div class="cdbox"><button type="button" class="x" id="cfX">✕</button>
   <h3 style="margin:2px 0 8px;color:var(--brand)" id="cfTitle">تصميم جديد</h3>
@@ -3386,7 +3387,7 @@ async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hi
 function renderCards(){
   const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
   $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
-  renderHero(own); if(own){ syncCardCounts(); renderRemind(); } else $('cdRemind').hidden=true;
+  renderHero(own); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
   const pickMode=!!CDPICKS||CDFAV; $('cdTabs').style.opacity=pickMode?.45:1;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB&&!pickMode?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   $('cdPick').hidden=!pickMode; if(pickMode) $('cdPick').innerHTML=CDPICKS?'<span>💌 تصاميم مختارة لك</span><button type="button">عرض كل التصاميم</button>':'<span>♡ تصاميمك المفضلة</span><button type="button">رجوع للأقسام</button>';
@@ -3472,8 +3473,9 @@ function openCardOrder(c){ CDCUR=c;
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
+    ${c.pv&&F.length?'<button type="button" class="go" id="coPv" style="background:#fff;color:var(--brand);border:1.5px solid var(--brand)">👁️ مشاهدة التصميم</button>':''}
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
-  $('coGo').onclick=cardOrderGo; $('cdWrap').classList.add('open');
+  $('coGo').onclick=cardOrderGo; if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
   cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
     const gal=$('coGal'), dots=$('coDots'); dots.innerHTML=[0,...g].map((x,i)=>`<i class="${i?'':'on'}"></i>`).join(''); gal.onscroll=()=>{ const k=Math.round(Math.abs(gal.scrollLeft)/gal.clientWidth); [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k)); }; });
   cardCfg().then(cfg=>{ if(CDCUR!==c||!$('coPk')||!(cfg.pkgs||[]).length)return; $('coPk').innerHTML=`<label>اختاري الباقة</label><div class="cdpkgs">${cfg.pkgs.map((p,i)=>`<label class="${i?'':'on'}"><input type="radio" name="coPkg" value="${i}" ${i?'':'checked'}><span><b>${esc(p.name)}${p.price?' — '+esc(p.price):''}</b>${p.desc?`<small>${esc(p.desc)}</small>`:''}</span></label>`).join('')}</div>`;
@@ -3533,7 +3535,7 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
   const id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
   const order=FIELD_SET.map(p=>p.k); const fields=CFF.slice().sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); }).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})}));
-  const d={kind:'card',type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,featured:$('cfFeat').checked,colors:CFTAGS.colors,styles:CFTAGS.styles,gal:CFGAL.length,orders:CFCUR&&CFCUR.orders||0,...(CFCUR&&CFCUR.vid&&!CFVID&&!CFVDEL?{vid:CFCUR.vid}:{}),created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
+  const d={kind:'card',pv:!!$('cfTid').value.trim(),type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,featured:$('cfFeat').checked,colors:CFTAGS.colors,styles:CFTAGS.styles,gal:CFGAL.length,orders:CFCUR&&CFCUR.orders||0,...(CFCUR&&CFCUR.vid&&!CFVID&&!CFVDEL?{vid:CFCUR.vid}:{}),created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
   try{
     if(CFVID){ const buf=await CFVID.arrayBuffer(), n=Math.ceil(buf.byteLength/VCHUNK);
@@ -3546,6 +3548,7 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
     b.textContent='جاري الحفظ…'; await CDB.doc('appowner/'+id).set(d);
     const tid=$('cfTid').value.trim().replace(/^.*\/brand-templates?\//,'').replace(/[\/?#].*$/,'');
     const old=CFCUR?await cardPriv(CFCUR):{}; if((old.canva||'')!==cv||(old.tid||'')!==tid){ try{ await tplRef(id).set({canva:cv,tid,updated:Date.now()}); }catch(e){ console.warn(e); toast('حُفظ التصميم لكن تعذّر حفظ رابط Canva'); } }
+    pvPublish(id,tid);
     const nc={id,...d,__priv:{canva:cv,tid},__gal:CFGAL.slice()}; const i=CARDS.findIndex(x=>x.id===id); if(i>=0)CARDS[i]=nc; else CARDS.push(nc); CDTAB=d.type; $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('تم حفظ التصميم ✓'); }
   catch(e){ console.warn(e); toast('تعذّر الحفظ'); } finally{ b.disabled=false; b.textContent='💾 حفظ'; } };
 $('cfDel').onclick=async()=>{ const c=CFCUR; if(!c||!CDB)return; if(!confirmTap($('cfDel'),'اضغط مرة أخرى للتأكيد'))return;
@@ -3559,14 +3562,14 @@ $('cfGal').onclick=e=>{ const b=e.target.closest('[data-gd]'); if(!b)return; CFG
 $('cfGalFile').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; for(const f of fs){ if(CFGAL.length>=4){ toast('الحد الأقصى 4 صور إضافية'); break; } const u=await new Promise(r=>{ const rd=new FileReader(); rd.onload=()=>r(rd.result); rd.readAsDataURL(f); }); CFGAL.push(await shrinkURL(u,1000,0.82)); } cfGalDraw(); };
 
 // ---- cards settings: packages, Sham Cash, deposit ----
-async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); const pk=(cfg.pkgs&&cfg.pkgs.length?cfg.pkgs:[{name:'صورة رقمية',price:'',desc:'تصميم البطاقة بصيغة صورة'},{name:'صورة + فيديو',price:'',desc:'بطاقة صورة ودعوة فيديو'},{name:'دعوة رقمية + تأكيد حضور',price:'',desc:'رابط دعوة فيه عدّاد وموقع القاعة وتأكيد الحضور'},{name:'مطبوعة مع ظروف',price:'',desc:'طباعة البطاقات مع الظروف'}]);
+async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); CDCFG=cfg; const pk=(cfg.pkgs&&cfg.pkgs.length?cfg.pkgs:[{name:'صورة رقمية',price:'',desc:'تصميم البطاقة بصيغة صورة'},{name:'صورة + فيديو',price:'',desc:'بطاقة صورة ودعوة فيديو'},{name:'دعوة رقمية + تأكيد حضور',price:'',desc:'رابط دعوة فيه عدّاد وموقع القاعة وتأكيد الحضور'},{name:'مطبوعة مع ظروف',price:'',desc:'طباعة البطاقات مع الظروف'}]);
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ إعدادات البطاقات</h3><div class="cdbox" style="padding:0;max-height:none;background:none"><b>📦 الباقات</b><div style="font-size:12px;color:var(--muted)">يختار العميل واحدة منها عند الطلب. اترك الاسم فارغاً لحذف الباقة.</div>
     <div id="pkL">${pk.concat([{name:'',price:'',desc:''}]).map((p,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><input data-pn="${i}" placeholder="اسم الباقة" value="${esc(p.name)}"><div style="display:flex;gap:6px;margin-top:6px"><input data-pp="${i}" placeholder="السعر (اختياري)" value="${esc(p.price||'')}" style="flex:1"><input data-pd="${i}" placeholder="وصف قصير" value="${esc(p.desc||'')}" style="flex:2"></div></div>`).join('')}</div>
     <label>💳 حساب شام كاش لاستلام العربون</label><input id="stSham" value="${esc(cfg.sham||'')}" placeholder="رقم الحساب أو الاسم">
     <label>نص العربون للعميل</label><input id="stDep" value="${esc(cfg.depNote||'')}" placeholder="مثلاً: عربون 50% قبل البدء بالتصميم">
     <button type="button" class="go" id="stSave">💾 حفظ الإعدادات</button></div>`);
   $('stSave').onclick=async()=>{ const pkgs=[]; document.querySelectorAll('#pkL [data-pn]').forEach(x=>{ const i=x.dataset.pn, n=x.value.trim(); if(n) pkgs.push({name:n.slice(0,60),price:document.querySelector(`#pkL [data-pp="${i}"]`).value.trim().slice(0,40),desc:document.querySelector(`#pkL [data-pd="${i}"]`).value.trim().slice(0,120)}); });
-    const d={kind:'cfg',pkgs,sham:$('stSham').value.trim().slice(0,80),depNote:$('stDep').value.trim().slice(0,160),updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
+    const d={kind:'cfg',pvurl:(CDCFG&&CDCFG.pvurl)||'',pkgs,sham:$('stSham').value.trim().slice(0,80),depNote:$('stDep').value.trim().slice(0,160),updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
 
 // ---- cards dashboard ----
 async function cardsDash(){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحضير…</div>'); const days=30, views={};
@@ -3692,6 +3695,36 @@ async function openInvite(id){ const v=$('ivPage'); v.hidden=false; document.bod
 function fmtCal(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'; }
 // splash for customers
 (function(){ try{ if(!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
+
+// ======================= customer preview with watermark (through the Canva server) =======================
+async function pvPublish(id,tid){ try{ const st=await cvSettings(); if(!st.url||!st.key)return false; const r=await fetch(st.url+'/pubtpl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:st.key,card:id,template:tid||''})}); return r.ok; }catch(e){ return false; } }
+let PVSYNC=0;
+async function pvSyncAll(){ if(!cardOwner()||!CDB||PVSYNC)return; PVSYNC=1; const st=await cvSettings(); if(!st.url||!st.key)return;
+  try{ const cfg=await cardCfg(); if(cfg.pvurl!==st.url){ const nd={...cfg,kind:'cfg',pvurl:st.url}; await CDB.doc('appowner/cardcfg').set(nd); CDCFG=nd; } }catch(e){}
+  for(const c of CARDS){ const pv=await cardPriv(c); const want=!!pv.tid; if(want&&await pvPublish(c.id,pv.tid)===false)continue; if(!!c.pv!==want){ c.pv=want; try{ await CDB.doc('appowner/'+c.id).update({pv:want}); }catch(e){} } } }
+function pvVals(c){ const vals={}, data={}; document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ let v=x.value.trim(); if(v&&x.dataset.tm){ const ap=document.querySelector(`#cdBody [data-ap="${CSS.escape(x.dataset.cf)}"]`); v=v+' '+(ap?ap.value:''); } if(v)vals[x.dataset.cf]=v.trim().slice(0,200); });
+  custFields(c).forEach(f=>{ if(vals[f.id]){ data[f.id]=vals[f.id]; data[f.label]=vals[f.id]; } }); return {vals,data}; }
+async function cardPreview(c){ const {vals,data}=pvVals(c); if(!Object.keys(vals).length){ toast('عبّئي البيانات أولاً ثم اضغطي «مشاهدة التصميم»'); const f=document.querySelector('#cdBody [data-cf]'); if(f)f.focus(); return; }
+  const cfg=await cardCfg(); if(!cfg.pvurl){ toast('المعاينة غير متاحة حالياً'); return; }
+  $('pvBody').innerHTML='<div style="text-align:center;padding:40px 0;color:var(--muted)">⏳ نجهّز معاينة تصميمك ببياناتك…<br><small>عادة من 10 إلى 30 ثانية</small></div>'; $('pvWrap').classList.add('open');
+  try{ const r=await fetch(cfg.pvurl+'/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card:c.id,data})}); const d=await r.json().catch(()=>({}));
+    if(!d.ok){ const m={rate_limited:'وصلتِ للحد المسموح من المعاينات، حاولي بعد ساعة 🌸',busy:'المعاينة مشغولة حالياً، حاولي لاحقاً 🌸',no_preview:'المعاينة غير متاحة لهذا التصميم حالياً'}[d.error]||'تعذّر تجهيز المعاينة، حاولي مرة أخرى'; $('pvBody').innerHTML=`<div style="padding:20px;background:#fff4e5;color:#8a5300;border-radius:12px;text-align:center">${esc(m)}</div>`; return; }
+    const b=await (await fetch(cfg.pvurl+'/pimg?u='+encodeURIComponent(d.png))).blob(); const bm=await createImageBitmap(b);
+    const cv=pvWatermark(bm); bm.close&&bm.close();
+    $('pvBody').innerHTML='<div id="pvBox" style="position:relative;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.12)"></div><div style="font-size:12.5px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.7">هذه معاينة لشكل تصميمك ببياناتك 🌸<br>تصلك النسخة النهائية بجودة عالية وبدون علامة مائية بعد تأكيد الطلب والدفع.</div><button type="button" class="go" id="pvOk">✅ أعجبني — تأكيد الطلب</button><button type="button" class="go" id="pvEdit" style="background:#fff;color:var(--ink);border:1px solid var(--line)">✏️ تعديل البيانات</button>';
+    cv.style.cssText='width:100%;display:block;pointer-events:none'; $('pvBox').appendChild(cv);
+    const sh=document.createElement('div'); sh.style.cssText='position:absolute;inset:0;-webkit-touch-callout:none;user-select:none'; sh.oncontextmenu=e=>e.preventDefault(); $('pvBox').appendChild(sh);
+    $('pvOk').onclick=()=>{ $('pvWrap').classList.remove('open'); cardOrderGo(); }; $('pvEdit').onclick=()=>$('pvWrap').classList.remove('open');
+  }catch(e){ console.warn(e); $('pvBody').innerHTML='<div style="padding:20px;background:#fff4e5;color:#8a5300;border-radius:12px;text-align:center">تعذّر الاتصال، تحققي من الإنترنت وحاولي مرة أخرى</div>'; } }
+let PVLOGO=null;
+function pvWatermark(bm){ const W=bm.width,H=bm.height,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(bm,0,0);
+  const fs=Math.round(Math.max(W,H)/16); x.save(); x.translate(W/2,H/2); x.rotate(-Math.PI/6); x.textAlign='center'; x.textBaseline='middle'; x.font='700 '+fs+'px "El Messiri","IBM Plex Sans Arabic",sans-serif';
+  const step=fs*2.6, span=Math.hypot(W,H); let ri=0; for(let yy=-span;yy<=span;yy+=step){ ri++; const off=(ri%2)?fs*2.2:0; let ci=ri; for(let xx=-span;xx<=span;xx+=fs*7){ ci++; const t=(ci%2)?'روزالين':'ROSALINE'; x.lineWidth=Math.max(2,fs/14); x.strokeStyle='rgba(0,0,0,.16)'; x.strokeText(t,xx+off,yy); x.fillStyle='rgba(255,255,255,.42)'; x.fillText(t,xx+off,yy); } } x.restore();
+  if(PVLOGO){ const lw=W*.62, lh=lw*PVLOGO.height/PVLOGO.width; x.save(); x.globalAlpha=.30; x.globalCompositeOperation='multiply'; x.drawImage(PVLOGO,(W-lw)/2,(H-lh)/2,lw,lh); x.restore(); }
+  const bh=Math.round(H*.07); x.fillStyle='rgba(9,67,99,.82)'; x.fillRect(0,H-bh,W,bh); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.font='700 '+Math.round(bh*.38)+'px "IBM Plex Sans Arabic",sans-serif'; x.direction='rtl'; x.fillText('معاينة فقط — النسخة النهائية بعد الدفع · روزالين',W/2,H-bh/2);
+  return cv; }
+ldImg(LOGO).then(i=>{ PVLOGO=i; }).catch(()=>{});
+$('pvX').onclick=()=>$('pvWrap').classList.remove('open'); $('pvWrap').onclick=e=>{ if(e.target===$('pvWrap'))$('pvWrap').classList.remove('open'); }; $('pvWrap').oncontextmenu=e=>e.preventDefault();
 // ---------- one-tap design from a card order ----------
 function ldImgX(src){ return new Promise(r=>{ if(!src)return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
 async function renderCardImage(c,vals){ const base=await ldImgX((await cardTpl(c))||c.photo); if(!base)throw new Error('img');
@@ -3741,7 +3774,7 @@ $('cvUrl').oninput=cvLoginHref; $('cvKey').oninput=cvLoginHref;
 async function cvTest(){ const u=cvBase($('cvUrl').value), k=$('cvKey').value.trim(); if(!u||!k){ $('cvMsg').textContent='اكتب الرابط والمفتاح'; return; } $('cvMsg').textContent='جاري الاختبار…';
   try{ const r=await fetch(u+'/status?key='+encodeURIComponent(k)); const d=await r.json(); $('cvMsg').innerHTML=d.ok?(d.connected?'<b style="color:#1f7a45">✅ الخادم يعمل وحساب Canva مربوط</b>':'<b style="color:#8a5300">⚠️ الخادم يعمل لكن Canva غير مربوط — اضغط «ربط حساب Canva»</b>'):'<b style="color:#b42318">❌ المفتاح غير صحيح</b>'; }
   catch(e){ $('cvMsg').innerHTML='<b style="color:#b42318">❌ تعذّر الوصول إلى الخادم — تحقق من الرابط</b>'; } }
-$('cvSave').onclick=async()=>{ const d={url:cvBase($('cvUrl').value),key:$('cvKey').value.trim(),updated:Date.now()}; try{ await tplRef('_canva').set(d); CVSET=d; toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } cvTest(); };
+$('cvSave').onclick=async()=>{ const d={url:cvBase($('cvUrl').value),key:$('cvKey').value.trim(),updated:Date.now()}; try{ await tplRef('_canva').set(d); CVSET=d; toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } cvTest(); try{ const cfg=await cardCfg(); const nd={...cfg,kind:'cfg',pvurl:d.url}; await CDB.doc('appowner/cardcfg').set(nd); CDCFG=nd; PVSYNC=0; pvSyncAll(); }catch(e){ console.warn(e); } };
 async function cardAutofill(o,l,c,list){ const st=await cvSettings(), pv=await cardPriv(c);
   if(!st.url||!st.key){ toast('اربط Canva أولاً من زر «⚙️ ربط Canva» في صفحة البطاقات'); return; }
   if(!pv.tid){ toast('أضف «رقم قالب Canva» لهذا التصميم من صفحة البطاقات'); return; }

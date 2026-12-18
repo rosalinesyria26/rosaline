@@ -9,6 +9,8 @@
 //   GET  /callback            → Canva sends you back here (register this URL in Canva)
 //   GET  /status?key=APP_KEY  → is Canva connected?
 //   POST /autofill            → {key, template, data:{name:value}, format:'png'|'mp4'} → {edit_url, png | video}
+//   POST /pubtpl              → {key, card, template} allow customer previews of one design
+//   POST /preview             → {card, data} low-resolution preview for customers (rate limited)
 //   GET  /png?key=..&u=..     → returns the exported PNG or MP4 (Canva download links can't be read by the app directly)
 
 const API = 'https://api.canva.com/rest/v1';
@@ -52,6 +54,36 @@ async function poll(env, path, tries = 18) {
 }
 const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
+
+// fill a brand template with data (matched by field name) → {did, edit, missing, filled} or {error, template_fields}
+async function fillTemplate(env, template, dataIn, title) {
+  const ds = await canva(env, '/brand-templates/' + encodeURIComponent(template) + '/dataset');
+  const fields = (ds && ds.dataset) || {}, given = {};
+  for (const [k, v] of Object.entries(dataIn || {})) if (v != null && String(v).trim()) given[norm(k)] = String(v);
+  const data = {}, missing = [];
+  for (const [name, f] of Object.entries(fields)) {
+    if (f && f.type && f.type !== 'text') continue;
+    const v = given[norm(name)]; if (v) data[name] = { type: 'text', text: v }; else missing.push(name);
+  }
+  if (!Object.keys(data).length) return { error: 'no_matching_fields', template_fields: Object.keys(fields) };
+  const job = await canva(env, '/autofills', { method: 'POST', body: JSON.stringify({ brand_template_id: template, title: title || 'Rosaline order', data }) });
+  const done = await poll(env, '/autofills/' + job.job.id);
+  const design = (done.result && done.result.design) || {};
+  const edit = design.url || (design.urls && design.urls.edit_url) || '';
+  const did = design.id || ((edit.match(/\/design\/([^/]+)/) || [])[1]) || '';
+  return { did, edit, missing, filled: Object.keys(data) };
+}
+async function exportPng(env, did, height, pro) {
+  const fmts = pro ? [{ type: 'png', export_quality: 'pro', height }, { type: 'png', export_quality: 'pro' }, { type: 'png', export_quality: 'regular', height }] : [{ type: 'png', export_quality: 'regular', height }, { type: 'png', export_quality: 'regular' }];
+  let err = '';
+  for (const f of fmts) {
+    try { const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: f }) }); const exd = await poll(env, '/exports/' + ex.job.id, 40); return (exd.urls && exd.urls[0]) || ''; } catch (e) { err = String(e.message || e); }
+  }
+  throw new Error(err || 'export_failed');
+}
+const okHost = h => /(^|\.)canva(-[a-z]+)?\.com$|amazonaws\.com$|cloudfront\.net$/.test(h);
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/';
@@ -85,29 +117,52 @@ export default {
       if (p === '/png') {
         if (url.searchParams.get('key') !== env.APP_KEY) return json({ ok: false, error: 'bad_key' }, 403);
         const u = new URL(url.searchParams.get('u') || '');
-        if (u.protocol !== 'https:' || !/(^|\.)canva(-[a-z]+)?\.com$|amazonaws\.com$|cloudfront\.net$/.test(u.hostname)) return json({ ok: false, error: 'bad_url' }, 400);
+        if (u.protocol !== 'https:' || !okHost(u.hostname)) return json({ ok: false, error: 'bad_url' }, 400);
         const r = await fetch(u.toString());
         return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', ...CORS } });
+      }
+      if (p === '/pubtpl' && req.method === 'POST') { // owner: allow customer previews for one design
+        const b = await req.json().catch(() => ({}));
+        if (b.key !== env.APP_KEY) return json({ ok: false, error: 'bad_key' }, 403);
+        const card = String(b.card || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80); if (!card) return json({ ok: false, error: 'no_card' }, 400);
+        const t = String(b.template || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+        if (t) await env.KV.put('pt:' + card, t); else await env.KV.delete('pt:' + card);
+        return json({ ok: true });
+      }
+      if (p === '/preview' && req.method === 'POST') { // customer: low-resolution preview (the app adds the watermark)
+        const b = await req.json().catch(() => ({}));
+        const card = String(b.card || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+        const template = card && await env.KV.get('pt:' + card);
+        if (!template) return json({ ok: false, error: 'no_preview' }, 404);
+        const data = {}; for (const [k, v] of Object.entries(b.data || {}).slice(0, 40)) if (v != null) data[String(k).slice(0, 60)] = String(v).slice(0, 200);
+        const key = 'pc:' + await sha(card + JSON.stringify(data));
+        const cached = await env.KV.get(key); if (cached) return json({ ok: true, png: cached, cached: true });
+        const ip = req.headers.get('CF-Connecting-IP') || 'x', hour = Math.floor(Date.now() / 3600000), day = Math.floor(hour / 24);
+        const rk = 'rl:' + ip + ':' + hour, gk = 'rg:' + day;
+        const n = Number(await env.KV.get(rk)) || 0, g = Number(await env.KV.get(gk)) || 0;
+        if (n >= 8) return json({ ok: false, error: 'rate_limited' }, 429);
+        if (g >= 300) return json({ ok: false, error: 'busy' }, 429);
+        await env.KV.put(rk, String(n + 1), { expirationTtl: 3700 }); await env.KV.put(gk, String(g + 1), { expirationTtl: 90000 });
+        const f = await fillTemplate(env, template, data, 'معاينة عميل');
+        if (f.error) return json({ ok: false, error: f.error }, 400);
+        const png = f.did ? await exportPng(env, f.did, 1000, false) : '';
+        if (!png) return json({ ok: false, error: 'export_failed' }, 500);
+        await env.KV.put(key, png, { expirationTtl: 3000 });
+        return json({ ok: true, png });
+      }
+      if (p === '/pimg') { // customer preview image (only Canva download links)
+        const u = new URL(url.searchParams.get('u') || '');
+        if (u.protocol !== 'https:' || !okHost(u.hostname)) return json({ ok: false, error: 'bad_url' }, 400);
+        const r = await fetch(u.toString());
+        return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Cache-Control': 'no-store', ...CORS } });
       }
       if (p === '/autofill' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         if (b.key !== env.APP_KEY) return json({ ok: false, error: 'bad_key' }, 403);
         if (!b.template) return json({ ok: false, error: 'no_template' }, 400);
-        // only send the fields this template really has (matched by name, ignoring case)
-        const ds = await canva(env, '/brand-templates/' + encodeURIComponent(b.template) + '/dataset');
-        const fields = (ds && ds.dataset) || {}, given = {};
-        for (const [k, v] of Object.entries(b.data || {})) if (v != null && String(v).trim()) given[norm(k)] = String(v);
-        const data = {}, missing = [];
-        for (const [name, f] of Object.entries(fields)) {
-          if (f && f.type && f.type !== 'text') continue;
-          const v = given[norm(name)]; if (v) data[name] = { type: 'text', text: v }; else missing.push(name);
-        }
-        if (!Object.keys(data).length) return json({ ok: false, error: 'no_matching_fields', template_fields: Object.keys(fields) }, 400);
-        const job = await canva(env, '/autofills', { method: 'POST', body: JSON.stringify({ brand_template_id: b.template, title: b.title || 'Rosaline order', data }) });
-        const done = await poll(env, '/autofills/' + job.job.id);
-        const design = (done.result && done.result.design) || {};
-        const edit = design.url || (design.urls && design.urls.edit_url) || '';
-        const did = design.id || ((edit.match(/\/design\/([^/]+)/) || [])[1]) || '';
+        const f = await fillTemplate(env, b.template, b.data, b.title);
+        if (f.error) return json({ ok: false, error: f.error, template_fields: f.template_fields }, 400);
+        const edit = f.edit, did = f.did, missing = f.missing, data = {}; f.filled.forEach(k => data[k] = 1);
         let png = '', video = '', exportError = '';
         if (did) {
           try {
@@ -118,13 +173,7 @@ export default {
               }
               video = (exd && exd.urls && exd.urls[0]) || '';
             } else {
-              // print quality: 'pro' export, ~300 dpi for A6 (2480 px on the long side), falls back to normal quality
-              const H = Math.min(Math.max(Number(b.height) || 2480, 800), 6000);
-              let exd = null;
-              for (const f of [{ type: 'png', export_quality: 'pro', height: H }, { type: 'png', export_quality: 'pro' }, { type: 'png', export_quality: 'regular', height: H }]) {
-                try { const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: f }) }); exd = await poll(env, '/exports/' + ex.job.id, 40); break; } catch (e) { exportError = String(e.message || e); }
-              }
-              png = (exd && exd.urls && exd.urls[0]) || '';
+              png = await exportPng(env, did, Math.min(Math.max(Number(b.height) || 2480, 800), 6000), true); // print quality (~300 dpi for A6)
             }
           } catch (e) { exportError = String(e.message || e); }
         }
