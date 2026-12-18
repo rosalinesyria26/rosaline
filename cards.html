@@ -44,6 +44,7 @@ window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
   authReady.then(u=>{ if(!u&&!window.FB_PREVIEW&&localStorage.getItem('rz_admin')){ localStorage.removeItem('rz_admin'); } });
 })();
 </script>
+<script>(function(){ try{ if(!window.FORCE_CARDS&&/(^|[?&])cards(=|&|$)/.test(location.search.slice(1))){ location.replace('cards.html'+location.hash); return; } }catch(e){} })();</script>
 <script>(function(){ try{ var q=location.search, h=document.documentElement;
   var adm=/(^|[?&])admin/.test(q)||/admin/.test(location.hash), pv=/(^|[?&])store(=|&|$)/.test(q), la=!!localStorage.getItem('rz_admin');
   var guest=pv||(!la&&!adm), cards=!!window.FORCE_CARDS||/(^|[?&#])cards(=|&|$)/.test(q.slice(1)+'&'+location.hash.slice(1)), inv=/[?&]inv=/.test(q);
