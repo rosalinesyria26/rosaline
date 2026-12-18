@@ -23,7 +23,7 @@ html.rzb-out body{visibility:visible}html.rzb-out::before,html.rzb-out::after{op
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='14.0'; (function(){ try{ const cards=!!window.FORCE_CARDS||/[?&]cards/.test(location.search), h=document.head; const l=document.createElement('link'); l.rel='manifest'; l.href=cards?'manifest-cards.json':'manifest-store.json'; h.appendChild(l);
+window.FB_VER='14.0'; (function(){ try{ const cards=!!window.FORCE_CARDS, h=document.head; const l=document.createElement('link'); l.rel='manifest'; l.href=cards?'manifest-cards.json':'manifest-store.json'; h.appendChild(l);
   const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-192.png'; h.appendChild(ai); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#ffffff'; h.appendChild(tc);
   const am=document.createElement('meta'); am.name='apple-mobile-web-app-capable'; am.content='yes'; h.appendChild(am); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} })(); window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
@@ -44,10 +44,9 @@ window.STOREFILE=window.FB_PREVIEW||!localStorage.getItem('rz_admin');
   authReady.then(u=>{ if(!u&&!window.FB_PREVIEW&&localStorage.getItem('rz_admin')){ localStorage.removeItem('rz_admin'); } });
 })();
 </script>
-<script>(function(){ try{ if(!window.FORCE_CARDS&&/(^|[?&])cards(=|&|$)/.test(location.search.slice(1))){ location.replace('cards.html'+location.hash); return; } }catch(e){} })();</script>
 <script>(function(){ try{ var q=location.search, h=document.documentElement;
   var adm=/(^|[?&])admin/.test(q)||/admin/.test(location.hash), pv=/(^|[?&])store(=|&|$)/.test(q), la=!!localStorage.getItem('rz_admin');
-  var guest=pv||(!la&&!adm), cards=!!window.FORCE_CARDS||/(^|[?&#])cards(=|&|$)/.test(q.slice(1)+'&'+location.hash.slice(1)), inv=/[?&]inv=/.test(q);
+  var guest=pv||(!la&&!adm), cards=!!window.FORCE_CARDS, inv=/[?&]inv=/.test(q);
   if(!guest||inv) return;
   h.setAttribute('data-tag',cards?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'); h.classList.add('rzb');
   var done=false; window.rzReady=function(k){ if(done)return; if(k!=='all'&&k!==(cards?'cards':'store'))return; done=true;
@@ -3444,7 +3443,7 @@ const CT_ICON={
  'تهنئة معايدة':'<rect x="4" y="10" width="16" height="10" rx="1.5"/><rect x="3" y="7" width="18" height="3" rx="1"/><path d="M12 7v13M12 7c-1.5-3.5-5.5-3-4 0M12 7c1.5-3.5 5.5-3 4 0"/>'};
 const ctIcon=t=>`<svg class="cti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CT_ICON[t]||''}</svg>`;
 let CARDS=[], CDTAB=CARD_TYPES[0], CDB=null, CARDS_OK=false;
-function wantCards(){ try{ return !!window.FORCE_CARDS||/(^|[?&#])cards(=|&|$)/.test(location.search.slice(1)+'&'+location.hash.slice(1)); }catch(e){ return false; } }
+function wantCards(){ try{ return !!window.FORCE_CARDS; }catch(e){ return false; } }
 function cardOwner(){ return !!col&&!CATMODE&&!!db; }
 function cardsSig(){ return hashStr(JSON.stringify(CARDS.map(c=>[c.id,c.type,c.name,c.price,c.desc||'',(c.photo||'').length,JSON.stringify(c.fields||[])]))); }
 function cardsBoot(d){ CDB=d||null;
