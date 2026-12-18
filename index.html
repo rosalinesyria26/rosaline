@@ -580,7 +580,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="cfFeat" style="width:auto"> ⭐ تصميم مميز (يظهر في الواجهة أعلى الصفحة)</label>
   <div class="cfsec"><b>🖼️ صور إضافية للتصميم (حتى 4)</b><div style="font-size:12px;color:var(--muted);margin-top:4px">مثل الظرف، الوجه الخلفي، أو البطاقة مطبوعة. يقلّبها العميل بإصبعه.</div>
     <div class="cfgal" id="cfGal"></div><label class="btn" style="margin:6px 0 0;cursor:pointer;color:var(--ink);display:inline-block">➕ إضافة صورة<input type="file" id="cfGalFile" accept="image/*" multiple hidden></label></div>
-  <div class="cfsec"><b>🎨 اللون والطابع (للفلترة)</b><div class="cfchk" id="cfTags"></div></div>
+  <div class="cfsec"><b>🎨 اللون والطابع (للفلترة)</b><div id="cfTags" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"></div></div>
   <div class="cfsec"><b>📝 الخانات التي يعبّئها العميل لهذا التصميم</b>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">علّم الخانات الموجودة في هذا التصميم فقط. يراها العميل تحت الصورة ويجب أن يعبّئها.</div>
     <div class="cfchk" id="cfChk"></div>
@@ -3589,8 +3589,14 @@ $('cfDel').onclick=async()=>{ const c=CFCUR; if(!c||!CDB)return; if(!confirmTap(
   try{ await CDB.doc('appowner/'+c.id).delete(); try{ await tplRef(c.id).delete(); }catch(e){} if(c.vid){ for(let i=0;i<c.vid.n;i++){ try{ await CDB.doc('appowner/cv_'+c.id+'_'+i).delete(); }catch(e){} } } for(let i=0;i<(c.gal||0);i++){ try{ await CDB.doc('appowner/cg_'+c.id+'_'+i).delete(); }catch(e){} } CARDS=CARDS.filter(x=>x.id!==c.id); $('cfWrap').classList.remove('open'); renderCards(); if(typeof schedulePub==='function')schedulePub(); toast('حُذف التصميم'); }catch(e){ toast('تعذّر الحذف'); } };
 
 // ---- owner form helpers: tags + gallery ----
-function cfTagsDraw(){ $('cfTags').innerHTML=CARD_COLORS.map(x=>`<label class="${CFTAGS.colors.includes(x)?'on':''}"><input type="checkbox" data-tc="${esc(x)}" ${CFTAGS.colors.includes(x)?'checked':''}> 🎨 ${esc(x)}</label>`).join('')+CARD_STYLES.map(x=>`<label class="${CFTAGS.styles.includes(x)?'on':''}"><input type="checkbox" data-ts="${esc(x)}" ${CFTAGS.styles.includes(x)?'checked':''}> ✨ ${esc(x)}</label>`).join(''); }
-$('cfTags').onchange=e=>{ const b=e.target; const k=b.dataset.tc!=null?'colors':'styles', v=b.dataset.tc!=null?b.dataset.tc:b.dataset.ts; CFTAGS[k]=b.checked?[...CFTAGS[k],v]:CFTAGS[k].filter(x=>x!==v); cfTagsDraw(); };
+function cfTagsDraw(){ const b=(k,ic,t)=>{ const v=CFTAGS[k]; return `<button type="button" data-tg="${k}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid ${v.length?'var(--brand)':'var(--line)'};border-radius:12px;background:#fff;font-family:inherit;cursor:pointer;text-align:right;color:var(--ink)"><span style="font-weight:700">${ic} ${t} ▾</span><small style="color:${v.length?'var(--brand)':'var(--muted)'};font-size:12px;line-height:1.4">${v.length?esc(v.join('، ')):'لم يُحدد'}</small></button>`; };
+  $('cfTags').innerHTML=b('colors','🎨','اللون')+b('styles','✨','الطابع'); }
+function cfTagsSheet(k){ const all=k==='colors'?CARD_COLORS:CARD_STYLES, sel=new Set(CFTAGS[k]), w=document.createElement('div'); w.id='rzSel';
+  const draw=()=>{ w.innerHTML=`<div class="sh"><div class="hd"><span>${k==='colors'?'🎨 اختر الألوان':'✨ اختر الطابع'}</span><button type="button" data-x aria-label="إغلاق">✕</button></div>${all.map(x=>`<button type="button" class="op ${sel.has(x)?'on':''}" data-v="${esc(x)}"><span>${esc(x)}</span><span class="ck">${sel.has(x)?'☑':'☐'}</span></button>`).join('')}<button type="button" data-ok style="display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer">تم ✓</button></div>`; };
+  const done=()=>{ CFTAGS[k]=all.filter(x=>sel.has(x)); w.remove(); cfTagsDraw(); };
+  draw(); document.body.appendChild(w);
+  w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')||e.target.closest('[data-ok]')){ done(); return; } const o=e.target.closest('.op'); if(!o)return; const v=o.dataset.v; sel.has(v)?sel.delete(v):sel.add(v); draw(); }; }
+$('cfTags').onclick=e=>{ const b=e.target.closest('[data-tg]'); if(b) cfTagsSheet(b.dataset.tg); };
 function cfGalDraw(){ $('cfGal').innerHTML=CFGAL.map((u,i)=>`<div><img src="${u}" alt=""><button type="button" data-gd="${i}">✕</button></div>`).join(''); }
 $('cfGal').onclick=e=>{ const b=e.target.closest('[data-gd]'); if(!b)return; CFGAL.splice(Number(b.dataset.gd),1); cfGalDraw(); };
 $('cfGalFile').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; for(const f of fs){ if(CFGAL.length>=4){ toast('الحد الأقصى 4 صور إضافية'); break; } const u=await new Promise(r=>{ const rd=new FileReader(); rd.onload=()=>r(rd.result); rd.readAsDataURL(f); }); CFGAL.push(await shrinkURL(u,1000,0.82)); } cfGalDraw(); };
