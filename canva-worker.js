@@ -118,9 +118,13 @@ export default {
               }
               video = (exd && exd.urls && exd.urls[0]) || '';
             } else {
-              const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: { type: 'png', export_quality: 'regular' } }) });
-              const exd = await poll(env, '/exports/' + ex.job.id);
-              png = (exd.urls && exd.urls[0]) || '';
+              // print quality: 'pro' export, ~300 dpi for A6 (2480 px on the long side), falls back to normal quality
+              const H = Math.min(Math.max(Number(b.height) || 2480, 800), 6000);
+              let exd = null;
+              for (const f of [{ type: 'png', export_quality: 'pro', height: H }, { type: 'png', export_quality: 'pro' }, { type: 'png', export_quality: 'regular', height: H }]) {
+                try { const ex = await canva(env, '/exports', { method: 'POST', body: JSON.stringify({ design_id: did, format: f }) }); exd = await poll(env, '/exports/' + ex.job.id, 40); break; } catch (e) { exportError = String(e.message || e); }
+              }
+              png = (exd && exd.urls && exd.urls[0]) || '';
             }
           } catch (e) { exportError = String(e.message || e); }
         }
