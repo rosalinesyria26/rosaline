@@ -1324,7 +1324,7 @@ function openInvForm(k){
   $('invWrap').classList.add('open');
 }
 let editInv=null;
-function editInvoice(k,i){
+function editInvoice(k,i){ if(i&&i.service){ toast('فاتورة بطاقة (بدون مخزن) — لتعديلها ألغِها وأصدر فاتورة جديدة من الطلب'); return; }
   closeDetail(); openInvForm(k); if(!$('invWrap').classList.contains('open'))return;
   editInv=i; $('iTitle').textContent=`تعديل فاتورة ${K[k].t} ${i.no}`; $('iNo').value=i.no; $('iDate').value=i.date||todayStr();
   $('iSup').value=i.supplier||''; $('iRef').value=i.ref||''; $('iReg').value=i.region||''; $('iAddr').value=i.address||''; $('iPay').value=i.pay||'cash'; $('iNote').value=i.note||'';
@@ -1748,7 +1748,7 @@ function allMoves(){
   const mv=[];
   for(const k of ['purchase','sale']) for(const i of docs[k]){
     if(i.status==='cancelled')continue;
-    for(const l of i.lines||[]){
+    for(const l of i.lines||[]){ if(!l.pid)continue;
       const sale=k==='sale';
       mv.push({date:i.date||'',created:i.created||0,k,no:i.no,party:i.supplier||'',pid:l.pid,name:l.name,unit:l.unit||'',
         inQ:sale?0:Number(l.qty),outQ:sale?Number(l.qty):0,price:Number(unitPrice(k,l))||0,value:Number(sale?l.total:(l.landed??l.total))||0,
@@ -2935,14 +2935,14 @@ function renderOrders(){
 $('ordChips').onclick=e=>{const c=e.target.closest('[data-of]'); if(!c)return; ordFilter=c.dataset.of; renderOrders();};
 $('ordBody').onclick=e=>{const r=e.target.closest('[data-ord]'); if(!r)return; curOrd=r.dataset.ord; renderOrdDet(); $('ordWrap').classList.add('open'); window.scrollTo(0,0);};
 function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWrap').classList.remove('open');return;}
-  const unk=(o.lines||[]).some(l=>l.price==null);
+  const unk=(o.lines||[]).some(l=>l.price==null), CO=isCardOrder(o);
   $('ordDet').innerHTML=`<h2 style="margin:0 0 4px">📥 طلب شراء ${esc(o.no)}</h2><div>${ostBadge(o)}</div>
     <div class="okv"><b>التاريخ والوقت</b><span>${fdt(o.date,o.created)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.note&&!(o.lines||[]).some(l=>/^💌/.test(l.name||''))?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
     <table class="dt" style="font-size:13px"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
     ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code&&!/^💌/.test(l.name||'')?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid||/^💌/.test(l.name||'')?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
     ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
     <tr class="tot"><td colspan="3">الإجمالي${o.disc?' بعد الخصم':''}${unk?' (بدون المنتجات غير المسعّرة)':''}</td><td>${fmtS(o.total||0)}${S}</td></tr></table>
-    <div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>`;
+    ${CO?'':`<div style="font-size:12px;color:var(--muted);margin-top:8px">طلب الشراء لا يُخصم من المخزن ولا يدخل في المبيعات حتى تحوّله إلى فاتورة بيع.</div>`}`;
   $('ordAct').innerHTML=o.status==='new'
     ? `<button type="button" class="btn" id="ordCx" style="color:var(--danger)">إلغاء الطلب</button><button type="button" class="btn" id="ordClose">رجوع</button><button type="button" class="btn primary" id="ordConv" style="flex-basis:100%">🧾 تحويل إلى فاتورة بيع</button>`
     : `<button type="button" class="btn" id="ordDel" style="color:var(--danger)">حذف الطلب</button>${o.status==='cancelled'?'<button type="button" class="btn" id="ordRe">إعادة فتح</button>':''}<button type="button" class="btn primary" id="ordClose">رجوع</button>`;
@@ -2956,6 +2956,7 @@ $('ordAct').addEventListener('click',async e=>{ const id=e.target.id, o=orders.f
 });
 function confirmTap(btn,msg){ if(btn.dataset.armed){return true;} btn.dataset.armed='1'; const t=btn.textContent; btn.textContent=msg; setTimeout(()=>{delete btn.dataset.armed; btn.textContent=t;},3000); return false; }
 function convertOrder(o){
+  if(isCardOrder(o)){ cardSale(o); return; }
   const ok=(o.lines||[]).filter(l=>l.pid&&items.some(x=>x.id===l.pid));
   if(!ok.length){toast((o.lines||[]).some(l=>/^💌/.test(l.name||''))?'هذا طلب بطاقة — تابعه من أزرار المراحل، ولا يحتاج فاتورة مخزن':'منتجات هذا الطلب غير موجودة في المخزن');return;}
   $('ordWrap').classList.remove('open');
@@ -2967,6 +2968,29 @@ function convertOrder(o){
   drawLines();
   if(ok.length<(o.lines||[]).length) toast('بعض المنتجات غير موجودة في المخزن ولم تُضف');
 }
+
+// ---------- card orders → sale invoice for the money only (no stock) ----------
+function isCardOrder(o){ const L=(o&&o.lines)||[]; return L.length>0&&L.every(l=>/^💌/.test(l.name||'')&&!l.pid); }
+function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String(l.pkg||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):''; });
+  cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand)">🧾 فاتورة بيع — ${esc(o.no)}</h3><div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">فاتورة مالية فقط لاحتساب المبلغ في الصندوق، ولا علاقة لها بالمخزن.</div>
+    <div class="cdbox" style="padding:0;background:none;max-height:none">${L.map((l,i)=>`<label>${esc(l.name)}${l.pkg?` <small style="color:var(--muted)">(${esc(l.pkg)})</small>`:''} — المبلغ (ل.س)</label><input type="number" inputmode="decimal" min="0" step="any" data-csa="${i}" value="${guess[i]}" placeholder="مثلاً 150000">`).join('')}
+    <label>طريقة الدفع</label><select id="csPay"><option value="cash">نقداً (الصندوق)</option><option value="sham">شام كاش</option><option value="credit">آجل (على حساب العميل)</option></select>
+    <label>اسم العميل</label><input id="csName" value="${esc(o.name&&o.name!=='عميل البطاقات'?o.name:'')}" placeholder="اختياري">
+    <label>التاريخ</label><input type="date" id="csDate" value="${todayStr()}">
+    <div id="csTot" style="margin-top:10px;font-weight:700"></div>
+    <button type="button" class="go" id="csSave">🧾 إصدار فاتورة البيع</button></div>`);
+  const tot=()=>{ let t=0; document.querySelectorAll('#cxBody [data-csa]').forEach(x=>t+=Number(x.value)||0); $('csTot').textContent='الإجمالي: '+fmtS(t)+S; return t; }; tot(); $('cxBody').oninput=tot;
+  $('csSave').onclick=async()=>{ const amts=[...document.querySelectorAll('#cxBody [data-csa]')].map(x=>Number(x.value)); if(amts.some(a=>!(a>0))){ toast('أدخل مبلغ كل بطاقة'); return; }
+    const b=$('csSave'); b.disabled=true; b.textContent='جاري الحفظ…';
+    try{ const seq=nextSeq('sale'), now=Date.now(), c=K.sale;
+      const outLines=L.map((l,i)=>({pid:'',name:l.name+(l.pkg?' — '+l.pkg:''),unit:'',qty:1,price:amts[i],listPrice:null,disc:null,total:Math.round(amts[i]*100)/100,ucostK:0,ucost:0,service:true}));
+      const total=Math.round(outLines.reduce((a,l)=>a+l.total,0)*100)/100;
+      const nm=$('csName').value.trim()||o.name||'';
+      const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:$('csDate').value||todayStr(),supplier:nm,ref:o.phone||'',pay:$('csPay').value,note:('طلب بطاقة '+o.no).slice(0,200),lines:outLines,total,status:'posted',created:now,cogs:0,cur:'SYP',rate:RATE||0,service:true};
+      const nref=cols.sale.doc(); await nref.set(inv);
+      try{ await ordCol.doc(o.id).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){}
+      $('cxWrap').classList.remove('open'); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم إصدار '+inv.no+' ✓ وأُضيف المبلغ إلى '+(inv.pay==='sham'?'شام كاش':inv.pay==='credit'?'حساب العميل':'الصندوق'));
+    }catch(e){ console.warn(e); toast('تعذّر إصدار الفاتورة'); b.disabled=false; b.textContent='🧾 إصدار فاتورة البيع'; } }; }
 // ---------- public catalog for shared viewers (owner keeps it in sync) ----------
 let catMap=null, catBusy=false, catDirty=false, catT=null;
 const CAT_KEYS=['name','code','cat','price','photo','spin','out','created','sv'];
