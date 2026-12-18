@@ -274,6 +274,7 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #rzSel .op:hover{background:rgba(9,67,99,.06)}#rzSel .op.on{background:rgba(9,67,99,.1);font-weight:700;color:var(--brand)}#rzSel .op .ck{margin-inline-start:auto;flex:none}
 #rzSel .op[disabled]{opacity:.4;cursor:default}#rzSel .grp{font-size:12px;color:var(--muted);padding:8px 12px 2px}
 @keyframes rzsF{from{opacity:0}}@keyframes rzsU{from{transform:translateY(30px)}}
+#ordDet{overflow-x:hidden}#ordDet .go{min-width:0;overflow-wrap:anywhere}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -3628,7 +3629,7 @@ function cfTagsDraw(){ const b=(k,ic,t)=>{ const v=CFTAGS[k]; return `<button ty
 function cfTagsSheet(k){ const all=k==='colors'?CARD_COLORS:CARD_STYLES, sel=new Set(CFTAGS[k]), w=document.createElement('div'); w.id='rzSel';
   const draw=()=>{ w.innerHTML=`<div class="sh"><div class="hd"><span>${k==='colors'?'🎨 اختر الألوان':'✨ اختر الطابع'}</span><button type="button" data-x aria-label="إغلاق">✕</button></div>${all.map(x=>`<button type="button" class="op ${sel.has(x)?'on':''}" data-v="${esc(x)}"><span>${esc(x)}</span><span class="ck">${sel.has(x)?'☑':'☐'}</span></button>`).join('')}<button type="button" data-ok style="display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer">تم ✓</button></div>`; };
   const done=()=>{ CFTAGS[k]=all.filter(x=>sel.has(x)); w.remove(); cfTagsDraw(); };
-  draw(); document.body.appendChild(w);
+  draw(); document.body.appendChild(w); rzFit(w);
   w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')||e.target.closest('[data-ok]')){ done(); return; } const o=e.target.closest('.op'); if(!o)return; const v=o.dataset.v; sel.has(v)?sel.delete(v):sel.add(v); draw(); }; }
 $('cfTags').onclick=e=>{ const b=e.target.closest('[data-tg]'); if(b) cfTagsSheet(b.dataset.tg); };
 function cfGalDraw(){ $('cfGal').innerHTML=CFGAL.map((u,i)=>`<div><img src="${u}" alt=""><button type="button" data-gd="${i}">✕</button></div>`).join(''); }
@@ -3681,7 +3682,7 @@ async function pickImage(maxW){ return new Promise(res=>{ const i=document.creat
 function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=document.createElement('div'); ex.style.cssText='margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)';
   ex.innerHTML=`${o.pubReply?`<div style="padding:8px 10px;border-radius:10px;margin-bottom:8px;${o.pubReply==='ok'?'background:#e6f4ec;color:#1f7a45':'background:#fff4e5;color:#8a5300'}"><b>${o.pubReply==='ok'?'✅ العميل وافق على المسودة':'✏️ العميل طلب تعديلاً'}</b>${o.pubReplyNote?`<div>${esc(o.pubReplyNote)}</div>`:''}</div>`:''}
     ${o.receipt?`<div style="margin-bottom:8px"><b>💳 إيصال العربون:</b><img src="${o.receipt}" style="width:100%;max-width:260px;border-radius:10px;display:block;margin-top:4px;cursor:zoom-in" data-rc></div>`:''}
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:12.5px;padding:10px 4px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:12.5px;padding:10px 4px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button><button type="button" class="go" data-inv style="margin:0;font-size:12.5px;padding:10px 4px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة':'دعوة رقمية'}</button></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><button type="button" class="go" data-dr style="margin:0;font-size:12.5px;padding:10px 4px">📤 رفع المسودة${o.draftAt?' ✓':''}</button><button type="button" class="go" data-fn style="margin:0;font-size:12.5px;padding:10px 4px;background:#1f7a45">✅ رفع النهائي${o.finalAt?' ✓':''}</button><button type="button" class="go" data-inv style="margin:0;font-size:12.5px;padding:10px 4px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة':'دعوة رقمية'}</button></div>
     ${o.inv?'<button type="button" class="go" data-rsvp style="margin-top:6px;font-size:13px;padding:10px;background:#094363">👥 قائمة الحضور</button>':''}
     ${o.inv?`<div style="font-size:12px;margin-top:6px;word-break:break-all" dir="ltr">${esc(invLink(o.inv))}</div>`:''}`;
   box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
@@ -3804,6 +3805,9 @@ function pvWatermark(bm){ const W=bm.width,H=bm.height,cv=document.createElement
 ldImg(LOGO).then(i=>{ PVLOGO=i; }).catch(()=>{});
 $('pvX').onclick=()=>$('pvWrap').classList.remove('open'); $('pvWrap').onclick=e=>{ if(e.target===$('pvWrap'))$('pvWrap').classList.remove('open'); }; $('pvWrap').oncontextmenu=e=>e.preventDefault();
 
+
+// sheets follow the visible screen (fixes a sideways-shifted page on some phones)
+function rzFit(w){ const vv=window.visualViewport; if(!vv)return; const f=()=>{ if(!w.isConnected){ vv.removeEventListener('resize',f); vv.removeEventListener('scroll',f); return; } Object.assign(w.style,{inset:'auto',left:vv.offsetLeft+'px',top:vv.offsetTop+'px',width:vv.width+'px',height:vv.height+'px'}); }; f(); vv.addEventListener('resize',f); vv.addEventListener('scroll',f); }
 // ---------- app-styled dropdowns: every <select> opens an in-app sheet instead of the system picker ----------
 (function(){ let down=null;
   const label=s=>{ if(s.dataset.title)return s.dataset.title; const id=s.id&&document.querySelector('label[for="'+CSS.escape(s.id)+'"]'); if(id)return id.textContent; let p=s.previousElementSibling; for(let i=0;i<3&&p;i++,p=p.previousElementSibling) if(p.tagName==='LABEL'||p.tagName==='B')return p.textContent; const l=s.closest('label'); if(l)return l.textContent.replace(s.textContent,''); return 'اختر'; };
@@ -3811,7 +3815,7 @@ $('pvX').onclick=()=>$('pvWrap').classList.remove('open'); $('pvWrap').onclick=e
     let h=''; [...s.children].forEach(c=>{ if(c.tagName==='OPTGROUP'){ h+=`<div class="grp">${esc(c.label)}</div>`; [...c.children].forEach(o=>h+=opt(o)); } else h+=opt(c); });
     function opt(o){ return `<button type="button" class="op ${o.value===cur&&o.selected?'on':''}" data-v="${esc(o.value)}" ${o.disabled?'disabled':''}><span>${esc(o.textContent)}</span>${o.value===cur&&o.selected?'<span class="ck">✓</span>':''}</button>`; }
     w.innerHTML=`<div class="sh" role="listbox"><div class="hd"><span>${esc(String(label(s)).trim().slice(0,60)||'اختر')}</span><button type="button" data-x aria-label="إغلاق">✕</button></div>${h}</div>`;
-    document.body.appendChild(w); const on=w.querySelector('.op.on'); if(on) on.scrollIntoView({block:'center'});
+    document.body.appendChild(w); rzFit(w); const on=w.querySelector('.op.on'); if(on) on.scrollIntoView({block:'center'});
     const close=()=>w.remove();
     w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')){ close(); return; } const b=e.target.closest('.op'); if(!b||b.disabled)return;
       close(); if(s.value!==b.dataset.v){ s.value=b.dataset.v; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } }; }
@@ -3906,9 +3910,9 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
     box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c.photo?`<img src="${c.photo}" alt="" data-big style="width:84px;border-radius:10px;flex:none;cursor:zoom-in">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c.name||c.type)}</b>${c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}
       <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
       ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)}</div>`:''}</div></div>
-      <div class="ordacts" style="display:grid;grid-template-columns:repeat(${window.FBMODE?3:2},1fr);gap:6px;margin-top:10px">
-        ${window.FBMODE?'<button type="button" class="go" data-auto style="margin:0;padding:11px 4px;font-size:13px;white-space:nowrap;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية</button>':''}
-        <a class="go" data-canva href="#" rel="noopener" style="margin:0;padding:11px 4px;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;white-space:nowrap">🎨 Canva</a>
+      <div class="ordacts" style="display:grid;grid-template-columns:repeat(${window.FBMODE?3:2},minmax(0,1fr));gap:6px;margin-top:10px">
+        ${window.FBMODE?'<button type="button" class="go" data-auto style="margin:0;padding:11px 4px;font-size:12.5px;line-height:1.3;background:linear-gradient(90deg,#7d2ae8,#00c4cc)">⚡ تعبئة تلقائية</button>':''}
+        <a class="go" data-canva href="#" rel="noopener" style="margin:0;padding:11px 4px;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box">🎨 Canva</a>
         <button type="button" class="go" data-cpall style="margin:0;padding:11px 4px;font-size:13px;background:#fff;color:var(--brand);border:1px solid var(--brand)">📋 نسخ</button>
       </div>`;
     (tb||host.lastElementChild).after(box); ordCardExtras(o,box);
