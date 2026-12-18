@@ -3498,12 +3498,30 @@ const WEDDING_TYPES=['دعوة زفاف','تهنئة عقد قران','تهنئ�
 function custFields(c){ const F=cardFields(c); if(F.length||!c||!WEDDING_TYPES.includes(c.type))return F;
   const std=FIELD_SET.filter(p=>p.k!=='other').map(p=>{ const f=F.find(x=>x.id===p.k); return f||{id:p.k,label:p.label,kind:p.kind||''}; });
   return std.concat(F.filter(f=>!std.some(x=>x.id===f.id))); }
+
+// customer inputs by kind: weekday list, date in 3 boxes, time with صباحاً / مساءً
+const WDAYS=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+function cfKind(f){ if(f.kind)return f.kind; const l=String(f.label||'').trim(); if(/^(اليوم|يوم الحفل|يوم المناسبة)$/.test(l))return 'wday'; if(/^(التاريخ|تاريخ الحفل|تاريخ المناسبة)$/.test(l))return 'date3'; if(/ساعة|الوقت|توقيت/.test(l))return 'time'; return ''; }
+function cfInputHTML(f){ const id=esc(f.id), k=cfKind(f), sel='style="flex:1;min-width:0"', opt=(a,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option value="${esc(String(x[0]))}">${esc(String(x[1]))}</option>`).join('');
+  if(k==='wday') return `<label>${esc(f.label)}</label><select data-cf="${id}" data-title="${esc(f.label)}">${opt(WDAYS.map(d=>[d,d]),'— اختاري اليوم —')}</select>`;
+  if(k==='date3'){ const y=new Date().getFullYear(); return `<label>${esc(f.label)}</label><input type="hidden" data-cf="${id}"><div style="display:flex;gap:6px" data-dt="${id}">
+    <select data-pk="d" data-title="اليوم (رقم)" ${sel}>${opt(Array.from({length:31},(_,i)=>[i+1,i+1]),'يوم')}</select>
+    <select data-pk="m" data-title="الشهر" ${sel}>${opt(Array.from({length:12},(_,i)=>[i+1,(i+1)+' — '+['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'][i]]),'شهر')}</select>
+    <select data-pk="y" data-title="السنة" ${sel}>${opt(Array.from({length:4},(_,i)=>[y+i,y+i]),'سنة')}</select></div>`; }
+  if(k==='time') return `<label>${esc(f.label)}</label><input type="hidden" data-cf="${id}"><div style="display:flex;gap:6px" data-dt="${id}">
+    <select data-pk="h" data-title="الساعة" ${sel}>${opt(Array.from({length:12},(_,i)=>[i+1,i+1]),'الساعة')}</select>
+    <select data-pk="mi" data-title="الدقائق" ${sel}>${opt(['00','15','30','45'].map(m=>[m,m]),'دقيقة')}</select>
+    <select data-pk="ap" data-title="صباحاً أم مساءً؟" ${sel}><option value="مساءً">مساءً (PM)</option><option value="صباحاً">صباحاً (AM)</option></select></div>`;
+  return `<label>${esc(f.label)}</label><input data-cf="${id}" placeholder="${esc(f.sample||'')}">`; }
+document.addEventListener('change',e=>{ const g=e.target.closest&&e.target.closest('[data-dt]'); if(!g)return; const v=k=>{ const x=g.querySelector(`[data-pk="${k}"]`); return x?x.value:''; }, hid=g.parentNode.querySelector(`input[type=hidden][data-cf="${CSS.escape(g.dataset.dt)}"]`); if(!hid)return;
+  if(g.querySelector('[data-pk="d"]')) hid.value=v('d')&&v('m')&&v('y')?v('d')+'/'+v('m')+'/'+v('y'):'';
+  else hid.value=v('h')?v('h')+':'+(v('mi')||'00')+' '+v('ap'):''; });
 function openCardOrder(c){ CDCUR=c;
   const hasP=c.price!==''&&c.price!=null, F=custFields(c);
   try{ window.rzTrack&&rzTrack('pv_c'+String(c.id).replace(/[^A-Za-z0-9]/g,'')); }catch(e){}
   $('cdBody').innerHTML=`<div class="envwrap">${envHTML()}<div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
-    ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>f.kind==='time'?`<label>${esc(f.label)}</label><div style="display:flex;gap:6px"><input data-cf="${esc(f.id)}" data-tm="1" inputmode="numeric" placeholder="مثلاً 8:00" dir="ltr" style="flex:1"><select data-ap="${esc(f.id)}" style="width:auto;flex:none"><option value="مساءً">مساءً PM</option><option value="صباحاً">صباحاً AM</option></select></div>`:`<label>${esc(f.label)}</label><input data-cf="${esc(f.id)}" placeholder="${esc(f.sample||'')}">`).join('')}`
+    ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>cfInputHTML(f)).join('')}`
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
@@ -3520,7 +3538,7 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   const pkI=document.querySelector('#cdBody input[name=coPkg]:checked'), pkg=pkI&&CDCFG&&CDCFG.pkgs?CDCFG.pkgs[Number(pkI.value)]:null, pkgT=pkg?pkg.name+(pkg.price?' ('+pkg.price+')':''):'';
   let det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''); const nt=$('coM').value.trim();
   if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
-  if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.focus(); return; } }
+  if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-dt="${CSS.escape(miss.id)}"] select`)||document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.scrollIntoView&&el.scrollIntoView({block:'center'}); return; } }
   else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   if(pkgT) det=(det?det+'\n':'')+'الباقة: '+pkgT;
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
@@ -3538,7 +3556,7 @@ $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove(
 // owner: add / edit / delete designs (with print template + text fields)
 let CFCUR=null, CFPH='', CFTPL='', CFTPL0='', CFF=[], CFSEL=-1;
 const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Reem Kufi':'"Reem Kufi", sans-serif','El Messiri':'"El Messiri", sans-serif','Lateef':'"Lateef", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
-const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'date',label:'اليوم والتاريخ'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'other',label:'خانة أخرى'}];
+const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'day',label:'اليوم',kind:'wday'},{k:'date',label:'التاريخ',kind:'date3'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'other',label:'خانة أخرى'}];
 const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
 async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
 async function cardPriv(c){ if(!c)return {}; if(c.__priv)return c.__priv; let d={}; try{ if(UID&&db){ const x=await tplRef(c.id).get(); d=x.exists?x.data():{}; } }catch(e){} c.__priv=d; return d; }
@@ -3699,7 +3717,7 @@ async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), 
     <div class="cdbox" style="padding:0;background:none;max-height:none"><label>صورة الدعوة</label><img id="ivImg" src="${img}" style="width:120px;border-radius:10px;display:block"><button type="button" class="go" id="ivPick" style="background:#fff;color:var(--ink);border:1px solid var(--line);padding:10px;font-size:14px">🖼️ تغيير الصورة (مثلاً التصميم النهائي)</button>
     <label>الاسمان</label><input id="ivT" value="${esc(cur.title||[v.groom,v.bride].filter(Boolean).join(' & '))}">
     <label>العبارة تحت الاسمين</label><input id="ivS" value="${esc(cur.sub||'يتشرفون بدعوتكم لحضور حفل زفافهم')}">
-    <label>اليوم والتاريخ (كما يُكتب)</label><input id="ivD" value="${esc(cur.dateText||v.date||'')}">
+    <label>اليوم والتاريخ (كما يُكتب)</label><input id="ivD" value="${esc(cur.dateText||[v.day,v.date].filter(Boolean).join(' ')||'')}">
     <label>موعد الحفل (للعدّاد والتقويم)</label><input id="ivAt" type="datetime-local" value="${esc(cur.at||'')}">
     <label>القاعة</label><input id="ivH" value="${esc(cur.hall||v.hall||'')}">
     <label>رابط موقع القاعة على الخريطة (اختياري)</label><input id="ivM" dir="ltr" value="${esc(cur.map||'')}" placeholder="https://maps.google.com/...">
