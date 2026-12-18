@@ -15,7 +15,7 @@ const API = 'https://api.canva.com/rest/v1';
 const SCOPES = 'brandtemplate:meta:read brandtemplate:content:read design:content:read design:content:write design:meta:read asset:read asset:write';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
-const html = (t, s = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;direction:rtl;padding:30px;font-size:18px">${t}</body>`, { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const html = (t, s = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;direction:rtl;padding:30px;font-size:18px">' + t + '</body>', { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const basic = env => 'Basic ' + btoa(env.CLIENT_ID + ':' + env.CLIENT_SECRET);
