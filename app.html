@@ -274,7 +274,8 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #rzSel .op:hover{background:rgba(9,67,99,.06)}#rzSel .op.on{background:rgba(9,67,99,.1);font-weight:700;color:var(--brand)}#rzSel .op .ck{margin-inline-start:auto;flex:none}
 #rzSel .op[disabled]{opacity:.4;cursor:default}#rzSel .grp{font-size:12px;color:var(--muted);padding:8px 12px 2px}
 @keyframes rzsF{from{opacity:0}}@keyframes rzsU{from{transform:translateY(30px)}}
-#ordDet{overflow-x:hidden}#ordDet .go{min-width:0;overflow-wrap:anywhere}
+#ordDet{overflow-x:hidden}
+.okb{padding:10px 8px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}.okb.on{background:var(--brand);border-color:var(--brand);color:#fff}.okb b{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#b4234a;color:#fff;font-size:11px;line-height:18px}.okb b:empty{display:none}#ordDet .go{min-width:0;overflow-wrap:anywhere}
 #cardsView{max-width:900px;margin:0 auto;padding:12px 14px 40px}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
@@ -463,6 +464,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   </section>
   <section id="ordView" hidden>
     <button class="btn primary" style="width:100%;margin-bottom:8px" id="ordPaste">📋 لصق طلب جديد</button>
+    <div id="ordKind" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px"><button type="button" data-ok="store" class="okb on">🛍️ المتجر <b></b></button><button type="button" data-ok="card" class="okb">💌 البطاقات <b></b></button><button type="button" id="aiBtn" class="okb" title="الفوترة التلقائية">⚙️</button></div>
     <div class="chips" id="ordChips"><button class="chip on" data-of="new">قيد الانتظار</button><button class="chip" data-of="done">تحوّلت لفاتورة</button><button class="chip" data-of="cancelled">ملغاة</button><button class="chip" data-of="all">الكل</button></div>
     <div class="meta" id="ordSum" style="margin:6px 2px;color:var(--muted);font-size:13px"></div>
     <div id="ordBody"></div>
@@ -2968,10 +2970,13 @@ $('opSave').onclick=async()=>{
 };
 const OST={new:['قيد الانتظار',''],done:['تحوّل لفاتورة','ok'],cancelled:['ملغى','red']};
 function ostBadge(o){const s=OST[o.status]||OST.new; return `<span class="badge ${s[1]}"${s[1]==='ok'?' style="background:#e6f4ec;color:#1f7a45"':''}>${s[0]}</span>`;}
+let ordKind='store';
 function renderOrders(){
   document.querySelectorAll('#ordChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.of===ordFilter));
-  const L=orders.filter(o=>ordFilter==='all'||o.status===ordFilter);
-  const open=orders.filter(o=>o.status==='new');
+  document.querySelectorAll('#ordKind [data-ok]').forEach(b=>{ b.classList.toggle('on',b.dataset.ok===ordKind); const n=orders.filter(o=>o.status==='new'&&(isCardOrder(o)?'card':'store')===b.dataset.ok).length; b.querySelector('b').textContent=n||''; });
+  const K2=orders.filter(o=>(isCardOrder(o)?'card':'store')===ordKind);
+  const L=K2.filter(o=>ordFilter==='all'||o.status===ordFilter);
+  const open=K2.filter(o=>o.status==='new');
   $('ordSum').textContent=orders.length?`${open.length} طلب قيد الانتظار · قيمتها ${fmtS(open.reduce((s,o)=>s+(Number(o.total)||0),0))}${S}`:'';
   $('ordBody').innerHTML=L.length?L.map(o=>`<div class="inv ${o.status==='cancelled'?'cx':''}" data-ord="${o.id}">
       <div style="flex:1;min-width:0"><div><span class="no">${esc(o.no)}</span> ${ostBadge(o)}</div>
@@ -2981,6 +2986,7 @@ function renderOrders(){
     :`<div class="empty">${orders.length?'لا توجد طلبات هنا.':'لا توجد طلبات شراء بعد.<br>عندما يصلك طلب على واتساب أو إنستغرام، انسخه واضغط «لصق طلب جديد».'}</div>`;
 }
 $('ordChips').onclick=e=>{const c=e.target.closest('[data-of]'); if(!c)return; ordFilter=c.dataset.of; renderOrders();};
+$('ordKind').onclick=e=>{ if(e.target.closest('#aiBtn')){ autoInvSettings(); return; } const b=e.target.closest('[data-ok]'); if(!b)return; ordKind=b.dataset.ok; renderOrders(); };
 $('ordBody').onclick=e=>{const r=e.target.closest('[data-ord]'); if(!r)return; curOrd=r.dataset.ord; renderOrdDet(); $('ordWrap').classList.add('open'); window.scrollTo(0,0);};
 function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWrap').classList.remove('open');return;}
   const unk=(o.lines||[]).some(l=>l.price==null), CO=isCardOrder(o);
@@ -3017,6 +3023,30 @@ function convertOrder(o){
   if(ok.length<(o.lines||[]).length) toast('بعض المنتجات غير موجودة في المخزن ولم تُضف');
 }
 
+
+// ---------- automatic sale invoice when an order is delivered (and paid) ----------
+let AUTOINV=null;
+async function autoInvCfg(){ if(AUTOINV)return AUTOINV; AUTOINV={store:{on:false,pay:'cash',rc:false},card:{on:false,pay:'sham',rc:true}}; try{ if(settingsRef){ const x=await settingsRef.get(); const a=x.exists&&x.data().autoInv; if(a) AUTOINV={store:{...AUTOINV.store,...a.store},card:{...AUTOINV.card,...a.card}}; } }catch(e){} return AUTOINV; }
+async function autoInvSettings(){ const a=await autoInvCfg(); const blk=(k,t)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff">
+    <label style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)"><input type="checkbox" data-ai="${k}.on" ${a[k].on?'checked':''} style="width:auto"> ${t}</label>
+    <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">عند وصول الطلب إلى «تم التسليم» تصدر فاتورة البيع تلقائياً ويُضاف المبلغ إلى:</div>
+    <select data-ai="${k}.pay" data-title="الصندوق" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);font-family:inherit"><option value="cash" ${a[k].pay==='cash'?'selected':''}>💵 الصندوق (نقداً)</option><option value="sham" ${a[k].pay==='sham'?'selected':''}>💳 شام كاش</option><option value="credit" ${a[k].pay==='credit'?'selected':''}>📒 آجل على العميل</option></select>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--ink)"><input type="checkbox" data-ai="${k}.rc" ${a[k].rc?'checked':''} style="width:auto"> لا تُصدر إلا بعد وصول إيصال الدفع من العميل</label></div>`;
+  cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand)">⚙️ الفوترة التلقائية</h3><div style="font-size:12.5px;color:var(--muted)">طلب مكتمل = تم التسليم${'' } + (إيصال الدفع إذا اخترت ذلك) ← فاتورة بيع تلقائية.</div>${blk('store','🛍️ طلبات المتجر')}${blk('card','💌 طلبات البطاقات')}
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">طلبات المتجر تُخصم من المخزن كالمعتاد، وطلبات البطاقات فاتورة مالية فقط. إذا لم يُعرف مبلغ البطاقة (سعر الباقة غير رقمي) تفتح لك نافذة إدخال المبلغ.</div>
+    <button type="button" class="go" id="aiSave" style="display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-weight:700;font-size:15px">💾 حفظ</button>`);
+  $('aiSave').onclick=async()=>{ document.querySelectorAll('#cxBody [data-ai]').forEach(x=>{ const [k,f]=x.dataset.ai.split('.'); a[k][f]=x.type==='checkbox'?x.checked:x.value; });
+    try{ const ss=await settingsRef.get(); await settingsRef.set({...(ss.exists?ss.data():{}),autoInv:a}); AUTOINV=a; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); orders.forEach(o=>autoInvCheck(o)); }catch(e){ toast('تعذّر الحفظ'); } }; }
+const AUTOBUSY=new Set();
+async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||o.stage!=='delivered'||AUTOBUSY.has(o.id))return; const a=await autoInvCfg(), card=isCardOrder(o), c=card?a.card:a.store; if(!c.on)return; if(c.rc&&!o.receipt)return;
+  AUTOBUSY.add(o.id);
+  try{ if(card){ const am=cardAmounts(o); if(am.length&&am.every(x=>x>0)){ const inv=await cardSaleIssue(o,am,c.pay,'',''); toast('⚡ فاتورة تلقائية '+inv.no+' — أُضيف المبلغ إلى '+payName(c.pay)); try{ renderOrders(); }catch(e){} }
+      else { curOrd=o.id; cardSale(o,{pay:c.pay}); toast('⚡ الطلب '+o.no+' مكتمل — أدخل المبلغ لإصدار الفاتورة'); } }
+    else { if($('invWrap').classList.contains('open'))return; convertOrder(o); if(!$('invWrap').classList.contains('open'))return; $('iPay').value=c.pay; $('iPay').dispatchEvent(new Event('change',{bubbles:true}));
+      toast('⚡ الطلب '+o.no+' مكتمل — جاري إصدار الفاتورة تلقائياً'); setTimeout(()=>{ $('invSave').click(); },350); } }
+  catch(e){ console.warn(e); toast('تعذّرت الفوترة التلقائية للطلب '+o.no); }
+  finally{ setTimeout(()=>AUTOBUSY.delete(o.id),15000); } }
+window.autoInvCheck=autoInvCheck;
 // ---------- card orders → sale invoice for the money only (no stock) ----------
 function isCardOrder(o){ const L=(o&&o.lines)||[]; return L.length>0&&L.every(l=>/^💌/.test(l.name||'')&&!l.pid); }
 function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String(l.pkg||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):''; });
@@ -3028,17 +3058,23 @@ function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String
     <div id="csTot" style="margin-top:10px;font-weight:700"></div>
     <button type="button" class="go" id="csSave">🧾 إصدار فاتورة البيع</button></div>`);
   const tot=()=>{ let t=0; document.querySelectorAll('#cxBody [data-csa]').forEach(x=>t+=Number(x.value)||0); $('csTot').textContent='الإجمالي: '+fmtS(t)+S; return t; }; tot(); $('cxBody').oninput=tot;
+  if(arguments[1]&&arguments[1].pay) $('csPay').value=arguments[1].pay;
   $('csSave').onclick=async()=>{ const amts=[...document.querySelectorAll('#cxBody [data-csa]')].map(x=>Number(x.value)); if(amts.some(a=>!(a>0))){ toast('أدخل مبلغ كل بطاقة'); return; }
     const b=$('csSave'); b.disabled=true; b.textContent='جاري الحفظ…';
-    try{ const seq=nextSeq('sale'), now=Date.now(), c=K.sale;
+    try{ const inv=await cardSaleIssue(o,amts,$('csPay').value,$('csName').value.trim(),$('csDate').value);
+      $('cxWrap').classList.remove('open'); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم إصدار '+inv.no+' ✓ وأُضيف المبلغ إلى '+payName(inv.pay));
+    }catch(e){ console.warn(e); toast('تعذّر إصدار الفاتورة'); b.disabled=false; b.textContent='🧾 إصدار فاتورة البيع'; } }; }
+const payName=p=>p==='sham'?'شام كاش':p==='credit'?'حساب العميل':'الصندوق';
+function cardAmounts(o){ return (o.lines||[]).map(l=>{ if(Number(l.price)>0)return Number(l.price); const m=String(l.pkg||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):0; }); }
+async function cardSaleIssue(o,amts,pay,name,date){ const L=o.lines||[];
+    { const seq=nextSeq('sale'), now=Date.now(), c=K.sale;
       const outLines=L.map((l,i)=>({pid:'',name:l.name+(l.pkg?' — '+l.pkg:''),unit:'',qty:1,price:amts[i],listPrice:null,disc:null,total:Math.round(amts[i]*100)/100,ucostK:0,ucost:0,service:true}));
       const total=Math.round(outLines.reduce((a,l)=>a+l.total,0)*100)/100;
-      const nm=$('csName').value.trim()||o.name||'';
-      const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:$('csDate').value||todayStr(),supplier:nm,ref:o.phone||'',pay:$('csPay').value,note:('طلب بطاقة '+o.no).slice(0,200),lines:outLines,total,status:'posted',created:now,cogs:0,cur:'SYP',rate:RATE||0,service:true};
+      const nm=name||(o.name!=='عميل البطاقات'?o.name:'')||o.name||'';
+      const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:date||todayStr(),supplier:nm,ref:o.phone||'',pay,note:('طلب بطاقة '+o.no).slice(0,200),lines:outLines,total,status:'posted',created:now,cogs:0,cur:'SYP',rate:RATE||0,service:true};
       const nref=cols.sale.doc(); await nref.set(inv);
       try{ await ordCol.doc(o.id).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){}
-      $('cxWrap').classList.remove('open'); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم إصدار '+inv.no+' ✓ وأُضيف المبلغ إلى '+(inv.pay==='sham'?'شام كاش':inv.pay==='credit'?'حساب العميل':'الصندوق'));
-    }catch(e){ console.warn(e); toast('تعذّر إصدار الفاتورة'); b.disabled=false; b.textContent='🧾 إصدار فاتورة البيع'; } }; }
+      o.status='done'; o.saleId=nref.id; o.saleNo=inv.no; return inv; } }
 // ---------- public catalog for shared viewers (owner keeps it in sync) ----------
 let catMap=null, catBusy=false, catDirty=false, catT=null;
 const CAT_KEYS=['name','code','cat','price','photo','spin','out','created','sv','qty','was'];
@@ -3738,16 +3774,16 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
 window.onPubOrders=docs=>{ if(!Array.isArray(orders)||!ordCol)return; for(const d of docs){ const x=d.data(), o=orders.find(q=>q.pubId===d.id); if(!o)continue; const up={};
     if((x.replyAt||0)>(o.pubReplyAt||0)){ up.pubReply=x.reply||''; up.pubReplyNote=x.replyNote||''; up.pubReplyAt=x.replyAt; up.replySeen=false; toast(x.reply==='ok'?`✅ ${o.no}: العميل وافق على المسودة`:`✏️ ${o.no}: العميل طلب تعديلاً`); }
     if((x.receiptAt||0)>(o.receiptAt||0)&&x.receipt){ up.receipt=x.receipt; up.receiptAt=x.receiptAt; toast(`💳 ${o.no}: وصل إيصال العربون`); }
-    if(Object.keys(up).length){ Object.assign(o,up); ordCol.doc(o.id).update(up).catch(()=>{}); try{ beep(); }catch(e){} } } };
+    if(Object.keys(up).length){ Object.assign(o,up); ordCol.doc(o.id).update(up).catch(()=>{}); try{ beep(); }catch(e){} autoInvCheck(o); } } };
 // customer side inside «طلباتي»
-window.myExtra=async(el,x,id)=>{ if(!(x.lines||[]).some(l=>/^💌/.test(l.name||'')))return; const host=el.firstElementChild||el; let box=host.querySelector('.myx');
+window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test(l.name||'')); if(!isCard){ const cf=await cardCfg(); if(!cf.sham||x.status==='cancelled')return; } const host=el.firstElementChild||el; let box=host.querySelector('.myx');
   const sig=[x.msgAt,x.draftAt,x.finalAt,x.reply,x.receiptAt].join('|'); if(box&&box.dataset.sig===sig)return; if(!box){ box=document.createElement('div'); box.className='myx'; host.appendChild(box); } box.dataset.sig=sig;
   const cfg=await cardCfg(); const parts=[];
   if(x.msg) parts.push(`<div>💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
   if(x.final) parts.push(`<div style="margin-top:8px"><b>✅ تصميمك النهائي جاهز</b><img src="${x.final}"><div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
   else if(x.draft){ parts.push(`<div style="margin-top:8px"><b>👀 المسودة جاهزة — راجعيها</b><img src="${x.draft}">${x.reply==='ok'?'<div style="margin-top:6px;color:#1f7a45;font-weight:700">✅ وافقتِ على المسودة، نجهّز التصميم النهائي</div>':x.reply==='change'?'<div style="margin-top:6px;color:#8a5300;font-weight:700">✏️ أرسلتِ طلب تعديل، سنرسل مسودة جديدة</div>':`<div class="row"><button type="button" class="ok" data-ok>✅ موافقة</button><button type="button" data-ch>✏️ أريد تعديل</button></div><div data-chb hidden><textarea placeholder="اكتبي التعديل المطلوب"></textarea><button type="button" class="bt" data-chs style="width:100%;margin-top:6px">إرسال التعديل</button></div>`}</div>`); }
-  if(cfg.sham&&!x.final){ parts.push(x.receipt?'<div style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال العربون ✓</div>':`<div style="margin-top:8px">💳 <b>العربون:</b> ${esc(cfg.depNote||'حوّلي العربون')} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b><div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
-  box.innerHTML=parts.join('')||'<div style="color:var(--muted)">نعمل على تصميمك 🎨 ستظهر المسودة هنا.</div>';
+  if(cfg.sham&&!x.final){ const w=isCard?'العربون':'المبلغ'; parts.push(x.receipt?`<div style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال الدفع ✓ شكراً لك</div>`:`<div style="margin-top:8px">💳 <b>${isCard?'العربون':'الدفع عبر شام كاش'}:</b> ${esc(isCard?(cfg.depNote||'حوّلي العربون'):'يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
+  box.innerHTML=parts.join('')||(isCard?'<div style="color:var(--muted)">نعمل على تصميمك 🎨 ستظهر المسودة هنا.</div>':'');
   const upd=async d=>{ try{ await CDB.doc('pubOrders/'+id).update(d); return true; }catch(e){ toast('تعذّر الإرسال، حاولي مجدداً'); return false; } };
   box.onclick=async e=>{ const t=e.target;
     if(t.hasAttribute('data-ok')){ if(await upd({reply:'ok',replyNote:'',replyAt:Date.now()})) toast('شكراً! وصلت موافقتك ✓'); }
@@ -4346,7 +4382,7 @@ render();
   const _rod=renderOrdDet; renderOrdDet=function(){ _rod.apply(this,arguments); const o=orders.find(x=>x.id===curOrd); if(!o||o.status==='cancelled')return;
     const k=stIx(o.stage||'new'); const box=document.createElement('div'); box.className='fxcard'; box.innerHTML=`<h3>مرحلة الطلب</h3><div class="stbtns">${stg(o).map((s,i)=>`<button type="button" data-stg="${s[0]}" class="${i===k?'on':''}">${s[1]}</button>`).join('')}</div><div class="meta" style="margin-top:6px">${o.src==='store'?'العميل يرى المرحلة في «طلباتي» فوراً.':'تغيير المرحلة لمتابعتك فقط.'}</div>`;
     $('ordDet').appendChild(box);
-    box.onclick=async e=>{ const b=e.target.closest('[data-stg]'); if(!b)return; try{ await ordCol.doc(o.id).update({stage:b.dataset.stg,stageAt:Date.now()}); toast('تم تحديث مرحلة الطلب ✓'); }catch(err){ toast('تعذّر الحفظ'); } }; };
+    box.onclick=async e=>{ const b=e.target.closest('[data-stg]'); if(!b)return; try{ await ordCol.doc(o.id).update({stage:b.dataset.stg,stageAt:Date.now()}); toast('تم تحديث مرحلة الطلب ✓'); const oo=(window.orders||orders).find(x=>x.id===o.id)||o; oo.stage=b.dataset.stg; if(window.autoInvCheck) autoInvCheck(oo); }catch(err){ toast('تعذّر الحفظ'); } }; };
   // ---------- reviews ----------
   const revAgg=()=>{ const m={}; REVIEWS.filter(r=>r.status==='approved').forEach(r=>{ const a=m[r.pid]??={n:0,s:0}; a.n++; a.s+=Number(r.stars)||0; }); return m; };
   const starStr=n=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slice(0,5-Math.round(n));
