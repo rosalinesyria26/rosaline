@@ -3539,7 +3539,7 @@ function custFields(c){ const F=cardFields(c); if(F.length||!c||!WEDDING_TYPES.i
 
 // customer inputs by kind: weekday list, date in 3 boxes, time with صباحاً / مساءً
 const WDAYS=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
-function cfKind(f){ if(f.kind)return f.kind; const l=String(f.label||'').trim(); if(/^(اليوم|يوم الحفل|يوم المناسبة)$/.test(l))return 'wday'; if(/^(التاريخ|تاريخ الحفل|تاريخ المناسبة)$/.test(l))return 'date3'; if(/ساعة|الوقت|توقيت/.test(l))return 'time'; if(/الموقع|المكان|العنوان|اللوكيشن/.test(l))return 'loc'; return ''; }
+function cfKind(f){ if(f.kind)return f.kind; const l=String(f.label||'').trim(); if(/^(اليوم|يوم الحفل|يوم المناسبة)$/.test(l))return 'wday'; if(/^(التاريخ|تاريخ الحفل|تاريخ المناسبة)$/.test(l))return 'date3'; if(/ساعة|الوقت|توقيت/.test(l))return 'time'; if(/الموقع|اللوكيشن|باركود/.test(l))return 'loc'; if(/العنوان|المكان/.test(l))return 'addr'; return ''; }
 function cfInputHTML(f){ const id=esc(f.id), k=cfKind(f), sel='style="flex:1;min-width:0"', opt=(a,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option value="${esc(String(x[0]))}">${esc(String(x[1]))}</option>`).join('');
   if(k==='wday') return `<label>${esc(f.label)}</label><select data-cf="${id}" data-title="${esc(f.label)}">${opt(WDAYS.map(d=>[d,d]),'— اختاري اليوم —')}</select>`;
   if(k==='date3'){ const y=new Date().getFullYear(); return `<label>${esc(f.label)}</label><input type="hidden" data-cf="${id}"><div style="display:flex;gap:6px" data-dt="${id}">
@@ -3550,23 +3550,19 @@ function cfInputHTML(f){ const id=esc(f.id), k=cfKind(f), sel='style="flex:1;min
     <select data-pk="h" data-title="الساعة" ${sel}>${opt(Array.from({length:12},(_,i)=>[i+1,i+1]),'الساعة')}</select>
     <select data-pk="mi" data-title="الدقائق" ${sel}>${opt(['00','15','30','45'].map(m=>[m,m]),'دقيقة')}</select>
     <select data-pk="ap" data-title="صباحاً أم مساءً؟" ${sel}><option value="مساءً">مساءً (PM)</option><option value="صباحاً">صباحاً (AM)</option></select></div>`;
-  if(k==='loc') return `<label>${esc(f.label)}</label><input type="hidden" data-cf="${id}"><div data-loc="${id}" data-m="t">
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px">${[['t','📝 عنوان'],['l','🔗 رابط'],['q','▦ باركود']].map(([m,t])=>`<button type="button" data-lm="${m}" style="padding:9px 4px;border-radius:10px;border:1.5px solid ${m==='t'?'var(--brand)':'var(--line)'};background:${m==='t'?'var(--brand)':'#fff'};color:${m==='t'?'#fff':'var(--ink)'};font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">${t}</button>`).join('')}</div>
-    <input data-lt placeholder="مثلاً: صالة الورد — دمشق، المزة">
-    <input data-lu dir="ltr" placeholder="https://maps.app.goo.gl/..." hidden>
-    <div data-lh hidden style="font-size:12px;color:var(--muted);margin-top:4px">من خرائط Google: افتحي المكان ← مشاركة ← نسخ الرابط، ثم الصقيه هنا.</div>
-    <div data-lq hidden style="text-align:center;margin-top:8px"></div></div>`;
+  if(k==='addr') return `<label>${esc(f.label)}</label><textarea data-cf="${id}" rows="2" placeholder="مثلاً: دمشق — المزة، شارع الجلاء، صالة الورد، الطابق الأول"></textarea>`;
+  if(k==='loc') return `<label>${esc(f.label)} <small style="color:var(--muted);font-weight:400">(رابط — يُطبع على البطاقة كباركود)</small></label><input type="hidden" data-cf="${id}"><div data-loc="${id}">
+    <input data-lu dir="ltr" inputmode="url" placeholder="https://maps.app.goo.gl/...">
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">من خرائط Google: افتحي المكان ← مشاركة ← نسخ الرابط، ثم الصقيه هنا.</div>
+    <div data-lq style="text-align:center;margin-top:8px"></div></div>`;
   return `<label>${esc(f.label)}</label><input data-cf="${id}" placeholder="${esc(f.sample||'')}">`; }
-function locSync(g){ const m=g.dataset.m, t=g.querySelector('[data-lt]'), u=g.querySelector('[data-lu]'), q=g.querySelector('[data-lq]'), h=g.querySelector('[data-lh]'), hid=g.parentNode.querySelector(`input[type=hidden][data-cf="${CSS.escape(g.dataset.loc)}"]`);
-  t.hidden=m!=='t'; u.hidden=m==='t'; h.hidden=m==='t';
-  g.querySelectorAll('[data-lm]').forEach(b=>{ const on=b.dataset.lm===m; b.style.background=on?'var(--brand)':'#fff'; b.style.color=on?'#fff':'var(--ink)'; b.style.borderColor=on?'var(--brand)':'var(--line)'; });
+function locSync(g){ const u=g.querySelector('[data-lu]'), q=g.querySelector('[data-lq]'), hid=g.parentNode.querySelector(`input[type=hidden][data-cf="${CSS.escape(g.dataset.loc)}"]`);
   const url=u.value.trim(), ok=/^https?:\/\/\S+$/i.test(url);
-  q.hidden=m!=='q'; if(m==='q') q.innerHTML=ok?`<img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=${encodeURIComponent(url)}" alt="QR" style="width:150px;height:150px;border-radius:10px;border:1px solid var(--line);background:#fff"><div style="font-size:12px;color:var(--muted)">هذا الباركود سيُطبع على البطاقة، ويفتح الموقع عند تصويره</div>`:(url?'<div style="font-size:12px;color:#b4234a">الصقي رابطاً صحيحاً يبدأ بـ https://</div>':'');
-  if(hid) hid.value=m==='t'?t.value.trim():(ok?(m==='q'?'▦ ':'')+url:''); }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-lm]'); if(!b)return; const g=b.closest('[data-loc]'); g.dataset.m=b.dataset.lm; locSync(g); });
+  q.innerHTML=ok?`<img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=${encodeURIComponent(url)}" alt="QR" style="width:150px;height:150px;border-radius:10px;border:1px solid var(--line);background:#fff"><div style="font-size:12px;color:var(--muted)">هذا الباركود سيُطبع على البطاقة، ويفتح الموقع عند تصويره</div>`:(url?'<div style="font-size:12px;color:#b4234a">الصقي رابطاً صحيحاً يبدأ بـ https://</div>':'');
+  if(hid) hid.value=ok?'▦ '+url:''; }
 document.addEventListener('input',e=>{ const g=e.target.closest&&e.target.closest('[data-loc]'); if(g) locSync(g); });
 // before sending to Canva: a «▦ link» value becomes the link, and is also offered to QR image fields
-function cardDataFix(data){ for(const [k,v] of Object.entries(data)){ const x=String(v); if(x.startsWith('▦ ')){ const u=x.slice(2).trim(); data[k]=u; ['باركود الموقع','باركود','QR','رمز QR','الباركود','رمز الموقع'].forEach(n=>{ if(!data[n]) data[n]=u; }); } } return data; }
+function cardDataFix(data){ for(const [k,v] of Object.entries(data)){ const x=String(v); if(x.startsWith('▦ ')){ ['باركود الموقع','باركود','QR','رمز QR','الباركود','رمز الموقع'].forEach(n=>{ if(!data[n]) data[n]=x; }); } } return data; }
 document.addEventListener('change',e=>{ const g=e.target.closest&&e.target.closest('[data-dt]'); if(!g)return; const v=k=>{ const x=g.querySelector(`[data-pk="${k}"]`); return x?x.value:''; }, hid=g.parentNode.querySelector(`input[type=hidden][data-cf="${CSS.escape(g.dataset.dt)}"]`); if(!hid)return;
   if(g.querySelector('[data-pk="d"]')) hid.value=v('d')&&v('m')&&v('y')?v('d')+'/'+v('m')+'/'+v('y'):'';
   else hid.value=v('h')?v('h')+':'+(v('mi')||'00')+' '+v('ap'):''; });
@@ -3610,7 +3606,7 @@ $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove(
 // owner: add / edit / delete designs (with print template + text fields)
 let CFCUR=null, CFPH='', CFTPL='', CFTPL0='', CFF=[], CFSEL=-1;
 const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Reem Kufi':'"Reem Kufi", sans-serif','El Messiri':'"El Messiri", sans-serif','Lateef':'"Lateef", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
-const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'groomFam',label:'اسم عائلة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'brideFam',label:'اسم عائلة العروس'},{k:'day',label:'اليوم',kind:'wday'},{k:'date',label:'التاريخ',kind:'date3'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'loc',label:'الموقع',kind:'loc'},{k:'other',label:'خانة أخرى'}];
+const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'groomFam',label:'اسم عائلة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'brideFam',label:'اسم عائلة العروس'},{k:'day',label:'اليوم',kind:'wday'},{k:'date',label:'التاريخ',kind:'date3'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'addr',label:'العنوان',kind:'addr'},{k:'loc',label:'الموقع',kind:'loc'},{k:'other',label:'خانة أخرى'}];
 const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
 async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
 async function cardPriv(c){ if(!c)return {}; if(c.__priv)return c.__priv; let d={}; try{ if(UID&&db){ const x=await tplRef(c.id).get(); d=x.exists?x.data():{}; } }catch(e){} c.__priv=d; return d; }

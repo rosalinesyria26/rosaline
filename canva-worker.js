@@ -63,9 +63,10 @@ async function fillTemplate(env, template, dataIn, title) {
   const data = {}, missing = [], imgs = [];
   for (const [name, f] of Object.entries(fields)) {
     const v = given[norm(name)];
-    if (f && f.type === 'image') { if (v) imgs.push([name, v]); else missing.push(name); continue; }
+    const qr = v && v.startsWith('\u25A6 '); // «▦ link» = location: only ever placed as a QR image
+    if (f && f.type === 'image') { if (v) imgs.push([name, qr ? v.slice(2).trim() : v]); else missing.push(name); continue; }
     if (f && f.type && f.type !== 'text') continue;
-    if (v) data[name] = { type: 'text', text: v }; else missing.push(name);
+    if (v && !qr) data[name] = { type: 'text', text: v }; else missing.push(name);
   }
   for (const [name, v] of imgs) { // image field → QR code of the value (e.g. the venue's map link)
     try { data[name] = { type: 'image', asset_id: await qrAsset(env, v) }; } catch (e) { missing.push(name); }
