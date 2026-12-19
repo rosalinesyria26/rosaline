@@ -3841,11 +3841,11 @@ window.onPubOrders=docs=>{ if(!Array.isArray(orders)||!ordCol)return; for(const 
 window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test(l.name||'')); if(!isCard){ const cf=await cardCfg(); if(!cf.sham||x.status==='cancelled'||x.pay==='cash')return; } const host=el.firstElementChild||el; let box=host.querySelector('.myx');
   const sig=[x.msgAt,x.draftAt,x.finalAt,x.reply,x.receiptAt].join('|'); if(box&&box.dataset.sig===sig)return; if(!box){ box=document.createElement('div'); box.className='myx'; host.appendChild(box); } box.dataset.sig=sig;
   const cfg=await cardCfg(); const parts=[];
-  if(x.msg) parts.push(`<div>💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
-  if(x.final) parts.push(`<div style="margin-top:8px"><b>✅ وصل تصميمك</b><img src="${x.final}"><div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
+  if(x.msg) parts.push(`<div class="mx-msg">💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
+  if(x.final) parts.push(`<div class="mx-fin" style="margin-top:8px"><b>✅ وصل تصميمك</b><img src="${x.final}"><div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
   else if(false&&x.draft){ parts.push(`<div style="margin-top:8px"><b>👀 المسودة جاهزة — راجعيها</b><img src="${x.draft}">${x.reply==='ok'?'<div style="margin-top:6px;color:#1f7a45;font-weight:700">✅ وافقتِ على المسودة، نجهّز التصميم النهائي</div>':x.reply==='change'?'<div style="margin-top:6px;color:#8a5300;font-weight:700">✏️ أرسلتِ طلب تعديل، سنرسل مسودة جديدة</div>':`<div class="row"><button type="button" class="ok" data-ok>✅ موافقة</button><button type="button" data-ch>✏️ أريد تعديل</button></div><div data-chb hidden><textarea placeholder="اكتبي التعديل المطلوب"></textarea><button type="button" class="bt" data-chs style="width:100%;margin-top:6px">إرسال التعديل</button></div>`}</div>`); }
-  if(cfg.sham&&(isCard?!!x.final:!x.final)){ const w='المبلغ'; parts.push(x.receipt?`<div style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال الدفع ✓ شكراً لك</div>`:`<div style="margin-top:8px">💳 <b>الدفع عبر شام كاش:</b> ${esc('يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> <button type="button" class="paycp" data-cp="${esc(cfg.sham)}">📋 نسخ</button> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
-  box.innerHTML=parts.join('')||(isCard?'<div style="color:var(--muted)">نعمل على تصميمك 🎨 سيظهر هنا فور جاهزيته.</div>':'');
+  if(cfg.sham&&(isCard?!!x.final:!x.final)){ const w='المبلغ'; parts.push(x.receipt?`<div class="mx-pay" style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال الدفع ✓ شكراً لك</div>`:`<div class="mx-pay" style="margin-top:8px">💳 <b>الدفع عبر شام كاش:</b> ${esc('يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> <button type="button" class="paycp" data-cp="${esc(cfg.sham)}">📋 نسخ</button> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
+  box.innerHTML=parts.join('')||(isCard?'<div class="mx-wait" style="color:var(--muted)">نعمل على تصميمك 🎨 سيظهر هنا فور جاهزيته.</div>':'');
   const upd=async d=>{ try{ await CDB.doc('pubOrders/'+id).update(d); return true; }catch(e){ toast('تعذّر الإرسال، حاولي مجدداً'); return false; } };
   box.onclick=async e=>{ const t=e.target;
     if(t.hasAttribute('data-ok')){ if(await upd({reply:'ok',replyNote:'',replyAt:Date.now()})) toast('شكراً! وصلت موافقتك ✓'); }
@@ -4193,6 +4193,15 @@ render();
     <button type="button" class="btn" id="okClose" style="width:100%;margin-top:8px">متابعة التسوق</button>
   </div>
 </div>
+<style>
+.myrow{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff;border:1px solid var(--line,#dde4ea);border-radius:14px;padding:12px;margin-bottom:10px;font:inherit;color:inherit;cursor:pointer}
+.myrow .t{flex:1;min-width:0}.myrow .t b{color:#094363}.myrow .ttl{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}.myrow .d{font-size:12px;color:var(--muted,#6b7a84)}.myrow .ar{font-size:22px;color:#b8955a;flex:none}
+.myd{display:flex;flex-direction:column}.myd .myx{display:contents}.myd .myx>div{order:3;background:#fff;border:1px solid var(--line,#dde4ea);border-radius:14px;padding:12px;margin-top:10px}
+.myd .myx>.mx-msg{order:2}.myd .myx>.mx-fin{order:3}.myd .myx>.mx-pay{order:11}.myd .myx>.mx-wait{order:3}
+.myd .mys{background:#fff;border:1px solid var(--line,#dde4ea);border-radius:14px;padding:12px;margin-top:10px}.myd .mys h3{margin:0 0 8px;font-size:15px;color:#094363}
+.myd .kv2{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #eef2f5;font-size:14px}.myd .kv2:last-child{border-bottom:0}.myd .kv2 span:first-child{color:var(--muted,#6b7a84)}
+.myd .ln{padding:7px 0;border-bottom:1px solid #eef2f5}.myd .ln:last-child{border-bottom:0}.myd .ln small{display:block;color:var(--muted,#6b7a84);font-size:12.5px;line-height:1.7}
+</style>
 <div id="myWrap" style="position:fixed;inset:0;z-index:55;background:var(--bg,#fdfcfa);display:none;overflow:auto">
   <div style="max-width:520px;margin:0 auto;padding:16px">
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#094363;margin:0">📦 طلباتي</h2><button type="button" class="btn" id="myClose" style="flex:none;padding:8px 16px">رجوع</button></div>
@@ -4313,14 +4322,41 @@ render();
     mb.onclick=()=>{ cm.classList.remove('open'); openMine(); }; $('myClose').onclick=()=>{ $('myWrap').style.display='none'; unsubs.forEach(u=>u()); unsubs=[]; };
   }
   let unsubs=[];
+  const MYX={}; let myOpen=null;
+  const isCardX=x=>((x&&x.lines)||[]).some(l=>/^💌/.test(l.name||''));
+  const myTitle=x=>{ const L=(x&&x.lines)||[]; if(!L.length)return 'طلب'; const n=String(L[0].name||'').replace(/\s+—\s+.*$/,''); return L.length>1?n+' و'+(L.length-1)+' غيره':n; };
+  const myDate=t=>{ try{ return new Date(t).toLocaleString('ar',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } };
+  function myBadge(x){ const st=window.stageLabel?stageLabel(x):(OSTX[x.status]||x.status); const g=x.status!=='cancelled'&&x.stage==='delivered'; return `<span class="badge${x.status==='cancelled'?' red':''}" style="${g?'background:#e6f4ec;color:#1f7a45':''}">${esc(st)}</span>`; }
+  function myRowHTML(m){ const x=MYX[m.id]; return `<div class="t"><div><b dir="ltr">${esc(m.no)}</b> ${x?myBadge(x):'<span class="badge">…</span>'}</div><div class="ttl">${x?esc(myTitle(x)):''}</div><div class="d">${esc(myDate(m.at))}</div></div><span class="ar" aria-hidden="true">‹</span>`; }
   function openMine(){ const my=myGet(); $('myWrap').style.display='block'; window.scrollTo(0,0); unsubs.forEach(u=>u()); unsubs=[];
     if(!my.length){ $('myList').innerHTML='<div class="empty">لا توجد طلبات بعد.</div>'; return; }
-    $('myList').innerHTML=my.map(m=>`<div class="inv" id="my_${m.id}"><div style="flex:1;min-width:0"><div><span class="no" dir="ltr">${esc(m.no)}</span> <span class="badge" data-st>…</span></div><div class="meta" data-ln>${new Date(m.at).toLocaleString('ar')}</div><div data-pb></div></div><div class="amt">${fmtS(m.total||0)}${S}</div></div>`).join('');
-    for(const m of my){ unsubs.push(FS.doc('pubOrders/'+m.id).onSnapshot(d=>{ const el=document.getElementById('my_'+m.id); if(!el)return; const st=el.querySelector('[data-st]');
-      if(!d.exists||(d.data()||{}).status==='deleted'){ mySet(myGet().filter(z=>z.id!==m.id)); el.remove(); try{ myBtn(); }catch(e){} if(!document.querySelector('#myList .inv')) $('myList').innerHTML='<div class="empty">لا توجد طلبات بعد.</div>'; return; } const x=d.data(); st.textContent=window.stageLabel?stageLabel(x):(OSTX[x.status]||x.status); st.className='badge'+(x.status==='cancelled'?' red':'');
-      if(x.status!=='cancelled'&&(x.stage==='delivered')){ st.style.cssText='background:#e6f4ec;color:#1f7a45'; } else st.style.cssText='';
-      const pb=el.querySelector('[data-pb]'); if(pb&&window.stageBar) pb.innerHTML=stageBar(x); el.querySelector('[data-ln]').textContent=new Date(m.at).toLocaleString('ar')+' · '+(x.lines||[]).map(l=>l.name+' ×'+l.qty).join('، ');
-      try{ window.myExtra&&myExtra(el,x,m.id); }catch(e){ console.warn(e); } },()=>{})); } }
+    $('myList').innerHTML=my.map(m=>`<button type="button" class="myrow" id="my_${m.id}" data-my="${m.id}">${myRowHTML(m)}</button>`).join('');
+    $('myList').onclick=e=>{ const b=e.target.closest('[data-my]'); if(b) openMyOrder(b.dataset.my); };
+    for(const m of my){ unsubs.push(FS.doc('pubOrders/'+m.id).onSnapshot(d=>{ const el=document.getElementById('my_'+m.id); if(!el)return;
+      if(!d.exists||(d.data()||{}).status==='deleted'){ mySet(myGet().filter(z=>z.id!==m.id)); el.remove(); try{ myBtn(); }catch(e){} if(!document.querySelector('#myList .myrow')) $('myList').innerHTML='<div class="empty">لا توجد طلبات بعد.</div>'; if(myOpen===m.id) closeMyOrder(); return; }
+      MYX[m.id]=d.data(); el.innerHTML=myRowHTML(m); if(myOpen===m.id) drawMyOrder(m.id); },()=>{})); } }
+  function closeMyOrder(){ myOpen=null; const w=$('myDetW'); if(w) w.style.display='none'; }
+  function openMyOrder(id){ let w=$('myDetW');
+    if(!w){ w=document.createElement('div'); w.id='myDetW'; w.style.cssText='position:fixed;inset:0;z-index:57;background:var(--bg,#fdfcfa);display:none;overflow:auto'; w.innerHTML='<div style="max-width:520px;margin:0 auto;padding:16px 16px 40px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#094363;margin:0">🧾 تفاصيل الطلب</h2><button type="button" class="btn" id="myDetX" style="flex:none;padding:8px 16px">رجوع</button></div><div id="myDet"></div></div>'; document.body.appendChild(w); $('myDetX').onclick=closeMyOrder; }
+    myOpen=id; w.style.display='block'; w.scrollTop=0; drawMyOrder(id); }
+  function drawMyOrder(id){ const x=MYX[id], m=myGet().find(z=>z.id===id)||{id,no:'',at:0}; const host=$('myDet'); if(!host)return;
+    if(!x){ host.innerHTML='<div class="empty">جاري التحميل…</div>'; return; }
+    const card=isCardX(x), L=x.lines||[];
+    const kv=(k,v)=>v?`<div class="kv2"><span>${k}</span><b>${v}</b></div>`:'';
+    const items=L.map(l=>{ const lv=l.lv&&typeof l.lv==='object'?Object.entries(l.lv).filter(([,v])=>v):[];
+      return `<div class="ln"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(l.name||'')}</b>${card?'':`<span>×${esc(String(l.qty||1))}</span>`}</div>${!card&&l.total?`<small>${fmtS(Number(l.price)||0)}${S} × ${esc(String(l.qty||1))} = <b>${fmtS(Number(l.total)||0)}${S}</b></small>`:''}${lv.length?`<small>${lv.map(([k,v])=>`${esc(k)}: <b>${esc(String(v).replace(/^\u25A6\s*/,''))}</b>`).join('<br>')}</small>`:''}</div>`; }).join('');
+    const pay=x.pay||(card?'sham':''), payNm=pay==='sham'?'📱 شام كاش':pay==='cash'?'💵 كاش (نقداً)':'';
+    const payNote=card?(x.final?'':'الدفع بعد استلام تصميمك.'):(pay==='cash'?'تدفعين المبلغ نقداً عند استلام الطلب.':'');
+    const tot=Number(x.total)||0;
+    host.innerHTML=`<div class="myd">
+      <div class="mys" style="order:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b dir="ltr" style="font-size:18px;color:#094363">${esc(x.no||m.no)}</b>${myBadge(x)}</div><div class="d" style="font-size:12.5px;color:var(--muted,#6b7a84);margin-top:4px">${esc(myDate(x.created||m.at))}</div>${window.stageBar&&x.status!=='cancelled'?`<div style="margin-top:10px">${stageBar(x)}</div>`:''}</div>
+      <div class="mys" style="order:4"><h3>${card?'💌 التصميم وبياناته':'🛍️ المنتجات'}</h3>${items||'<div class="d">—</div>'}</div>
+      ${card?'':`<div class="mys" style="order:5"><h3>📍 بيانات التوصيل</h3>${kv('الاسم',esc(x.name||''))}${kv('الهاتف',x.phone?`<span dir="ltr">${esc(x.phone)}</span>`:'')}${kv('المحافظة',esc(x.gov||''))}${kv('العنوان',esc(x.address||''))}${kv('ملاحظات',esc(x.note||''))}</div>`}
+      ${!card||tot?`<div class="mys" style="order:6"><h3>🧮 المبلغ</h3>${x.disc&&x.disc.amt?kv('المجموع',fmtS(Number(x.sub)||0)+S)+kv('خصم '+esc(x.disc.code||''),'− '+fmtS(Number(x.disc.amt)||0)+S):''}${x.ship?kv('أجور الشحن',fmtS(Number(x.ship)||0)+S):''}${kv('الإجمالي',fmtS(tot)+S)}</div>`:''}
+      ${payNm&&x.status!=='cancelled'?`<div class="mys" style="order:10"><h3>💳 الدفع</h3>${kv('طريقة الدفع',payNm)}${payNote?`<div class="d" style="font-size:12.5px;color:var(--muted,#6b7a84);margin-top:4px">${payNote}</div>`:''}</div>`:''}
+      <div class="myx" data-myx></div></div>`;
+    const box=host.querySelector('[data-myx]'); const wrap={firstElementChild:host.firstElementChild};
+    try{ window.myExtra&&myExtra(host,x,id); }catch(e){ console.warn(e); } }
   FB.authReady.then(u=>{ if(u&&localStorage.getItem('rz_admin')&&!window.FB_PREVIEW) ownerInit(); else if(window.STOREFILE) guestInit(); });
 })();
 </script>
