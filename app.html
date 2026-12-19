@@ -3824,6 +3824,13 @@ async function weeklyPost(){ const L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.fea
 // ======================= orders: drafts, approval, final, payment receipt, messages (Firebase) =======================
 const MSG_TPL=['استلمنا طلبك 🌸 وسنبدأ بالتصميم قريباً.','تم تسليم تصميمك 🌸 يمكنك الآن تحويل المبلغ عبر شام كاش من «طلباتي» 💳','وصل تصميمك ✅ تجدينه في «طلباتي». ألف مبروك 💐'];
 async function pubUpd(o,data){ if(!o.pubId){ toast('هذا الطلب ليس من المتجر'); return false; } try{ await CDB.doc('pubOrders/'+o.pubId).update(data); return true; }catch(e){ console.warn(e); toast('تعذّر الإرسال للعميل'); return false; } }
+// the final design is kept exactly as uploaded (no compression): pieces in appowner/fh_<order>_<i>, a light preview in the order
+async function pickFinalFile(){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>res(i.files[0]||null); i.click(); }); }
+async function uploadFinalHi(pubId,f,onp){ if(!CDB||!f)return null; const buf=await f.arrayBuffer(), n=Math.ceil(buf.byteLength/VCHUNK);
+  for(let i=0;i<n;i++){ onp&&onp(i/n); await CDB.doc('appowner/fh_'+pubId+'_'+i).set({kind:'fchunk',ord:pubId,i,d:b64FromBuf(buf.slice(i*VCHUNK,(i+1)*VCHUNK))}); }
+  return {n,size:f.size,type:f.type||'image/jpeg',name:f.name||'',at:Date.now()}; }
+async function finalHiBlob(pubId,h){ const parts=await Promise.all(Array.from({length:h.n},async(_,i)=>{ const x=await CDB.doc('appowner/fh_'+pubId+'_'+i).get(); if(!x.exists)throw new Error('missing');
+    const b=atob(x.data().d), u=new Uint8Array(b.length); for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k); return u; })); return new Blob(parts,{type:h.type||'image/jpeg'}); }
 async function pickImage(maxW){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>{ const f=i.files[0]; if(!f)return res(''); const r=new FileReader(); r.onload=async()=>res(await shrinkURL(r.result,maxW||1200,0.84)); r.readAsDataURL(f); }; i.click(); }); }
 function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=document.createElement('div'); ex.style.cssText='margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)';
   ex.innerHTML=`${o.pubReply?`<div style="padding:8px 10px;border-radius:10px;margin-bottom:8px;${o.pubReply==='ok'?'background:#e6f4ec;color:#1f7a45':'background:#fff4e5;color:#8a5300'}"><b>${o.pubReply==='ok'?'✅ العميل وافق على المسودة':'✏️ العميل طلب تعديلاً'}</b>${o.pubReplyNote?`<div>${esc(o.pubReplyNote)}</div>`:''}</div>`:''}
@@ -3834,8 +3841,11 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
   box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
   ex.onclick=async e=>{ const t=e.target;
     if(t.hasAttribute('data-rc')) return openViewer({photo:o.receipt,name:'إيصال'});
-    if(t.hasAttribute('data-dr')||t.hasAttribute('data-fn')){ const fin=t.hasAttribute('data-fn'); const img=await pickImage(1300); if(!img)return; t.textContent='جاري الرفع…';
-      const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done'}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
+    if(t.hasAttribute('data-dr')||t.hasAttribute('data-fn')){ const fin=t.hasAttribute('data-fn'); let img='', hi=null;
+      if(fin){ const f=await pickFinalFile(); if(!f)return; if(f.size>25*1024*1024){ toast('الملف أكبر من 25 ميغابايت'); return; } t.textContent='جاري الرفع…'; img=await new Promise(r=>{ const fr=new FileReader(); fr.onload=async()=>r(await shrinkURL(fr.result,1100,0.8)); fr.readAsDataURL(f); });
+        try{ hi=await uploadFinalHi(o.pubId,f,p=>{ t.textContent='جاري رفع التصميم بالدقة الكاملة… '+Math.round(p*100)+'%'; }); }catch(e){ console.warn(e); toast('تعذّر رفع النسخة عالية الدقة'); t.textContent='✅ رفع التصميم'; return; } }
+      else { img=await pickImage(1300); if(!img)return; t.textContent='جاري الرفع…'; }
+      const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done',finalHi:hi}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
       if(await pubUpd(o,upd)){ await ordCol.doc(o.id).update(fin?{finalAt:now,stage,stageAt:now}:{draftAt:now,stage,stageAt:now,pubReply:'',pubReplyNote:''}); toast(fin?'وصل التصميم للعميل ✓ وانتقل الطلب إلى «تم التسليم»':'وصلت المسودة للعميل ✓'); } renderOrdDet(); return; }
     if(t.hasAttribute('data-inv')) return openInviteEditor(o);
     if(t.hasAttribute('data-rsvp')) return openRsvpList(o); };
@@ -3867,7 +3877,8 @@ window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test
     if(t.hasAttribute('data-ch')) box.querySelector('[data-chb]').hidden=false;
     if(t.hasAttribute('data-chs')){ const n=box.querySelector('[data-chb] textarea').value.trim(); if(!n){ toast('اكتبي التعديل'); return; } if(await upd({reply:'change',replyNote:n.slice(0,500),replyAt:Date.now()})) toast('وصل طلب التعديل ✓'); }
     if(t.hasAttribute('data-rc')){ const img=await pickImage(1000); if(img&&await upd({receipt:img,receiptAt:Date.now()})) toast('وصل الإيصال ✓ شكراً'); }
-    if(t.hasAttribute('data-dl')||t.hasAttribute('data-sh')){ const b=await (await fetch(x.final)).blob(), f=new File([b],'rosaline-'+(x.no||'card')+'.jpg',{type:b.type||'image/jpeg'});
+    if(t.hasAttribute('data-dl')||t.hasAttribute('data-sh')){ const lbl=t.textContent; let b=null; if(x.finalHi&&x.finalHi.n){ try{ t.textContent='⏳ جاري التحميل…'; b=await finalHiBlob(id,x.finalHi); }catch(err){ b=null; } finally{ t.textContent=lbl; } }
+      if(!b) b=await (await fetch(x.final)).blob(); const ext=((b.type||'').split('/')[1]||'jpg').replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'jpg', f=new File([b],'rosaline-'+(x.no||'card')+'.'+ext,{type:b.type||'image/jpeg'});
       if(t.hasAttribute('data-sh')&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(err){} return; }
       const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); } }; };
 
