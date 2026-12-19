@@ -301,6 +301,10 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cxbar{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .myx{margin-top:10px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13.5px}.myx img{width:100%;border-radius:10px;margin-top:6px}.myx .row{display:flex;gap:6px;margin-top:8px}.myx .row button,.myx .bt{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:700;cursor:pointer;font-size:13px}
 .myx .ok{background:#1f7a45!important;color:#fff;border-color:#1f7a45!important}.myx textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);font-family:inherit;min-height:60px}
+#secBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#f1f3f5;border-radius:14px;padding:4px;margin:0 0 12px}#secBar[hidden]{display:none}
+#secBar button{border:0;background:none;border-radius:11px;padding:9px 4px;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+#secBar button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(9,67,99,.15)}
+.sectag{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;margin-inline-start:4px;vertical-align:middle;background:#fdeef3;color:#a3365b}.sectag.sh{background:#eef2f5;color:#4b6475}
 /* splash */
 #rzSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 40%,#fff,#f9f8f5 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
 #rzSplash img{width:170px;mix-blend-mode:multiply;animation:spIn 1s ease both}#rzSplash div{color:var(--brand);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
@@ -502,6 +506,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 
 <main>
   <h2 class="vtitle"><span id="viewTitle">المخزن</span><button type="button" class="msbtn" id="msBtn" hidden>☑️ تحديد</button></h2>
+  <div id="secBar" hidden><button type="button" data-sec="all">الكل</button><button type="button" data-sec="store">🛍️ المتجر</button><button type="button" data-sec="cards">💌 البطاقات</button></div>
   <div class="toolbar" id="toolbar">
     <input class="search" id="q" type="search" placeholder="ابحث بالاسم أو الكود أو الفئة">
     <button class="small-btn" id="exportBtn" hidden>تصدير</button>
@@ -839,6 +844,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     </div>
     <div id="eSaleRow" hidden><label>فاتورة البيع المرتبطة</label><select class="in" id="eSale"></select>
       <div class="meta" style="margin-top:4px">تُحسب أجور التوصيل على هذه الفاتورة داخلياً فقط، ولا تظهر للعميل ولا تغيّر قيمة فاتورته.</div></div>
+    <label>القسم</label><select class="in" id="eSec" data-title="القسم"><option value="store">🛍️ المتجر</option><option value="cards">💌 البطاقات</option><option value="shared">🔗 مشترك (للقسمين)</option></select>
     <label>البيان</label><input class="in" id="eDesc" placeholder="اختياري">
     <div class="row">
       <div><label>المبلغ *</label><input class="in" id="eAmt" type="number" inputmode="decimal" step="any" min="0" required></div>
@@ -1041,6 +1047,7 @@ function render(){
   $('list').hidden=pv||iv||bv||ev||cv||ov||kv; $('plView').hidden=!pv; $('invView').hidden=!iv; $('budView').hidden=!bv; $('expView').hidden=!ev; $('custView').hidden=!cv; $('ordView').hidden=!ov;
   $('chips').style.display=(iv||bv||ev||cv||ov||kv)?'none':'';
   $('toolbar').style.display=(iv||bv||ev||cv||ov||kv)?'none':'';
+  { const sb=$('secBar'); const show=!CATMODE&&!!col&&((iv&&view==='sale')||bv||ev||ov||kv); sb.hidden=!show; if(show) sb.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===curSec())); }
   if(ov){ $('empty').hidden=true; renderOrders(); }
   if(ev){ $('empty').hidden=true; renderExpenses(); }
   if(cv){ $('empty').hidden=true; renderCustomers(); }
@@ -1355,8 +1362,9 @@ function renderInvList(){
   const k=view, q=$('q').value.trim().toLowerCase();
   $('newInv').textContent=`＋ فاتورة ${K[k].t} جديدة`;
   $('pdfAll').hidden=!docs[k].length;
-  const list=docs[k].filter(i=>!q||[i.no,i.entryNo,i.supplier,i.ref,...(i.lines||[]).map(l=>l.name)].join(' ').toLowerCase().includes(q));
-  const live=docs[k].filter(i=>i.status!=='cancelled');
+  const D=k==='sale'?docs[k].filter(i=>inSec(invSec(i))):docs[k];
+  const list=D.filter(i=>!q||[i.no,i.entryNo,i.supplier,i.ref,...(i.lines||[]).map(l=>l.name)].join(' ').toLowerCase().includes(q));
+  const live=D.filter(i=>i.status!=='cancelled');
   const sum=live.reduce((s,i)=>s+(Number(i.total)||0),0);
   let sumTxt=`${live.length} فاتورة · الإجمالي ${mf(k,sum)}${cu(k)}`;
   if(k==='sale'){const prof=live.reduce((s,i)=>s+(Number(i.total)||0)-(Number(i.cogs)||0),0);sumTxt+=` · الربح ${fmtS(prof)}${S}`;}
@@ -1364,7 +1372,7 @@ function renderInvList(){
   $('invList').innerHTML=list.length?list.map(i=>`
     <div class="inv ${i.status==='cancelled'?'cx':''}" data-inv="${i.id}">
       <div style="flex:1;min-width:0">
-        <div><span class="no">${esc(i.no)}</span> ${i.status==='cancelled'?'<span class="badge red">ملغاة</span>':`<span class="badge">${payLabel(i.pay)}</span>`}</div>
+        <div><span class="no">${esc(i.no)}</span> ${i.status==='cancelled'?'<span class="badge red">ملغاة</span>':`<span class="badge">${payLabel(i.pay)}</span>`}${k==='sale'&&curSec()==='all'?secTag(invSec(i)):''}</div>
         <div class="meta">${fdt(i.date,i.created)}${i.supplier?' · '+esc(i.supplier):''} · ${(i.lines||[]).length} صنف</div>
         <div class="meta">قيد رقم ${esc(i.entryNo||'')}</div>
       </div>
@@ -2472,15 +2480,16 @@ const catOf=e=>EXP_CATS.includes(e.cat)?e.cat:(/طباع/.test(e.cat||'')?'مص�
 let expFilter='all';
 function renderExpenses(){
   $('expChips').innerHTML=[['all','الكل'],...EXP_CATS.map(c=>[c,c])].map(([k,l])=>`<button class="chip ${expFilter===k?'on':''}" data-ef="${esc(k)}">${esc(l)}</button>`).join('');
-  const list=expenses.filter(e=>expFilter==='all'||catOf(e)===expFilter).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
-  const tot={}; for(const e of expenses){const c=catOf(e); tot[c]=(tot[c]||0)+expS(e);}
+  const EX=expenses.filter(e=>inSec(expSec(e)));
+  const list=EX.filter(e=>expFilter==='all'||catOf(e)===expFilter).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  const tot={}; for(const e of EX){const c=catOf(e); tot[c]=(tot[c]||0)+expS(e);}
   const all=Object.values(tot).reduce((a,v)=>a+v,0);
   $('expBody').innerHTML=`<div class="bgrid" style="margin-top:4px">
-      <div class="bcard big"><span>إجمالي المصاريف</span><b>${fmtS(all)}${S}</b><small>${expenses.length} مصروف</small></div>
+      <div class="bcard big"><span>إجمالي المصاريف</span><b>${fmtS(all)}${S}</b><small>${EX.length} مصروف${curSec()!=='all'?' · '+SEC_NAME[curSec()]:''}</small></div>
       ${EXP_CATS.map(c=>`<div class="bcard"><span>${c}</span><b>${fmtS(tot[c]||0)}${S}</b></div>`).join('')}
     </div>
     <div class="ebox" style="margin-top:12px">${list.length?list.map(e=>`<div class="erow">
-      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}<div class="meta"><b style="color:var(--brand)">${esc(expNo(e))}</b> · ${fdt(e.date,e.created)}${e.purId?` · 🔗 محمّلة على ${esc(e.purNo||'')}`:''}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(catOf(e))}</b>${e.desc?` · ${esc(e.desc)}`:''}${curSec()==='all'?secTag(expSec(e)):''}<div class="meta"><b style="color:var(--brand)">${esc(expNo(e))}</b> · ${fdt(e.date,e.created)}${e.purId?` · 🔗 محمّلة على ${esc(e.purNo||'')}`:''}${e.saleId?` · 🔗 ${esc(e.saleNo||'')}${(()=>{const si=docs.sale.find(x=>x.id===e.saleId);return si&&si.supplier?' · '+esc(si.supplier):'';})()}`:''}</div></div>
       <b style="white-space:nowrap">${e.cur==='KWD'?fmt(e.amount)+KD:fmtS(e.amount)+S}<small style="display:block;font-weight:400;color:var(--muted);font-size:11px">${e.pay==='sham'?'شام كاش':'نقدي'}</small></b>
       <button class="xbtn" data-delexp="${e.id}">🗑️</button></div>`).join(''):'<div class="erow meta">لا توجد مصاريف</div>'}</div>
     <div class="meta" style="margin:10px 0">المصاريف المسجلة بالدينار تُحسب بالليرة بسعر الصرف الحالي، وتُطرح من الأرباح في صفحة الميزانية.</div>`;
@@ -2491,8 +2500,11 @@ const delivOf=id=>expenses.filter(e=>e.saleId===id);
 const delivSum=id=>delivOf(id).reduce((a,e)=>a+expS(e),0);
 function renderBudget(){
   const f=$('bFrom').value, t=$('bTo').value, inR=d=>(!f||d>=f)&&(!t||d<=t);
-  const sales=docs.sale.filter(i=>i.status!=='cancelled'&&inR(i.date||'')), purch=docs.purchase.filter(i=>i.status!=='cancelled'&&inR(i.date||''));
-  const exps=expenses.filter(e=>inR(e.date||'')&&!e.purId);
+  const SC=curSec(), allSales=docs.sale.filter(i=>i.status!=='cancelled'&&inR(i.date||'')), allExps=expenses.filter(e=>inR(e.date||'')&&!e.purId);
+  const sales=allSales.filter(i=>inSec(invSec(i))), purch=SC==='cards'?[]:docs.purchase.filter(i=>i.status!=='cancelled'&&inR(i.date||''));
+  const exps=allExps.filter(e=>inSec(expSec(e)));
+  const shExp=SC==='all'?0:allExps.filter(e=>expSec(e)==='shared').reduce((a,e)=>a+expS(e),0);
+  const secSum=x=>{ const sl=allSales.filter(i=>invSec(i)===x), r=sl.reduce((a,i)=>a+(Number(i.total)||0),0), g=r-sl.reduce((a,i)=>a+(Number(i.cogs)||0),0), ex=allExps.filter(e=>expSec(e)===x).reduce((a,e)=>a+expS(e),0); return {n:sl.length,r,g,ex,net:g-ex}; };
   const rev=sales.reduce((a,i)=>a+(Number(i.total)||0),0), cogs=sales.reduce((a,i)=>a+(Number(i.cogs)||0),0), gp=rev-cogs;
   const expTot=exps.reduce((a,e)=>a+expS(e),0), net=gp-expTot;
   const credit=sales.filter(i=>i.pay==='credit').reduce((a,i)=>a+(Number(i.total)||0),0);
@@ -2508,7 +2520,11 @@ function renderBudget(){
   for(const e of exps){const m=(e.date||'').slice(0,7); (mon[m]??={r:0,c:0,e:0}); mon[m].e+=expS(e);}
   const months=Object.keys(mon).sort().reverse(), maxR=Math.max(1,...months.map(m=>mon[m].r));
   const byCat={}; for(const e of exps){const c=catOf(e); byCat[c]=(byCat[c]||0)+expS(e);}
+  let secSplit=''; if(SC==='all'){ const a=secSum('store'), b=secSum('cards'), sh=allExps.filter(e=>expSec(e)==='shared').reduce((s2,e)=>s2+expS(e),0);
+    const blk=(t,x)=>`<div class="erow" style="flex-direction:column;align-items:stretch;gap:3px"><div style="display:flex;justify-content:space-between"><b>${t}</b><span>صافي: <b class="${x.net<0?'neg':''}">${fmtS(x.net)}${S}</b></span></div><div class="meta">مبيعات ${fmtS(x.r)} (${x.n} فاتورة) · مجمل الربح ${fmtS(x.g)} · مصاريف ${fmtS(x.ex)}</div></div>`;
+    secSplit=`<div class="secttl">حسب القسم</div><div class="ebox">${blk('🛍️ المتجر',a)}${blk('💌 البطاقات',b)}<div class="erow"><div style="flex:1"><b>🔗 مصاريف مشتركة</b><div class="meta">لا تخص قسماً واحداً</div></div><b>${fmtS(sh)}${S}</b></div></div>`; }
   $('budBody').innerHTML=`
+    ${SC!=='all'?`<div class="meta" style="margin-top:10px">تعرض أرقام <b>${SEC_NAME[SC]}</b> فقط. المصاريف المشتركة (${fmtS(shExp)}${S}) غير محسوبة هنا، وتظهر في «الكل».</div>`:''}
     ${RATE>0?'':'<div class="meta" style="color:var(--danger);margin-top:10px">⚠︎ حدد سعر الصرف من القائمة لتحويل المبالغ بالدينار إلى ليرة.</div>'}
     <div class="bgrid">
       ${card('صافي الربح',net,'big',`مجمل الربح ناقص المصاريف · هامش ${margin}%`)}
@@ -2517,11 +2533,12 @@ function renderBudget(){
       ${card('مجمل الربح',gp)}
       ${card('المصاريف',expTot,'',`${exps.length} مصروف`)}
       ${EXP_CATS.map(c=>card(c,byCat[c]||0)).join('')}
-      <div class="bcard"><span>المشتريات</span><b>${fmt(pTot)}${KD}</b><small>${purch.length} فاتورة${RATE?` · ≈ ${fmtS(toS(pTot))}${S}`:''}</small></div>
-      <div class="bcard"><span>قيمة المخزون الحالية</span><b>${fmt(stockK)}${KD}</b><small>${RATE?`≈ ${fmtS(toS(stockK))}${S}`:''}</small></div>
+      ${SC==='cards'?'':`<div class="bcard"><span>المشتريات</span><b>${fmt(pTot)}${KD}</b><small>${purch.length} فاتورة${RATE?` · ≈ ${fmtS(toS(pTot))}${S}`:''}</small></div>
+      <div class="bcard"><span>قيمة المخزون الحالية</span><b>${fmt(stockK)}${KD}</b><small>${RATE?`≈ ${fmtS(toS(stockK))}${S}`:''}</small></div>`}
       ${card('مبيعات آجلة (على العملاء)',credit)}
       <div class="bcard"><span>مشتريات آجلة (للموردين)</span><b>${fmt(pCredit)}${KD}</b></div>
     </div>
+    ${secSplit}
     <div class="secttl">الأكثر ربحاً</div>
     <div class="ebox">${top.length?top.map(x=>`<div class="erow"><div style="flex:1">${esc(x.name)}<div class="meta">بيع ${fq(x.q)}</div></div><b class="${x.p<0?'neg':''}">${fmtS(x.p)}${S}</b></div>`).join(''):'<div class="erow meta">لا توجد مبيعات</div>'}</div>
     <div class="secttl">حسب الشهر</div>
@@ -2725,13 +2742,13 @@ $('eCat').addEventListener('change',syncSaleRow);
 let reDet=null;
 function backToDet(){ if(!reDet)return; const id=reDet; reDet=null; setTimeout(()=>{const x=docs.sale.find(v=>v.id===id); if(x)openDetail('sale',x);},350); }
 function openExp(saleId){ if(!expCol){toast('التخزين غير متاح الآن');return;} $('eDate').value=todayStr(); $('eDesc').value=''; $('eAmt').value=''; $('eCur').value='SYP'; $('ePay').value='cash';
-  if(saleId)$('eCat').value='مصاريف توصيل'; fillSaleSel(saleId); syncSaleRow(); $('expWrap').classList.add('open'); }
+  if(saleId)$('eCat').value='مصاريف توصيل'; fillSaleSel(saleId); syncSaleRow(); { const si=saleId&&docs.sale.find(x=>x.id===saleId); $('eSec').value=si?invSec(si):(curSec()!=='all'?curSec():'shared'); } $('expWrap').classList.add('open'); }
 $('expCancel').onclick=()=>{$('expWrap').classList.remove('open'); backToDet();};
 $('expForm').onsubmit=async e=>{
   e.preventDefault(); const amt=Number($('eAmt').value); if(!(amt>0)){toast('اكتب المبلغ');return;}
   $('expSave').disabled=true;
   try{ const sid=$('eCat').value==='مصاريف توصيل'?$('eSale').value:''; const si=sid?docs.sale.find(x=>x.id===sid):null;
-    await expCol.doc().set({date:$('eDate').value,cat:$('eCat').value,desc:$('eDesc').value.trim(),amount:amt,cur:$('eCur').value,pay:$('ePay').value,seq:nextExpSeq(),created:Date.now(),...(si?{saleId:si.id,saleNo:si.no}:{})});
+    await expCol.doc().set({date:$('eDate').value,cat:$('eCat').value,desc:$('eDesc').value.trim(),amount:amt,cur:$('eCur').value,pay:$('ePay').value,seq:nextExpSeq(),created:Date.now(),sec:$('eSec').value||'shared',...(si?{saleId:si.id,saleNo:si.no}:{})});
     $('expWrap').classList.remove('open'); toast('تم حفظ المصروف ✓'); backToDet(); }
   catch{toast('تعذّر الحفظ');} finally{$('expSave').disabled=false;}
 };
@@ -2776,9 +2793,17 @@ function shipDetailHTML(i){ const sp=i.ship;
 // ---------- cash accounts: النقدي / شام كاش ----------
 let cashCol=null, cashMoves=[], CASHACC='cash';
 const ACC_NAME={cash:'النقدي (الصندوق)',sham:'شام كاش'};
+var SEC=(()=>{ try{ const v=localStorage.getItem('rz_sec'); return ['all','store','cards'].includes(v)?v:'all'; }catch(e){ return 'all'; } })();
+const SEC_NAME={all:'الكل',store:'🛍️ المتجر',cards:'💌 البطاقات',shared:'🔗 مشترك'};
+function curSec(){ return (typeof SEC==='string'&&SEC)||'all'; }
+function invSec(i){ return (i&&i.sec)||(i&&i.service?'cards':'store'); }
+function expSec(e){ if(!e)return 'shared'; if(e.sec)return e.sec; if(e.saleId){ const si=docs.sale.find(x=>x.id===e.saleId); if(si)return invSec(si); } if(e.purId)return 'store'; return 'shared'; }
+function inSec(x){ const c=curSec(); return c==='all'||x===c; }
+function secTag(x){ return x==='cards'?'<span class="sectag">💌 بطاقات</span>':x==='shared'?'<span class="sectag sh">🔗 مشترك</span>':''; }
+function setSec(v){ SEC=v; try{ localStorage.setItem('rz_sec',v); }catch(e){} if(v!=='all'&&typeof ordKind!=='undefined') ordKind=v==='cards'?'card':'store'; render(); }
 function cashLedger(acc){ const L=[];
-  for(const i of docs.sale) if(i.status!=='cancelled'&&(i.pay||'cash')===acc) L.push({date:i.date||'',t:i.created||0,desc:'فاتورة بيع '+(i.no||'')+(i.supplier?' · '+i.supplier:''),inA:Number(i.total)||0,outA:0,kind:'sale',ref:i.id});
-  for(const e of expenses) if(e.cur!=='KWD'&&(e.pay||'cash')===acc) L.push({date:e.date||'',t:e.created||0,desc:catOf(e)+(e.desc?' · '+e.desc:''),inA:0,outA:Number(e.amount)||0,kind:'exp'});
+  for(const i of docs.sale) if(i.status!=='cancelled'&&(i.pay||'cash')===acc) L.push({date:i.date||'',t:i.created||0,desc:'فاتورة بيع '+(i.no||'')+(i.supplier?' · '+i.supplier:''),inA:Number(i.total)||0,outA:0,kind:'sale',ref:i.id,sec:invSec(i)});
+  for(const e of expenses) if(e.cur!=='KWD'&&(e.pay||'cash')===acc) L.push({date:e.date||'',t:e.created||0,desc:catOf(e)+(e.desc?' · '+e.desc:''),inA:0,outA:Number(e.amount)||0,kind:'exp',sec:expSec(e)});
   for(const m of cashMoves){ const a=Number(m.amount)||0;
     if(m.kind==='xfer'){ if(m.from===acc)L.push({date:m.date||'',t:m.created||0,desc:'تحويل إلى '+ACC_NAME[m.to==='sham'?'sham':'cash']+(m.desc?' · '+m.desc:''),inA:0,outA:a,kind:'move',id:m.id}); else if(m.to===acc)L.push({date:m.date||'',t:m.created||0,desc:'تحويل من '+ACC_NAME[m.from==='sham'?'sham':'cash']+(m.desc?' · '+m.desc:''),inA:a,outA:0,kind:'move',id:m.id}); }
     else if((m.acc||'cash')===acc) L.push({date:m.date||'',t:m.created||0,desc:(m.kind==='out'?'سحب':'إيداع')+(m.desc?' · '+m.desc:''),inA:m.kind==='out'?0:a,outA:m.kind==='out'?a:0,kind:'move',id:m.id}); }
@@ -2791,23 +2816,26 @@ function cashCalc(acc){ const f=$('caFrom').value, t=$('caTo').value; const all=
   return {f,t,open,rows,inT,outT,close:run,now}; }
 function renderCash(){
   document.querySelectorAll('#cashTabs [data-ca]').forEach(b=>b.classList.toggle('on',b.dataset.ca===CASHACC));
-  const C=cashCalc(CASHACC), other=cashCalc(CASHACC==='cash'?'sham':'cash');
+  const C=cashCalc(CASHACC), other=cashCalc(CASHACC==='cash'?'sham':'cash'), SC=curSec(), RW=SC==='all'?C.rows:C.rows.filter(r=>r.sec===SC), sIn=RW.reduce((a,r)=>a+r.inA,0), sOut=RW.reduce((a,r)=>a+r.outA,0);
   const card=(l,v,cls='',sub='')=>`<div class="bcard ${cls}"><span>${l}</span><b class="${v<0?'neg':''}">${fmtS(v)}${S}</b>${sub?`<small>${sub}</small>`:''}</div>`;
   $('cashBody').innerHTML=`<div class="bgrid">
       ${card('الرصيد الحالي — '+ACC_NAME[CASHACC],C.now,'big')}
       ${C.f?card('رصيد أول المدة',C.open):''}
-      ${card('المقبوضات (وارد)',C.inT,'',C.rows.filter(r=>r.inA).length+' حركة')}
-      ${card('المدفوعات (صادر)',C.outT,'',C.rows.filter(r=>r.outA).length+' حركة')}
+      ${SC==='all'?card('المقبوضات (وارد)',C.inT,'',C.rows.filter(r=>r.inA).length+' حركة'):card('وارد '+SEC_NAME[SC],sIn,'',RW.filter(r=>r.inA).length+' حركة')}
+      ${SC==='all'?card('المدفوعات (صادر)',C.outT,'',C.rows.filter(r=>r.outA).length+' حركة'):card('صادر '+SEC_NAME[SC],sOut,'',RW.filter(r=>r.outA).length+' حركة')}
+      ${SC==='all'?'':card('صافي '+SEC_NAME[SC],sIn-sOut,'','ما أضافه هذا القسم إلى الصندوق')}
       ${C.f||C.t?card('رصيد آخر المدة',C.close):''}
       ${card('رصيد '+ACC_NAME[CASHACC==='cash'?'sham':'cash'],other.now,'','المجموع مع الحسابين: '+fmtS(C.now+other.now)+S)}
     </div>
     <div class="secttl">حركات الحساب</div>
-    <div class="ebox">${C.rows.length?C.rows.slice().reverse().map(r=>`<div class="erow">
-      <div style="flex:1;min-width:0"><b>${esc(r.desc)}</b><div class="meta">${fdt(r.date,r.t)} · الرصيد ${fmtS(r.bal)}${S}</div></div>
+    ${SC==='all'?'':`<div class="meta" style="margin:-4px 0 8px">الصندوق واحد للقسمين، فالرصيد أعلاه هو رصيد الصندوق كاملاً. القائمة تعرض حركات ${SEC_NAME[SC]} فقط.</div>`}
+    <div class="ebox">${RW.length?RW.slice().reverse().map(r=>`<div class="erow">
+      <div style="flex:1;min-width:0"><b>${esc(r.desc)}</b>${SC==='all'?secTag(r.sec||'shared'):''}<div class="meta">${fdt(r.date,r.t)}${SC==='all'?` · الرصيد ${fmtS(r.bal)}${S}`:''}</div></div>
       <b dir="ltr" style="white-space:nowrap;unicode-bidi:isolate;color:${r.inA?'#1f9d55':'var(--danger)'}">${r.inA?'+'+fmtS(r.inA):'−'+fmtS(r.outA)}</b>
       ${r.kind==='move'?`<button class="xbtn" data-delcm="${r.id}">🗑️</button>`:''}</div>`).join(''):'<div class="erow meta">لا توجد حركات في هذه الفترة</div>'}</div>
     <div class="meta" style="margin:10px 0">الوارد: فواتير البيع المدفوعة ${CASHACC==='sham'?'بشام كاش':'نقداً'} + الإيداعات والتحويلات الواردة. الصادر: المصاريف المدفوعة من ${CASHACC==='sham'?'شام كاش':'النقدي'} + السحوبات والتحويلات الصادرة. المبالغ بالليرة السورية؛ المشتريات والمصاريف بالدينار لا تدخل في الكشف.</div>`;
 }
+$('secBar').onclick=e=>{ const b=e.target.closest('[data-sec]'); if(b&&b.dataset.sec!==curSec()) setSec(b.dataset.sec); };
 $('cashTabs').onclick=e=>{const b=e.target.closest('[data-ca]'); if(b){CASHACC=b.dataset.ca; renderCash();}};
 $('caQuick').onclick=e=>{const c=e.target.closest('[data-q]'); if(!c)return; const d=new Date(), q=c.dataset.q; let f='',t='';
   if(q==='month'){f=ymd(new Date(d.getFullYear(),d.getMonth(),1));t=ymd(d);} if(q==='last'){f=ymd(new Date(d.getFullYear(),d.getMonth()-1,1));t=ymd(new Date(d.getFullYear(),d.getMonth(),0));} if(q==='year'){f=ymd(new Date(d.getFullYear(),0,1));t=ymd(d);}
