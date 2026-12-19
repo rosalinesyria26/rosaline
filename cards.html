@@ -3094,21 +3094,30 @@ async function autoInvSettings(){ const a=await autoInvCfg(); const blk=(k,t)=>`
     <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">عند وصول الطلب إلى «تم التسليم» تصدر فاتورة البيع تلقائياً ويُضاف المبلغ إلى:</div>
     <select data-ai="${k}.pay" data-title="الصندوق" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);font-family:inherit"><option value="cash" ${a[k].pay==='cash'?'selected':''}>💵 الصندوق (نقداً)</option><option value="sham" ${a[k].pay==='sham'?'selected':''}>💳 شام كاش</option><option value="credit" ${a[k].pay==='credit'?'selected':''}>📒 آجل على العميل</option></select>
     <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--ink)"><input type="checkbox" data-ai="${k}.rc" ${a[k].rc?'checked':''} style="width:auto"> لا تُصدر إلا بعد وصول إيصال الدفع من العميل</label></div>`;
-  cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand)">⚙️ الفوترة التلقائية</h3><div style="font-size:12.5px;color:var(--muted)">طلب مكتمل = تم التسليم${'' } + (إيصال الدفع إذا اخترت ذلك) ← فاتورة بيع تلقائية.</div>${blk('store','🛍️ طلبات المتجر')}${blk('card','💌 طلبات البطاقات')}
+  cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand)">⚙️ الفوترة التلقائية</h3><div style="font-size:12.5px;color:var(--muted)">طلب مكتمل = تم التسليم${'' } + (إيصال الدفع إذا اخترت ذلك) ← فاتورة بيع تلقائية.</div>${blk('store','🛍️ طلبات المتجر')}<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#f3fbf6"><b style="color:var(--ink)">💌 طلبات البطاقات</b><div style="font-size:12.5px;color:var(--muted);margin-top:4px">تلقائي دائماً: عند وصول إيصال الدفع من العميل تصدر فاتورة البيع فوراً، ويُضاف المبلغ إلى 💳 شام كاش، ويُغلق الطلب.</div></div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">طلبات المتجر تُخصم من المخزن كالمعتاد، وطلبات البطاقات فاتورة مالية فقط. إذا لم يكن للبطاقة سعر محدد تفتح لك نافذة إدخال المبلغ.</div>
     <button type="button" class="go" id="aiSave" style="display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-weight:700;font-size:15px">💾 حفظ</button>`);
   $('aiSave').onclick=async()=>{ document.querySelectorAll('#cxBody [data-ai]').forEach(x=>{ const [k,f]=x.dataset.ai.split('.'); a[k][f]=x.type==='checkbox'?x.checked:x.value; });
     try{ const ss=await settingsRef.get(); await settingsRef.set({...(ss.exists?ss.data():{}),autoInv:a}); AUTOINV=a; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); orders.forEach(o=>autoInvCheck(o)); }catch(e){ toast('تعذّر الحفظ'); } }; }
 const AUTOBUSY=new Set();
-async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||o.stage!=='delivered'||AUTOBUSY.has(o.id))return; const a=await autoInvCfg(), card=isCardOrder(o), c=card?a.card:a.store; if(!c.on)return; if(c.rc&&!o.receipt)return;
+async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||AUTOBUSY.has(o.id))return; const a=await autoInvCfg(), card=isCardOrder(o);
+  const c=card?{on:true,pay:'sham',rc:true}:a.store; /* cards: always, as soon as the Sham Cash receipt arrives */ if(card?!o.receipt:(o.stage!=='delivered'||!c.on||(c.rc&&!o.receipt)))return;
   AUTOBUSY.add(o.id);
-  try{ if(card){ const am=cardAmounts(o); if(am.length&&am.every(x=>x>0)){ const inv=await cardSaleIssue(o,am,c.pay,'',''); toast('⚡ فاتورة تلقائية '+inv.no+' — أُضيف المبلغ إلى '+payName(c.pay)); try{ renderOrders(); }catch(e){} }
+  try{ if(card){ const am=cardAmounts(o); if(am.length&&am.every(x=>x>0)){ const inv=await cardSaleIssue(o,am,'sham',cardCustName(o),''); toast('⚡ فاتورة تلقائية '+inv.no+' — أُضيف المبلغ إلى '+payName(c.pay)); try{ renderOrders(); }catch(e){} }
       else { curOrd=o.id; cardSale(o,{pay:c.pay}); toast('⚡ الطلب '+o.no+' مكتمل — أدخل المبلغ لإصدار الفاتورة'); } }
     else { if($('invWrap').classList.contains('open'))return; convertOrder(o); if(!$('invWrap').classList.contains('open'))return; $('iPay').value=(o.pay==='cash'||o.pay==='sham')?o.pay:c.pay; $('iPay').dispatchEvent(new Event('change',{bubbles:true}));
       toast('⚡ الطلب '+o.no+' مكتمل — جاري إصدار الفاتورة تلقائياً'); setTimeout(()=>{ $('invSave').click(); },350); } }
   catch(e){ console.warn(e); toast('تعذّرت الفوترة التلقائية للطلب '+o.no); }
   finally{ setTimeout(()=>AUTOBUSY.delete(o.id),15000); } }
 window.autoInvCheck=autoInvCheck;
+// ---------- a card order paid by Sham Cash is closed: read-only, ending with the receipt ----------
+function ordLockApply(){ const o=orders.find(x=>x.id===curOrd); const lock=!!(o&&isCardOrder(o)&&o.receipt); $('ordWrap').classList.toggle('odlock',lock); if(!lock)return;
+  const det=$('ordDet'); det.querySelectorAll('[data-stg]').forEach(b=>{ const bx=b.closest('.fxcard'); if(bx)bx.remove(); });
+  det.querySelectorAll('[data-fn],[data-dr],[data-inv],[data-rsvp],[data-auto],.ordmsg').forEach(e=>e.remove());
+  let lb=$('odLockB'); if(!lb){ lb=document.createElement('div'); lb.id='odLockB'; lb.className='fxcard'; lb.style.cssText='margin-top:12px;border:1.5px solid #bfe3cc;background:#f3fbf6;border-radius:14px;padding:12px';
+    lb.innerHTML=`<h3 style="margin:0 0 4px;color:#1f7a45">🔒 الطلب مغلق — تم الدفع</h3><div class="meta">دُفع عبر 📱 شام كاش${o.saleNo?' · فاتورة البيع <b>'+esc(o.saleNo)+'</b>':''}. لا يمكن تعديل الطلب بعد الدفع.</div><div style="font-weight:700;margin-top:8px">💳 إيصال الدفع</div><img src="${o.receipt}" alt="إيصال الدفع" style="width:100%;border-radius:12px;margin-top:6px;cursor:zoom-in">`;
+    lb.querySelector('img').onclick=()=>openViewer({photo:o.receipt,name:'إيصال الدفع'}); }
+  det.appendChild(lb); $('ordAct').innerHTML='<button type="button" class="btn primary" id="ordClose" style="flex-basis:100%">رجوع</button>'; }
 // ---------- card orders → sale invoice for the money only (no stock) ----------
 function isCardOrder(o){ const L=(o&&o.lines)||[]; return L.length>0&&L.every(l=>/^💌/.test(l.name||'')&&!l.pid); }
 function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String((window.RZ_PKGS&&l.pkg)||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):''; });
@@ -3127,7 +3136,9 @@ function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String
       $('cxWrap').classList.remove('open'); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم إصدار '+inv.no+' ✓ وأُضيف المبلغ إلى '+payName(inv.pay));
     }catch(e){ console.warn(e); toast('تعذّر إصدار الفاتورة'); b.disabled=false; b.textContent='🧾 إصدار فاتورة البيع'; } }; }
 const payName=p=>p==='sham'?'شام كاش':p==='credit'?'حساب العميل':'الصندوق';
-function cardAmounts(o){ return (o.lines||[]).map(l=>{ if(Number(l.price)>0)return Number(l.price); const m=String((window.RZ_PKGS&&l.pkg)||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):0; }); }
+function cardCustName(o){ if(o.name&&o.name!=='عميل البطاقات')return o.name; const l=(o.lines||[])[0]||{}, c=lineCard(l), v={...(l.vals||{}),...(c?lineVals(o,l,c):{})}; const g=(k)=>String(v[k]||'').trim();
+  const nm=g('groom')&&g('bride')?g('groom')+' و '+g('bride'):(g('baby')||g('grad')||g('student')||g('occasion')||g('to')||g('groom')||g('bride')); return nm?nm+' — '+o.no:'عميل البطاقات — '+o.no; }
+function cardAmounts(o){ return (o.lines||[]).map(l=>{ if(Number(l.price)>0)return Number(l.price); { const c=lineCard(l); if(c&&Number(c.price)>0)return Number(c.price); } const m=String((window.RZ_PKGS&&l.pkg)||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):0; }); }
 async function cardSaleIssue(o,amts,pay,name,date){ const L=o.lines||[];
     { const seq=nextSeq('sale'), now=Date.now(), c=K.sale;
       const outLines=L.map((l,i)=>({pid:'',name:l.name+(window.RZ_PKGS&&l.pkg?' — '+l.pkg:''),unit:'',qty:1,price:amts[i],listPrice:null,disc:null,total:Math.round(amts[i]*100)/100,ucostK:0,ucost:0,service:true}));
@@ -3870,7 +3881,7 @@ window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test
   if(x.msg) parts.push(`<div class="mx-msg">💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
   if(x.final) parts.push(`<div class="mx-fin" style="margin-top:8px"><b>✅ وصل تصميمك</b><img src="${x.final}"><div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
   else if(false&&x.draft){ parts.push(`<div style="margin-top:8px"><b>👀 المسودة جاهزة — راجعيها</b><img src="${x.draft}">${x.reply==='ok'?'<div style="margin-top:6px;color:#1f7a45;font-weight:700">✅ وافقتِ على المسودة، نجهّز التصميم النهائي</div>':x.reply==='change'?'<div style="margin-top:6px;color:#8a5300;font-weight:700">✏️ أرسلتِ طلب تعديل، سنرسل مسودة جديدة</div>':`<div class="row"><button type="button" class="ok" data-ok>✅ موافقة</button><button type="button" data-ch>✏️ أريد تعديل</button></div><div data-chb hidden><textarea placeholder="اكتبي التعديل المطلوب"></textarea><button type="button" class="bt" data-chs style="width:100%;margin-top:6px">إرسال التعديل</button></div>`}</div>`); }
-  if(cfg.sham&&(isCard?!!x.final:!x.final)){ const w='المبلغ'; parts.push(x.receipt?`<div class="mx-pay" style="margin-top:8px;color:#1f7a45">💳 استلمنا إيصال الدفع ✓ شكراً لك</div>`:`<div class="mx-pay" style="margin-top:8px">💳 <b>الدفع عبر شام كاش:</b> ${esc('يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> <button type="button" class="paycp" data-cp="${esc(cfg.sham)}">📋 نسخ</button> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
+  if(cfg.sham&&(isCard?!!x.final:!x.final)){ const w='المبلغ'; parts.push(x.receipt?`<div class="mx-pay" style="margin-top:8px"><div style="color:#1f7a45;font-weight:700">🔒 تم الدفع واكتمل طلبك ✓ شكراً لك</div><div style="font-size:12.5px;color:var(--muted);margin-top:4px">💳 إيصال الدفع المرفق:</div><img src="${x.receipt}" alt="إيصال الدفع"></div>`:`<div class="mx-pay" style="margin-top:8px">💳 <b>الدفع عبر شام كاش:</b> ${esc('يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> <button type="button" class="paycp" data-cp="${esc(cfg.sham)}">📋 نسخ</button> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
   box.innerHTML=parts.join('')||(isCard?'<div class="mx-wait" style="color:var(--muted)">نعمل على تصميمك 🎨 سيظهر هنا فور جاهزيته.</div>':'');
   const upd=async d=>{ try{ await CDB.doc('pubOrders/'+id).update(d); return true; }catch(e){ toast('تعذّر الإرسال، حاولي مجدداً'); return false; } };
   box.onclick=async e=>{ const t=e.target;
@@ -4353,7 +4364,7 @@ render();
   const isCardX=x=>((x&&x.lines)||[]).some(l=>/^💌/.test(l.name||''));
   const myTitle=x=>{ const L=(x&&x.lines)||[]; if(!L.length)return 'طلب'; const n=String(L[0].name||'').replace(/\s+—\s+.*$/,''); return L.length>1?n+' و'+(L.length-1)+' غيره':n; };
   const myDate=t=>{ try{ return new Date(t).toLocaleString('ar',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } };
-  function myBadge(x){ const st=window.stageLabel?stageLabel(x):(OSTX[x.status]||x.status); const g=x.status!=='cancelled'&&x.stage==='delivered'; return `<span class="badge${x.status==='cancelled'?' red':''}" style="${g?'background:#e6f4ec;color:#1f7a45':''}">${esc(st)}</span>`; }
+  function myBadge(x){ if(isCardX(x)&&x.receipt) return '<span class="badge" style="background:#e6f4ec;color:#1f7a45">🔒 مكتمل ومدفوع</span>'; const st=window.stageLabel?stageLabel(x):(OSTX[x.status]||x.status); const g=x.status!=='cancelled'&&x.stage==='delivered'; return `<span class="badge${x.status==='cancelled'?' red':''}" style="${g?'background:#e6f4ec;color:#1f7a45':''}">${esc(st)}</span>`; }
   function myRowHTML(m){ const x=MYX[m.id]; return `<div class="t"><div><b dir="ltr">${esc(m.no)}</b> ${x?myBadge(x):'<span class="badge">…</span>'}</div><div class="ttl">${x?esc(myTitle(x)):''}</div><div class="d">${esc(myDate(m.at))}</div></div><span class="ar" aria-hidden="true">‹</span>`; }
   function openMine(){ const my=myGet(); $('myWrap').style.display='block'; window.scrollTo(0,0); unsubs.forEach(u=>u()); unsubs=[];
     if(!my.length){ $('myList').innerHTML='<div class="empty">لا توجد طلبات بعد.</div>'; return; }
@@ -4705,6 +4716,8 @@ render();
     try{ window.myBtn&&myBtn(); }catch(e){}
     return no; };
 })();
+
+;(function(){ const _r=renderOrdDet; renderOrdDet=function(){ _r.apply(this,arguments); try{ ordLockApply(); setTimeout(ordLockApply,0); setTimeout(ordLockApply,500); }catch(e){ console.warn(e); } }; })();
 </script>
 </body>
 </html>
