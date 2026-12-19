@@ -3104,9 +3104,9 @@ async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||o.stage!=='de
 window.autoInvCheck=autoInvCheck;
 // ---------- card orders → sale invoice for the money only (no stock) ----------
 function isCardOrder(o){ const L=(o&&o.lines)||[]; return L.length>0&&L.every(l=>/^💌/.test(l.name||'')&&!l.pid); }
-function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String(l.pkg||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):''; });
+function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String((window.RZ_PKGS&&l.pkg)||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):''; });
   cxOpen(`<h3 style="margin:2px 0 4px;color:var(--brand)">🧾 فاتورة بيع — ${esc(o.no)}</h3><div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">فاتورة مالية فقط لاحتساب المبلغ في الصندوق، ولا علاقة لها بالمخزن.</div>
-    <div class="cdbox" style="padding:0;background:none;max-height:none">${L.map((l,i)=>`<label>${esc(l.name)}${l.pkg?` <small style="color:var(--muted)">(${esc(l.pkg)})</small>`:''} — المبلغ (ل.س)</label><input type="number" inputmode="decimal" min="0" step="any" data-csa="${i}" value="${guess[i]}" placeholder="مثلاً 150000">`).join('')}
+    <div class="cdbox" style="padding:0;background:none;max-height:none">${L.map((l,i)=>`<label>${esc(l.name)}${window.RZ_PKGS&&l.pkg?` <small style="color:var(--muted)">(${esc(l.pkg)})</small>`:''} — المبلغ (ل.س)</label><input type="number" inputmode="decimal" min="0" step="any" data-csa="${i}" value="${guess[i]}" placeholder="مثلاً 150000">`).join('')}
     <label>طريقة الدفع</label><select id="csPay"><option value="cash">نقداً (الصندوق)</option><option value="sham">شام كاش</option><option value="credit">آجل (على حساب العميل)</option></select>
     <label>اسم العميل</label><input id="csName" value="${esc(o.name&&o.name!=='عميل البطاقات'?o.name:'')}" placeholder="اختياري">
     <label>التاريخ</label><input type="date" id="csDate" value="${todayStr()}">
@@ -3120,10 +3120,10 @@ function cardSale(o){ const L=o.lines||[]; const guess=L.map(l=>{ const m=String
       $('cxWrap').classList.remove('open'); $('ordWrap').classList.remove('open'); curOrd=null; toast('تم إصدار '+inv.no+' ✓ وأُضيف المبلغ إلى '+payName(inv.pay));
     }catch(e){ console.warn(e); toast('تعذّر إصدار الفاتورة'); b.disabled=false; b.textContent='🧾 إصدار فاتورة البيع'; } }; }
 const payName=p=>p==='sham'?'شام كاش':p==='credit'?'حساب العميل':'الصندوق';
-function cardAmounts(o){ return (o.lines||[]).map(l=>{ if(Number(l.price)>0)return Number(l.price); const m=String(l.pkg||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):0; }); }
+function cardAmounts(o){ return (o.lines||[]).map(l=>{ if(Number(l.price)>0)return Number(l.price); const m=String((window.RZ_PKGS&&l.pkg)||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬]/g,'').match(/\d+(\.\d+)?/); return m?Number(m[0]):0; }); }
 async function cardSaleIssue(o,amts,pay,name,date){ const L=o.lines||[];
     { const seq=nextSeq('sale'), now=Date.now(), c=K.sale;
-      const outLines=L.map((l,i)=>({pid:'',name:l.name+(l.pkg?' — '+l.pkg:''),unit:'',qty:1,price:amts[i],listPrice:null,disc:null,total:Math.round(amts[i]*100)/100,ucostK:0,ucost:0,service:true}));
+      const outLines=L.map((l,i)=>({pid:'',name:l.name+(window.RZ_PKGS&&l.pkg?' — '+l.pkg:''),unit:'',qty:1,price:amts[i],listPrice:null,disc:null,total:Math.round(amts[i]*100)/100,ucostK:0,ucost:0,service:true}));
       const total=Math.round(outLines.reduce((a,l)=>a+l.total,0)*100)/100;
       const nm=name||(o.name!=='عميل البطاقات'?o.name:'')||o.name||'';
       const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:date||todayStr(),supplier:nm,ref:o.phone||'',pay,note:('طلب بطاقة '+o.no).slice(0,200),lines:outLines,total,status:'posted',created:now,cogs:0,cur:'SYP',rate:RATE||0,service:true};
@@ -3768,7 +3768,7 @@ async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); CDCFG=cfg
     <label>💳 حساب شام كاش لاستلام العربون</label><input id="stSham" value="${esc(cfg.sham||'')}" placeholder="رقم الحساب أو الاسم">
     <label>نص العربون للعميل</label><input id="stDep" value="${esc(cfg.depNote||'')}" placeholder="مثلاً: عربون 50% قبل البدء بالتصميم">
     <button type="button" class="go" id="stSave">💾 حفظ الإعدادات</button></div>`);
-  $('stSave').onclick=async()=>{ const pkgs=[]; (window.RZ_PKGS?document.querySelectorAll('#pkL [data-pn]'):[]).forEach(x=>{ const i=x.dataset.pn, n=x.value.trim(); if(n) pkgs.push({name:n.slice(0,60),price:document.querySelector(`#pkL [data-pp="${i}"]`).value.trim().slice(0,40),desc:document.querySelector(`#pkL [data-pd="${i}"]`).value.trim().slice(0,120)}); });
+  $('stSave').onclick=async()=>{ const pkgs=window.RZ_PKGS?[]:((CDCFG&&CDCFG.pkgs)||[]).slice(); /* packages hidden: keep the saved ones as they are */ (window.RZ_PKGS?document.querySelectorAll('#pkL [data-pn]'):[]).forEach(x=>{ const i=x.dataset.pn, n=x.value.trim(); if(n) pkgs.push({name:n.slice(0,60),price:document.querySelector(`#pkL [data-pp="${i}"]`).value.trim().slice(0,40),desc:document.querySelector(`#pkL [data-pd="${i}"]`).value.trim().slice(0,120)}); });
     const d={kind:'cfg',pvurl:(CDCFG&&CDCFG.pvurl)||'',pkgs,sham:$('stSham').value.trim().slice(0,80),depNote:$('stDep').value.trim().slice(0,160),updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
 
 // ---- cards dashboard ----
