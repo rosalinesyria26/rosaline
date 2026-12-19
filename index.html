@@ -473,6 +473,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <div class="chips" id="ordChips"><button class="chip on" data-of="new">قيد الانتظار</button><button class="chip" data-of="done">تحوّلت لفاتورة</button><button class="chip" data-of="cancelled">ملغاة</button><button class="chip" data-of="all">الكل</button></div>
     <div class="meta" id="ordSum" style="margin:6px 2px;color:var(--muted);font-size:13px"></div>
     <div id="ordBody"></div>
+    <button type="button" id="ordWipe" class="btn" style="width:100%;margin-top:18px;border-color:#e5b4b4;color:#b42318;background:#fff">🧹 حذف جميع طلبات الشراء (التجارب)</button>
   </section>
   <section id="expView" hidden>
     <button class="btn primary" style="width:100%;margin-bottom:8px" id="addExp">＋ إضافة مصروف</button>
@@ -2781,6 +2782,15 @@ function renderCash(){
       ${r.kind==='move'?`<button class="xbtn" data-delcm="${r.id}">🗑️</button>`:''}</div>`).join(''):'<div class="erow meta">لا توجد حركات في هذه الفترة</div>'}</div>
     <div class="meta" style="margin:10px 0">الوارد: فواتير البيع المدفوعة ${CASHACC==='sham'?'بشام كاش':'نقداً'} + الإيداعات والتحويلات الواردة. الصادر: المصاريف المدفوعة من ${CASHACC==='sham'?'شام كاش':'النقدي'} + السحوبات والتحويلات الصادرة. المبالغ بالليرة السورية؛ المشتريات والمصاريف بالدينار لا تدخل في الكشف.</div>`;
 }
+$('ordWipe').onclick=async()=>{ if(!ordCol){ toast('افتح التطبيق من حسابك'); return; } const list=orders.slice();
+  if(!list.length){ toast('لا توجد طلبات شراء'); return; }
+  if(!confirm(`حذف جميع طلبات الشراء (${list.length} طلب) نهائياً؟\nتُحذف من الإدارة ومن «طلباتي» عند العملاء، وتعود البضاعة المحجوزة إلى المخزن.\nلا يمكن التراجع.`)) return;
+  const b=$('ordWipe'); b.disabled=true; b.textContent='⏳ جاري الحذف…'; let n=0;
+  for(const o of list){ try{ if(window.releaseHold) await releaseHold(o); }catch(e){} try{ if(o.pubId&&window.pubWipe) await pubWipe(o.pubId); }catch(e){}
+    try{ await ordCol.doc(o.id).delete(); n++; }catch(e){ console.warn(e); } }
+  try{ if(window.pubWipeAll) await pubWipeAll(); }catch(e){}
+  try{ localStorage.removeItem('rz_myorders'); localStorage.removeItem('rz_localorders'); }catch(e){}
+  b.disabled=false; b.textContent='🧹 حذف جميع طلبات الشراء (التجارب)'; toast(n===list.length?`تم حذف ${n} طلب ✓`:`تم حذف ${n} من ${list.length}`); };
 $('secBar').onclick=e=>{ const b=e.target.closest('[data-sec]'); if(b&&b.dataset.sec!==curSec()) setSec(b.dataset.sec); };
 $('cashTabs').onclick=e=>{const b=e.target.closest('[data-ca]'); if(b){CASHACC=b.dataset.ca; renderCash();}};
 $('caQuick').onclick=e=>{const c=e.target.closest('[data-q]'); if(!c)return; const d=new Date(), q=c.dataset.q; let f='',t='';
