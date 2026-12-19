@@ -590,7 +590,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <h3 style="margin:2px 0 8px;color:var(--brand)" id="cfTitle">تصميم جديد</h3>
   <label>القسم</label><select id="cfType"></select>
   <label>صورة أو فيديو التصميم</label><div style="display:flex;gap:10px;align-items:center"><div style="position:relative;flex:none"><img id="cfPrev" alt="" style="width:84px;height:112px;object-fit:cover;border-radius:10px;background:#f5f4f1;border:1px solid var(--line)"><span id="cfVidTag" hidden style="position:absolute;inset:auto 0 6px 0;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000">▶ فيديو</span></div>
-    <div style="display:flex;flex-direction:column;gap:6px;flex:1"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">📷 إضافة صورة<input type="file" id="cfFile" accept="image/*" hidden></label><label class="btn" id="cfVidBtn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">🎬 إضافة فيديو<input type="file" id="cfVid" accept="video/*" hidden></label></div></div>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:1"><label class="btn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">📷 صورة التصميم<input type="file" id="cfFile" accept="image/*" hidden></label><label class="btn" id="cfVidBtn" style="margin:0;cursor:pointer;color:var(--ink);text-align:center">🎬 إضافة فيديو<input type="file" id="cfVid" accept="video/*" hidden></label><button type="button" class="btn" id="cfVidX" hidden style="margin:0;color:var(--danger);font-size:12.5px;padding:6px">✕ حذف الفيديو</button></div></div>
   <div id="cfVidMsg" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
   <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="cfFeat" style="width:auto"> ⭐ تصميم مميز (يظهر في الواجهة أعلى الصفحة)</label>
   <div class="cfsec"><b>🖼️ صور إضافية للتصميم (حتى 4)</b><div style="font-size:12px;color:var(--muted);margin-top:4px">مثل الظرف، الوجه الخلفي، أو البطاقة مطبوعة. يقلّبها العميل بإصبعه.</div>
@@ -3585,13 +3585,16 @@ async function cardVideo(c,onp){ if(!c||!c.vid||!CDB)return null; if(VIDCACHE[c.
     return blob; })();
   try{ return await VIDLOAD[c.id]; } finally{ delete VIDLOAD[c.id]; } }
 async function videoPoster(file){ return new Promise(res=>{ const v=document.createElement('video'), u=URL.createObjectURL(file); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=u;
-  const done=d=>{ URL.revokeObjectURL(u); res(d); }; v.onloadeddata=()=>{ try{ v.currentTime=Math.min(1,(v.duration||2)/3); }catch(e){ done(''); } };
-  v.onseeked=()=>{ try{ const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k); cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height); done(cv.toDataURL('image/jpeg',0.85)); }catch(e){ done(''); } };
-  v.onerror=()=>done(''); setTimeout(()=>done(''),15000); }); }
+  let fin=false; const done=d=>{ if(fin)return; fin=true; URL.revokeObjectURL(u); res(d); }; let times=[], best=null, ti=0;
+  const grab=()=>{ const k=Math.min(1,1080/Math.max(v.videoWidth,v.videoHeight)); const cv=document.createElement('canvas'); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k); const g=cv.getContext('2d'); g.drawImage(v,0,0,cv.width,cv.height);
+    const sm=document.createElement('canvas'); sm.width=24; sm.height=24; const sg=sm.getContext('2d'); sg.drawImage(cv,0,0,24,24); const px=sg.getImageData(0,0,24,24).data; let L=0; for(let i=0;i<px.length;i+=4) L+=px[i]*.3+px[i+1]*.59+px[i+2]*.11; L/=576; return {L,url:cv.toDataURL('image/jpeg',0.88)}; };
+  v.onloadeddata=()=>{ const d=v.duration||2; times=[d-0.15,d*0.85,d*0.6,d*0.35,Math.min(1,d/3)].filter(t=>t>0); try{ v.currentTime=times[0]; }catch(e){ done(''); } };
+  v.onseeked=()=>{ try{ const f=grab(); if(!best||f.L>best.L) best=f; if(f.L>60) return done(f.url); ti++; if(ti<times.length){ v.currentTime=times[ti]; } else done(best?best.url:''); }catch(e){ done(best?best.url:''); } };
+  v.onerror=()=>done(''); setTimeout(()=>done(best?best.url:''),15000); }); }
 function cardFields(c){ return Array.isArray(c&&c.fields)?c.fields.filter(f=>f&&f.id&&f.label):[]; }
 const WEDDING_TYPES=['دعوة زفاف','تهنئة عقد قران','تهنئة زواج'];
-// what the customer fills in: the standard wedding fields (for wedding designs) + any field placed on this design
-function custFields(c){ const F=cardFields(c); if(F.length||!c||!WEDDING_TYPES.includes(c.type))return F;
+// what the customer fills in: exactly the fields chosen for this design (none chosen = none asked)
+function custFields(c){ const F=cardFields(c); return F; /* only the fields chosen for this design */ if(F.length||!c||!WEDDING_TYPES.includes(c.type))return F;
   const std=FIELD_SET.filter(p=>p.k!=='other').map(p=>{ const f=F.find(x=>x.id===p.k); return f||{id:p.k,label:p.label,kind:p.kind||''}; });
   return std.concat(F.filter(f=>!std.some(x=>x.id===f.id))); }
 
@@ -3631,7 +3634,7 @@ function openCardOrder(c){ CDCUR=c;
   $('cdBody').innerHTML=`<div class="envwrap">${envHTML()}<div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>cfInputHTML(f)).join('')}`
-      :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
+      :''}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     
@@ -3648,7 +3651,6 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   let det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''); const nt=$('coM').value.trim();
   if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
   if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-dt="${CSS.escape(miss.id)}"] select`)||document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.scrollIntoView&&el.scrollIntoView({block:'center'}); return; } }
-  else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   if(pkgT) det=(det?det+'\n':'')+'الباقة: '+pkgT;
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
   const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
@@ -3695,17 +3697,18 @@ $('cfXtraAdd').onclick=()=>{ const t=$('cfXtra').value.trim().slice(0,40); if(!t
 async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFields(c).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})})); CFX=CFF.filter(f=>!FIELD_SET.some(p=>p.k===f.id));
   $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
   $('cfType').value=c?c.type:CDTAB; $('cfCanva').value='';
-  $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; CFVID=null; CFVDEL=false; $('cfVidTag').hidden=!(c&&c.vid);
-  $('cfVidBtn').style.display=window.FBMODE?'':'none'; $('cfVidMsg').textContent=c&&c.vid?'هذا التصميم فيديو ('+(c.vid.size/1048576).toFixed(1)+' ميغا). اختيار صورة يحوّله إلى صورة.':(window.FBMODE?'':'إضافة الفيديو متاحة في التطبيق الجديد (Firebase).');
+  $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; CFVID=null; CFVDEL=false; $('cfVidTag').hidden=!(c&&c.vid); $('cfVidX').hidden=!(window.FBMODE&&c&&c.vid);
+  $('cfVidBtn').style.display=window.FBMODE?'':'none'; $('cfVidMsg').textContent=c&&c.vid?'هذا التصميم فيديو ('+(c.vid.size/1048576).toFixed(1)+' ميغا). غلافه هو صورة التصميم، ولتغييره اضغط «📷 صورة التصميم».':(window.FBMODE?'':'إضافة الفيديو متاحة في التطبيق الجديد (Firebase).');
   $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; cfChkDraw(); $('cfWrap').classList.add('open');
   $('cfFeat').checked=!!(c&&c.featured); CFTAGS={colors:[...((c&&c.colors)||[])],styles:[...((c&&c.styles)||[])]}; cfTagsDraw(); CFGAL=[]; CFGAL0=c&&c.gal||0; cfGalDraw(); if(c&&c.gal){ cardGal(c).then(g=>{ if(CFCUR===c){ CFGAL=g.slice(); cfGalDraw(); } }); }
   $('cfTid').value=''; if(c){ const pv=await cardPriv(c); if(CFCUR===c){ $('cfCanva').value=pv.canva||''; $('cfTid').value=pv.tid||''; } } }
 $('cdAdd').onclick=()=>openCardForm(null);
 $('cfX').onclick=()=>$('cfWrap').classList.remove('open');
-$('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; CFVID=null; CFVDEL=!!(CFCUR&&CFCUR.vid); $('cfVidTag').hidden=true; $('cfVidMsg').textContent=CFVDEL?'سيُحذف الفيديو ويصبح التصميم صورة.':''; }; r.readAsDataURL(f); e.target.value=''; };
+$('cfFile').onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=async()=>{ CFPH=await shrinkURL(r.result,1200,0.86); $('cfPrev').src=CFPH; $('cfPrev').style.visibility=''; const hv=!!CFVID||!!(CFCUR&&CFCUR.vid&&!CFVDEL); $('cfVidMsg').textContent=hv?'✓ صورة التصميم صارت غلاف الفيديو.':''; }; r.readAsDataURL(f); e.target.value=''; };
 $('cfVid').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f)return; if(f.size>VMAX){ toast('الفيديو أكبر من 30 ميغا — اختر فيديو أقصر أو اضغطه أولاً'); return; }
   $('cfVidMsg').textContent='جاري تجهيز الفيديو…'; const poster=await videoPoster(f); if(!poster){ $('cfVidMsg').textContent='تعذّر قراءة الفيديو، جرّب فيديو بصيغة MP4'; return; }
-  CFVID=f; CFVDEL=false; CFPH=poster; $('cfPrev').src=poster; $('cfPrev').style.visibility=''; $('cfVidTag').hidden=false; $('cfVidMsg').textContent='🎬 فيديو '+(f.size/1048576).toFixed(1)+' ميغا — يُرفع عند الضغط على حفظ.'; };
+  CFVID=f; CFVDEL=false; const keep=!!CFPH; if(!keep){ CFPH=poster; $('cfPrev').src=poster; } $('cfPrev').style.visibility=''; $('cfVidTag').hidden=false; $('cfVidX').hidden=false; $('cfVidMsg').textContent='🎬 فيديو '+(f.size/1048576).toFixed(1)+' ميغا — يُرفع عند الضغط على حفظ. '+(keep?'غلافه صورة التصميم.':'لتظهر صورة التصميم غلافاً له اضغط «📷 صورة التصميم».'); };
+$('cfVidX').onclick=()=>{ CFVID=null; CFVDEL=!!(CFCUR&&CFCUR.vid); $('cfVidTag').hidden=true; $('cfVidX').hidden=true; $('cfVidMsg').textContent=CFVDEL?'سيُحذف الفيديو عند الحفظ، ويبقى التصميم صورة.':''; };
 $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التطبيق من حسابك'); return; }
   if(!CFPH){ toast('اختر صورة أو فيديو التصميم'); return; }
   const cv=$('cfCanva').value.trim(); if(cv&&!/^https?:\/\//i.test(cv)){ toast('رابط Canva غير صحيح'); $('cfCanva').focus(); return; }
@@ -3786,7 +3789,7 @@ async function weeklyPost(){ const L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.fea
 const MSG_TPL=['استلمنا طلبك 🌸 وسنبدأ بالتصميم قريباً.','تم تسليم تصميمك 🌸 يمكنك الآن تحويل المبلغ عبر شام كاش من «طلباتي» 💳','وصل تصميمك ✅ تجدينه في «طلباتي». ألف مبروك 💐'];
 async function pubUpd(o,data){ if(!o.pubId){ toast('هذا الطلب ليس من المتجر'); return false; } try{ await CDB.doc('pubOrders/'+o.pubId).update(data); return true; }catch(e){ console.warn(e); toast('تعذّر الإرسال للعميل'); return false; } }
 // the final design is kept exactly as uploaded (no compression): pieces in appowner/fh_<order>_<i>, a light preview in the order
-async function pickFinalFile(){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>res(i.files[0]||null); i.click(); }); }
+async function pickFinalFile(){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*,video/*'; i.onchange=()=>res(i.files[0]||null); i.click(); }); }
 async function uploadFinalHi(pubId,f,onp){ if(!CDB||!f)return null; const buf=await f.arrayBuffer(), n=Math.ceil(buf.byteLength/VCHUNK);
   for(let i=0;i<n;i++){ onp&&onp(i/n); await CDB.doc('appowner/fh_'+pubId+'_'+i).set({kind:'fchunk',ord:pubId,i,d:b64FromBuf(buf.slice(i*VCHUNK,(i+1)*VCHUNK))}); }
   return {n,size:f.size,type:f.type||'image/jpeg',name:f.name||'',at:Date.now()}; }
@@ -3803,7 +3806,9 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
   ex.onclick=async e=>{ const t=e.target;
     if(t.hasAttribute('data-rc')) return openViewer({photo:o.receipt,name:'إيصال'});
     if(t.hasAttribute('data-dr')||t.hasAttribute('data-fn')){ const fin=t.hasAttribute('data-fn'); let img='', hi=null;
-      if(fin){ const f=await pickFinalFile(); if(!f)return; if(f.size>25*1024*1024){ toast('الملف أكبر من 25 ميغابايت'); return; } t.textContent='جاري الرفع…'; img=await new Promise(r=>{ const fr=new FileReader(); fr.onload=async()=>r(await shrinkURL(fr.result,1100,0.8)); fr.readAsDataURL(f); });
+      if(fin){ const f=await pickFinalFile(); if(!f)return; const isV=/^video\//.test(f.type||''); if(f.size>(isV?60:25)*1024*1024){ toast(isV?'الفيديو أكبر من 60 ميغابايت':'الملف أكبر من 25 ميغابايت'); return; } t.textContent='جاري الرفع…';
+        if(isV){ img=await videoPoster(f); if(img) img=await shrinkURL(img,1100,0.8); if(!img){ toast('تعذّر قراءة الفيديو، جرّب ملف MP4'); t.textContent='✅ رفع التصميم'; return; } }
+        else img=await new Promise(r=>{ const fr=new FileReader(); fr.onload=async()=>r(await shrinkURL(fr.result,1100,0.8)); fr.readAsDataURL(f); });
         try{ hi=await uploadFinalHi(o.pubId,f,p=>{ t.textContent='جاري رفع التصميم بالدقة الكاملة… '+Math.round(p*100)+'%'; }); }catch(e){ console.warn(e); toast('تعذّر رفع النسخة عالية الدقة'); t.textContent='✅ رفع التصميم'; return; } }
       else { img=await pickImage(1300); if(!img)return; t.textContent='جاري الرفع…'; }
       const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done',finalHi:hi}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
@@ -3840,7 +3845,7 @@ window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test
     if(t.hasAttribute('data-chs')){ const n=box.querySelector('[data-chb] textarea').value.trim(); if(!n){ toast('اكتبي التعديل'); return; } if(await upd({reply:'change',replyNote:n.slice(0,500),replyAt:Date.now()})) toast('وصل طلب التعديل ✓'); }
     if(t.hasAttribute('data-rc')){ const img=await pickImage(1000); if(img&&await upd({receipt:img,receiptAt:Date.now()})) toast('وصل الإيصال ✓ شكراً'); }
     if(t.hasAttribute('data-dl')||t.hasAttribute('data-sh')){ const lbl=t.textContent; let b=null; if(x.finalHi&&x.finalHi.n){ try{ t.textContent='⏳ جاري التحميل…'; b=await finalHiBlob(id,x.finalHi); }catch(err){ b=null; } finally{ t.textContent=lbl; } }
-      if(!b) b=await (await fetch(x.final)).blob(); const ext=((b.type||'').split('/')[1]||'jpg').replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'jpg', f=new File([b],'rosaline-'+(x.no||'card')+'.'+ext,{type:b.type||'image/jpeg'});
+      if(!b) b=await (await fetch(x.final)).blob(); const ext=((b.type||'').split('/')[1]||'jpg').replace('jpeg','jpg').replace('quicktime','mov').replace(/[^a-z0-9]/g,'')||'jpg', f=new File([b],'rosaline-'+(x.no||'card')+'.'+ext,{type:b.type||'image/jpeg'});
       if(t.hasAttribute('data-sh')&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(err){} return; }
       const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); } }; };
 
