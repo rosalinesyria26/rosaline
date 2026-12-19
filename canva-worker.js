@@ -14,9 +14,7 @@
 //   GET  /png?key=..&u=..     → returns the exported PNG or MP4 (Canva download links can't be read by the app directly)
 
 const API = 'https://api.canva.com/rest/v1';
-const SCOPES = 'brandtemplate:meta:read brandtemplate:content:read design:content:read design:content:write design:meta:read asset:read asset:write folder:read folder:write';
-const ORDERS_FOLDER = 'طلبات العملاء'; // designs made for customer orders
-const PREVIEW_FOLDER = 'معاينات العملاء'; // low-res previews customers request
+const SCOPES = 'brandtemplate:meta:read brandtemplate:content:read design:content:read design:content:write design:meta:read asset:read asset:write';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
 const html = (t, s = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;direction:rtl;padding:30px;font-size:18px">' + t + '</body>', { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -58,27 +56,7 @@ const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 
 // fill a brand template with data (matched by field name) → {did, edit, missing, filled} or {error, template_fields}
-// find a top-level folder by name (created if missing), cached in KV
-async function folderId(env, name) {
-  const ck = 'fold:' + name; let id = await env.KV.get(ck); if (id) return id;
-  let cont = '';
-  for (let i = 0; i < 20 && !id; i++) {
-    const d = await canva(env, '/folders/root/items?item_types=folder' + (cont ? '&continuation=' + encodeURIComponent(cont) : ''));
-    for (const it of (d.items || [])) { const f = it.folder || it; if (f && f.name && String(f.name).trim() === name) { id = f.id; break; } }
-    if (!d.continuation) break; cont = d.continuation;
-  }
-  if (!id) { const c = await canva(env, '/folders', { method: 'POST', body: JSON.stringify({ name: name, parent_folder_id: 'root' }) }); id = (c.folder && c.folder.id) || ''; }
-  if (id) await env.KV.put(ck, id, { expirationTtl: 86400 * 30 });
-  return id;
-}
-// move a new design out of the home page into its folder (never blocks the order if it fails)
-async function fileDesign(env, did, name) {
-  if (!did || !name) return '';
-  try { const fid = await folderId(env, name); if (fid) { await canva(env, '/folders/move', { method: 'POST', body: JSON.stringify({ to_folder_id: fid, item_id: did }) }); return 'ok'; } }
-  catch (e) { try { await env.KV.delete('fold:' + name); } catch (x) {} return String(e.message || e); }
-  return '';
-}
-async function fillTemplate(env, template, dataIn, title, folder) {
+async function fillTemplate(env, template, dataIn, title) {
   const ds = await canva(env, '/brand-templates/' + encodeURIComponent(template) + '/dataset');
   const fields = (ds && ds.dataset) || {}, given = {};
   for (const [k, v] of Object.entries(dataIn || {})) if (v != null && String(v).trim()) given[norm(k)] = String(v);
@@ -99,8 +77,7 @@ async function fillTemplate(env, template, dataIn, title, folder) {
   const design = (done.result && done.result.design) || {};
   const edit = design.url || (design.urls && design.urls.edit_url) || '';
   const did = design.id || ((edit.match(/\/design\/([^/]+)/) || [])[1]) || '';
-  const filed = await fileDesign(env, did, folder);
-  return { did, edit, missing, filled: Object.keys(data), filed };
+  return { did, edit, missing, filled: Object.keys(data) };
 }
 async function exportPng(env, did, height, pro) {
   const fmts = pro ? [{ type: 'png', export_quality: 'pro', height }, { type: 'png', export_quality: 'pro' }, { type: 'png', export_quality: 'regular', height }] : [{ type: 'png', export_quality: 'regular', height }, { type: 'png', export_quality: 'regular' }];
@@ -187,7 +164,7 @@ export default {
         if (n >= 8) return json({ ok: false, error: 'rate_limited' }, 429);
         if (g >= 300) return json({ ok: false, error: 'busy' }, 429);
         await env.KV.put(rk, String(n + 1), { expirationTtl: 3700 }); await env.KV.put(gk, String(g + 1), { expirationTtl: 90000 });
-        const f = await fillTemplate(env, template, data, 'معاينة عميل', PREVIEW_FOLDER);
+        const f = await fillTemplate(env, template, data, 'معاينة عميل');
         if (f.error) return json({ ok: false, error: f.error }, 400);
         const png = f.did ? await exportPng(env, f.did, 1000, false) : '';
         if (!png) return json({ ok: false, error: 'export_failed' }, 500);
@@ -204,7 +181,7 @@ export default {
         const b = await req.json().catch(() => ({}));
         if (b.key !== env.APP_KEY) return json({ ok: false, error: 'bad_key' }, 403);
         if (!b.template) return json({ ok: false, error: 'no_template' }, 400);
-        const f = await fillTemplate(env, b.template, b.data, b.title, ORDERS_FOLDER);
+        const f = await fillTemplate(env, b.template, b.data, b.title);
         if (f.error) return json({ ok: false, error: f.error, template_fields: f.template_fields }, 400);
         const edit = f.edit, did = f.did, missing = f.missing, data = {}; f.filled.forEach(k => data[k] = 1);
         let png = '', video = '', exportError = '';
@@ -221,7 +198,7 @@ export default {
             }
           } catch (e) { exportError = String(e.message || e); }
         }
-        return json({ ok: true, edit_url: edit, png, video, export_error: (png || video) ? '' : exportError, missing, filled: Object.keys(data), folder: f.filed === 'ok' ? ORDERS_FOLDER : '', folder_error: f.filed && f.filed !== 'ok' ? f.filed : '' });
+        return json({ ok: true, edit_url: edit, png, video, export_error: (png || video) ? '' : exportError, missing, filled: Object.keys(data) });
       }
       return json({ ok: true, service: 'rosaline-canva' });
     } catch (e) {
