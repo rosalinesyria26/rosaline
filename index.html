@@ -253,6 +253,9 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #secBar button{border:0;background:none;border-radius:11px;padding:9px 4px;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
 #secBar button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(9,67,99,.15)}
 .sectag{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;margin-inline-start:4px;vertical-align:middle;background:#fdeef3;color:#a3365b}.sectag.sh{background:#eef2f5;color:#4b6475}
+.paybox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:12px 0 8px;background:#fafbfc;font-size:14px;line-height:1.7}
+.payopt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.payopt label{display:flex;align-items:center;gap:6px;justify-content:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;font-weight:700;cursor:pointer;background:#fff}.payopt label.on{border-color:var(--brand);background:#eef5f9;color:var(--brand)}.payopt input{accent-color:#094363}
+.payacc{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.payacc b{font-size:16px}.paycp{border:1px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 /* splash */
 #rzSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 40%,#fff,#f9f8f5 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
 #rzSplash img{width:170px;mix-blend-mode:multiply;animation:spIn 1s ease both}#rzSplash div{color:var(--brand);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
@@ -2748,6 +2751,10 @@ function expSec(e){ if(!e)return 'shared'; if(e.sec)return e.sec; if(e.saleId){ 
 function inSec(x){ const c=curSec(); return c==='all'||x===c; }
 function secTag(x){ return x==='cards'?'<span class="sectag">💌 بطاقات</span>':x==='shared'?'<span class="sectag sh">🔗 مشترك</span>':''; }
 function setSec(v){ SEC=v; try{ localStorage.setItem('rz_sec',v); }catch(e){} if(v!=='all'&&typeof ordKind!=='undefined') ordKind=v==='cards'?'card':'store'; render(); }
+function shamAccHTML(acc){ return acc?`<div class="payacc"><span>حساب شام كاش:</span> <b dir="ltr">${esc(acc)}</b><button type="button" class="paycp" data-cp="${esc(acc)}">📋 نسخ</button></div>`:''; }
+function shamBox(acc,fixed){ return fixed?`<div class="paybox"><div><b>💳 طريقة الدفع:</b> 📱 شام كاش</div><div style="font-size:12.5px;color:var(--muted)">لا تدفعين شيئاً الآن، الدفع بعد استلام تصميمك.</div></div>`:`<div class="paybox"><div><b>💳 طريقة الدفع:</b> 📱 شام كاش</div>${shamAccHTML(acc)}</div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.paycp'); if(!b)return; const t=b.dataset.cp; try{ navigator.clipboard.writeText(t).then(()=>toast('تم نسخ رقم الحساب ✓'),()=>toast(t)); }catch(x){ toast(t); } });
+const PAYNAME={cash:'💵 كاش (نقداً)',sham:'📱 شام كاش'};
 function cashLedger(acc){ const L=[];
   for(const i of docs.sale) if(i.status!=='cancelled'&&(i.pay||'cash')===acc) L.push({date:i.date||'',t:i.created||0,desc:'فاتورة بيع '+(i.no||'')+(i.supplier?' · '+i.supplier:''),inA:Number(i.total)||0,outA:0,kind:'sale',ref:i.id,sec:invSec(i)});
   for(const e of expenses) if(e.cur!=='KWD'&&(e.pay||'cash')===acc) L.push({date:e.date||'',t:e.created||0,desc:catOf(e)+(e.desc?' · '+e.desc:''),inA:0,outA:Number(e.amount)||0,kind:'exp',sec:expSec(e)});
@@ -2992,7 +2999,7 @@ $('ordBody').onclick=e=>{const r=e.target.closest('[data-ord]'); if(!r)return; c
 function renderOrdDet(){ const o=orders.find(x=>x.id===curOrd); if(!o){$('ordWrap').classList.remove('open');return;}
   const unk=(o.lines||[]).some(l=>l.price==null), CO=isCardOrder(o);
   $('ordDet').innerHTML=`<h2 style="margin:0 0 4px">📥 طلب شراء ${esc(o.no)}</h2><div>${ostBadge(o)}</div>
-    <div class="okv"><b>التاريخ والوقت</b><span>${fdt(o.date,o.created)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.note&&!(o.lines||[]).some(l=>/^💌/.test(l.name||''))?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
+    <div class="okv"><b>التاريخ والوقت</b><span>${fdt(o.date,o.created)}</span><b>العميل</b><span>${esc(o.name||'—')}</span><b>الهاتف</b><span>${o.phone?`<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:'—'}</span><b>العنوان</b><span>${esc(o.address||'—')}</span>${o.pay?`<b>طريقة الدفع</b><span>${PAYNAME[o.pay]||esc(o.pay)}</span>`:''}${o.note&&!(o.lines||[]).some(l=>/^💌/.test(l.name||''))?`<b>ملاحظات</b><span>${esc(o.note)}</span>`:''}${o.saleNo?`<b>فاتورة البيع</b><span>${esc(o.saleNo)}</span>`:''}</div>
     <table class="dt" style="font-size:13px"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
     ${(o.lines||[]).map(l=>{const ph=linePhoto(l);return `<tr><td><div style="display:flex;align-items:center;gap:8px">${ph?`<img src="${ph}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none">`:''}<div>${esc(l.name)}${l.code&&!/^💌/.test(l.name||'')?`<div style="font-size:11px;color:var(--muted)">${esc(l.code)}</div>`:''}${l.pid||/^💌/.test(l.name||'')?'':'<div style="font-size:11px;color:var(--danger)">غير موجود في المخزن</div>'}</div></div></td><td>${fq(l.qty)}</td><td>${l.price==null?'—':fmtS(l.price)}</td><td>${l.price==null?'—':fmtS(l.total)}</td></tr>`;}).join('')}
     ${o.disc?`<tr><td colspan="3">المجموع</td><td>${fmtS(o.sub||0)}</td></tr><tr><td colspan="3" style="color:var(--danger)">خصم${o.disc.code?' كود '+esc(o.disc.code):''} (${o.disc.pct}%)</td><td style="color:var(--danger)">− ${fmtS(o.disc.amt||0)}</td></tr>`:''}
@@ -3043,7 +3050,7 @@ async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||o.stage!=='de
   AUTOBUSY.add(o.id);
   try{ if(card){ const am=cardAmounts(o); if(am.length&&am.every(x=>x>0)){ const inv=await cardSaleIssue(o,am,c.pay,'',''); toast('⚡ فاتورة تلقائية '+inv.no+' — أُضيف المبلغ إلى '+payName(c.pay)); try{ renderOrders(); }catch(e){} }
       else { curOrd=o.id; cardSale(o,{pay:c.pay}); toast('⚡ الطلب '+o.no+' مكتمل — أدخل المبلغ لإصدار الفاتورة'); } }
-    else { if($('invWrap').classList.contains('open'))return; convertOrder(o); if(!$('invWrap').classList.contains('open'))return; $('iPay').value=c.pay; $('iPay').dispatchEvent(new Event('change',{bubbles:true}));
+    else { if($('invWrap').classList.contains('open'))return; convertOrder(o); if(!$('invWrap').classList.contains('open'))return; $('iPay').value=(o.pay==='cash'||o.pay==='sham')?o.pay:c.pay; $('iPay').dispatchEvent(new Event('change',{bubbles:true}));
       toast('⚡ الطلب '+o.no+' مكتمل — جاري إصدار الفاتورة تلقائياً'); setTimeout(()=>{ $('invSave').click(); },350); } }
   catch(e){ console.warn(e); toast('تعذّرت الفوترة التلقائية للطلب '+o.no); }
   finally{ setTimeout(()=>AUTOBUSY.delete(o.id),15000); } }
@@ -3614,8 +3621,8 @@ function openCardOrder(c){ CDCUR=c;
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     
-    <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
-  $('coGo').onclick=cardOrderGo; if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
+    <div id="coPay"></div><button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
+  $('coGo').onclick=cardOrderGo; cardCfg().then(cfg=>{ if($('coPay')) $('coPay').innerHTML=shamBox(cfg.sham,true); }); if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
   cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
     const gal=$('coGal'), dots=$('coDots'); dots.innerHTML=[0,...g].map((x,i)=>`<i class="${i?'':'on'}"></i>`).join(''); gal.onscroll=()=>{ const k=Math.round(Math.abs(gal.scrollLeft)/gal.clientWidth); [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k)); }; });
   cardCfg().then(cfg=>{ if(!window.RZ_PKGS||CDCUR!==c||!$('coPk')||!(cfg.pkgs||[]).length)return; /* packages are off; set window.RZ_PKGS=true to bring them back */ $('coPk').innerHTML=`<label>اختاري الباقة</label><div class="cdpkgs">${cfg.pkgs.map((p,i)=>`<label class="${i?'':'on'}"><input type="radio" name="coPkg" value="${i}" ${i?'':'checked'}><span><b>${esc(p.name)}${p.price?' — '+esc(p.price):''}</b>${p.desc?`<small>${esc(p.desc)}</small>`:''}</span></label>`).join('')}</div>`;
@@ -3707,7 +3714,7 @@ function cfGalDraw(){ $('cfGal').innerHTML=CFGAL.map((u,i)=>`<div><img src="${u}
 $('cfGal').onclick=e=>{ const b=e.target.closest('[data-gd]'); if(!b)return; CFGAL.splice(Number(b.dataset.gd),1); cfGalDraw(); };
 $('cfGalFile').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; for(const f of fs){ if(CFGAL.length>=4){ toast('الحد الأقصى 4 صور إضافية'); break; } const u=await new Promise(r=>{ const rd=new FileReader(); rd.onload=()=>r(rd.result); rd.readAsDataURL(f); }); CFGAL.push(await shrinkURL(u,1000,0.82)); } cfGalDraw(); };
 
-// ---- cards settings: packages, Sham Cash, deposit ----
+// ---- cards settings: packages, Sham Cash ----
 async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); CDCFG=cfg; const pk=(cfg.pkgs&&cfg.pkgs.length?cfg.pkgs:[{name:'صورة رقمية',price:'',desc:'تصميم البطاقة بصيغة صورة'},{name:'صورة + فيديو',price:'',desc:'بطاقة صورة ودعوة فيديو'},{name:'دعوة رقمية + تأكيد حضور',price:'',desc:'رابط دعوة فيه عدّاد وموقع القاعة وتأكيد الحضور'},{name:'مطبوعة مع ظروف',price:'',desc:'طباعة البطاقات مع الظروف'}]);
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ إعدادات البطاقات</h3><div class="cdbox" style="padding:0;max-height:none;background:none"><div hidden><b>📦 الباقات</b><div style="font-size:12px;color:var(--muted)">يختار العميل واحدة منها عند الطلب. اترك الاسم فارغاً لحذف الباقة.</div>
     <div id="pkL">${pk.concat([{name:'',price:'',desc:''}]).map((p,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><input data-pn="${i}" placeholder="اسم الباقة" value="${esc(p.name)}"><div style="display:flex;gap:6px;margin-top:6px"><input data-pp="${i}" placeholder="السعر (اختياري)" value="${esc(p.price||'')}" style="flex:1"><input data-pd="${i}" placeholder="وصف قصير" value="${esc(p.desc||'')}" style="flex:2"></div></div>`).join('')}</div></div>
@@ -3745,7 +3752,7 @@ async function weeklyPost(){ const L=CARDS.filter(c=>c.photo).sort((a,b)=>(b.fea
     <button type="button" class="go" id="wkGo" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;color:#fff;font-family:inherit;font-size:16px;font-weight:700;background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)">📸 نشر على إنستغرام</button>`);
   $('wkGo').onclick=async()=>{ const ok=await copyText($('wkCap').value); if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); if(ok)toast('نُسخ النص ✓ — الصقه في الوصف'); return; }catch(e){ if(e&&e.name==='AbortError')return; } } const a=document.createElement('a'); a.href=url; a.download='rosaline-week.jpg'; document.body.appendChild(a); a.click(); a.remove(); toast('حُفظت الصورة'); }; }
 
-// ======================= orders: drafts, approval, final, deposit, messages (Firebase) =======================
+// ======================= orders: drafts, approval, final, payment receipt, messages (Firebase) =======================
 const MSG_TPL=['استلمنا طلبك 🌸 وسنبدأ بالتصميم قريباً.','تم تسليم تصميمك 🌸 يمكنك الآن تحويل المبلغ عبر شام كاش من «طلباتي» 💳','وصل تصميمك ✅ تجدينه في «طلباتي». ألف مبروك 💐'];
 async function pubUpd(o,data){ if(!o.pubId){ toast('هذا الطلب ليس من المتجر'); return false; } try{ await CDB.doc('pubOrders/'+o.pubId).update(data); return true; }catch(e){ console.warn(e); toast('تعذّر الإرسال للعميل'); return false; } }
 async function pickImage(maxW){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>{ const f=i.files[0]; if(!f)return res(''); const r=new FileReader(); r.onload=async()=>res(await shrinkURL(r.result,maxW||1200,0.84)); r.readAsDataURL(f); }; i.click(); }); }
