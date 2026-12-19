@@ -3651,16 +3651,32 @@ $('cdWrap').onclick=e=>{ if(e.target===$('cdWrap'))$('cdWrap').classList.remove(
 // owner: add / edit / delete designs (with print template + text fields)
 let CFCUR=null, CFPH='', CFTPL='', CFTPL0='', CFF=[], CFSEL=-1;
 const FONTS={'Amiri':'"Amiri", serif','Aref Ruqaa':'"Aref Ruqaa", serif','Reem Kufi':'"Reem Kufi", sans-serif','El Messiri':'"El Messiri", sans-serif','Lateef':'"Lateef", serif','Cairo':'"Cairo", sans-serif','IBM Plex Sans Arabic':'"IBM Plex Sans Arabic", sans-serif'};
-const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'groomFam',label:'اسم عائلة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'brideFam',label:'اسم عائلة العروس'},{k:'day',label:'اليوم',kind:'wday'},{k:'date',label:'التاريخ',kind:'date3'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'addr',label:'العنوان',kind:'addr'},{k:'loc',label:'الموقع',kind:'loc'},{k:'phrase',label:'عبارة / ملاحظة',kind:'note'},{k:'other',label:'خانة أخرى'}];
+const FIELD_SET=[{k:'groom',label:'اسم العريس'},{k:'bride',label:'اسم العروس'},{k:'groomF',label:'اسم والد العريس'},{k:'groomM',label:'اسم والدة العريس'},{k:'groomFam',label:'اسم عائلة العريس'},{k:'brideF',label:'اسم والد العروس'},{k:'brideM',label:'اسم والدة العروس'},{k:'brideFam',label:'اسم عائلة العروس'},{k:'day',label:'اليوم',kind:'wday'},{k:'date',label:'التاريخ',kind:'date3'},{k:'time',label:'ساعة الاستقبال',kind:'time'},{k:'hall',label:'اسم القاعة'},{k:'addr',label:'العنوان',kind:'addr'},{k:'loc',label:'الموقع',kind:'loc'},{k:'phrase',label:'عبارة / ملاحظة',kind:'note'},
+  {k:'baby',label:'اسم المولود'},{k:'family',label:'اسم العائلة'},{k:'father',label:'اسم الأب'},{k:'mother',label:'اسم الأم'},
+  {k:'grad',label:'اسم الخريج / الخريجة'},{k:'major',label:'التخصص'},{k:'school',label:'الجامعة / المدرسة'},
+  {k:'student',label:'اسم الناجح / الناجحة'},{k:'level',label:'المرحلة / الشهادة'},{k:'grade',label:'المعدل'},
+  {k:'occasion',label:'اسم المناسبة'},{k:'host',label:'اسم الداعي'},{k:'eid',label:'اسم العيد'},{k:'to',label:'إلى (اسم المهدى إليه)'},{k:'from',label:'من (اسم المرسل)'},
+  {k:'other',label:'خانة أخرى'}];
+// which fields each card type offers when adding a design (only these show in the list)
+const WED_F=['groom','bride','groomF','groomM','groomFam','brideF','brideM','brideFam','day','date','time','hall','addr','loc','phrase'];
+const TYPE_FIELDS={'دعوة زفاف':WED_F,'تهنئة عقد قران':WED_F,'تهنئة زواج':WED_F,
+  'تهنئة مولود':['baby','family','day','date','father','mother','from','phrase'],
+  'تهنئة تخرج':['grad','family','major','school','date','from','phrase'],
+  'تهنئة نجاح':['student','family','level','grade','from','phrase'],
+  'دعوة مناسبة':['occasion','host','day','date','time','hall','addr','loc','phrase'],
+  'تهنئة عيد':['eid','to','from','family','phrase'],
+  'تهنئة معايدة':['occasion','to','from','family','phrase']};
+const typeFields=t=>TYPE_FIELDS[t]||FIELD_SET.filter(p=>p.k!=='other').map(p=>p.k);
 const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
 async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
 async function cardPriv(c){ if(!c)return {}; if(c.__priv)return c.__priv; let d={}; try{ if(UID&&db){ const x=await tplRef(c.id).get(); d=x.exists?x.data():{}; } }catch(e){} c.__priv=d; return d; }
 $('cfType').innerHTML=CARD_TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
 let CFX=[], CFVID=null, CFVDEL=false;
-function cfChkDraw(){ const std=FIELD_SET.filter(p=>p.k!=='other'); const all=std.map(p=>({id:p.k,label:p.label,kind:p.kind||''})).concat(CFX.filter(f=>!std.some(p=>p.k===f.id)));
+function cfChkDraw(){ const al=typeFields($('cfType').value); const std=al.map(k=>FIELD_SET.find(p=>p.k===k)).filter(Boolean).concat(FIELD_SET.filter(p=>p.k!=='other'&&!al.includes(p.k)&&CFF.some(f=>f.id===p.k))); const all=std.map(p=>({id:p.k,label:p.label,kind:p.kind||''})).concat(CFX.filter(f=>!std.some(p=>p.k===f.id)));
   $('cfChk').innerHTML=all.map(f=>{ const on=CFF.some(x=>x.id===f.id); return `<label class="${on?'on':''}"><input type="checkbox" data-fk="${esc(f.id)}" ${on?'checked':''}> ${esc(f.label)}</label>`; }).join(''); }
 $('cfChk').onchange=e=>{ const b=e.target.closest('[data-fk]'); if(!b)return; const id=b.dataset.fk;
   if(b.checked){ const p=FIELD_SET.find(x=>x.k===id), x=CFX.find(f=>f.id===id); CFF.push(p?{id,label:p.label,...(p.kind?{kind:p.kind}:{})}:{id,label:x?x.label:id}); } else CFF=CFF.filter(f=>f.id!==id); cfChkDraw(); };
+$('cfType').addEventListener('change',()=>{ const al=typeFields($('cfType').value); CFF=CFF.filter(f=>al.includes(f.id)||!FIELD_SET.some(p=>p.k===f.id)); cfChkDraw(); });
 $('cfXtraAdd').onclick=()=>{ const t=$('cfXtra').value.trim().slice(0,40); if(!t)return; const id='x'+Date.now().toString(36); CFX.push({id,label:t}); CFF.push({id,label:t}); $('cfXtra').value=''; cfChkDraw(); };
 async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFields(c).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})})); CFX=CFF.filter(f=>!FIELD_SET.some(p=>p.k===f.id));
   $('cfTitle').textContent=c?'تعديل التصميم':'تصميم جديد';
@@ -3681,7 +3697,7 @@ $('cfSave').onclick=async()=>{ if(!cardOwner()||!CDB){ toast('افتح التط�
   const cv=$('cfCanva').value.trim(); if(cv&&!/^https?:\/\//i.test(cv)){ toast('رابط Canva غير صحيح'); $('cfCanva').focus(); return; }
   const id=CFCUR?CFCUR.id:'cd_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   let code=CFCUR&&CFCUR.code; if(!code){ const mx=CARDS.reduce((m,x)=>Math.max(m,Number(String(x.code||'').replace(/\D/g,''))||0),0); code='C'+String(mx+1).padStart(3,'0'); }
-  const order=FIELD_SET.map(p=>p.k); const fields=CFF.slice().sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); }).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})}));
+  const order=typeFields($('cfType').value).concat(FIELD_SET.map(p=>p.k)); const fields=CFF.slice().sort((a,b)=>{ const ia=order.indexOf(a.id), ib=order.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); }).map(f=>({id:f.id,label:f.label,...(f.kind?{kind:f.kind}:{})}));
   const d={kind:'card',pv:!!$('cfTid').value.trim(),type:$('cfType').value,name:'',price:'',desc:'',photo:CFPH,code,fields,featured:$('cfFeat').checked,colors:CFTAGS.colors,styles:CFTAGS.styles,gal:CFGAL.length,orders:CFCUR&&CFCUR.orders||0,...(CFCUR&&CFCUR.vid&&!CFVID&&!CFVDEL?{vid:CFCUR.vid}:{}),created:CFCUR?(CFCUR.created||Date.now()):Date.now(),updated:Date.now()};
   const b=$('cfSave'); b.disabled=true;
   try{
