@@ -173,6 +173,7 @@ export default {
         return json({ ok: true });
       }
       if (p === '/preview' && req.method === 'POST') { // customer: low-resolution preview (the app adds the watermark)
+        return json({ ok: false, error: 'disabled' }, 410); // customer preview turned off: no designs are created in Canva
         const b = await req.json().catch(() => ({}));
         const card = String(b.card || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
         const template = card && await env.KV.get('pt:' + card);

@@ -3667,7 +3667,7 @@ function openCardOrder(c){ CDCUR=c;
       :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
-    ${c.pv&&F.length?'<button type="button" class="go" id="coPv" style="background:#fff;color:var(--brand);border:1.5px solid var(--brand)">👁️ مشاهدة التصميم</button>':''}
+    
     <button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coGo').onclick=cardOrderGo; if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
   cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
@@ -3901,9 +3901,9 @@ function fmtCal(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()
 (function(){ try{ if(window.FBMODE||!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
 
 // ======================= customer preview with watermark (through the Canva server) =======================
-async function pvPublish(id,tid){ try{ const st=await cvSettings(); if(!st.url||!st.key)return false; const r=await fetch(st.url+'/pubtpl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:st.key,card:id,template:tid||''})}); return r.ok; }catch(e){ return false; } }
+async function pvPublish(id,tid){ return true; /* customer preview turned off */ try{ const st=await cvSettings(); if(!st.url||!st.key)return false; const r=await fetch(st.url+'/pubtpl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:st.key,card:id,template:tid||''})}); return r.ok; }catch(e){ return false; } }
 let PVSYNC=0;
-async function pvSyncAll(){ if(!cardOwner()||!CDB||PVSYNC)return; PVSYNC=1; const st=await cvSettings(); if(!st.url||!st.key)return;
+async function pvSyncAll(){ return; /* customer preview turned off */ if(!cardOwner()||!CDB||PVSYNC)return; PVSYNC=1; const st=await cvSettings(); if(!st.url||!st.key)return;
   try{ const cfg=await cardCfg(); if(cfg.pvurl!==st.url){ const nd={...cfg,kind:'cfg',pvurl:st.url}; await CDB.doc('appowner/cardcfg').set(nd); CDCFG=nd; } }catch(e){}
   for(const c of CARDS){ const pv=await cardPriv(c); const want=!!pv.tid; if(want&&await pvPublish(c.id,pv.tid)===false)continue; if(!!c.pv!==want){ c.pv=want; try{ await CDB.doc('appowner/'+c.id).update({pv:want}); }catch(e){} } } }
 function pvVals(c){ const vals={}, data={}; document.querySelectorAll('#cdBody [data-cf]').forEach(x=>{ let v=x.value.trim(); if(v&&x.dataset.tm){ const ap=document.querySelector(`#cdBody [data-ap="${CSS.escape(x.dataset.cf)}"]`); v=v+' '+(ap?ap.value:''); } if(v)vals[x.dataset.cf]=v.trim().slice(0,200); });
