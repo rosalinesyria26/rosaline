@@ -3647,8 +3647,8 @@ async function videoPoster(file){ return new Promise(res=>{ const v=document.cre
   v.onerror=()=>done(''); setTimeout(()=>done(best?best.url:''),15000); }); }
 function cardFields(c){ return Array.isArray(c&&c.fields)?c.fields.filter(f=>f&&f.id&&f.label):[]; }
 const WEDDING_TYPES=['دعوة زفاف','تهنئة عقد قران','تهنئة زواج'];
-// what the customer fills in: the standard wedding fields (for wedding designs) + any field placed on this design
-function custFields(c){ const F=cardFields(c); if(F.length||!c||!WEDDING_TYPES.includes(c.type))return F;
+// what the customer fills in: exactly the fields chosen for this design (none chosen = none asked)
+function custFields(c){ const F=cardFields(c); return F; /* only the fields chosen for this design */ if(F.length||!c||!WEDDING_TYPES.includes(c.type))return F;
   const std=FIELD_SET.filter(p=>p.k!=='other').map(p=>{ const f=F.find(x=>x.id===p.k); return f||{id:p.k,label:p.label,kind:p.kind||''}; });
   return std.concat(F.filter(f=>!std.some(x=>x.id===f.id))); }
 
@@ -3688,7 +3688,7 @@ function openCardOrder(c){ CDCUR=c;
   $('cdBody').innerHTML=`<div class="envwrap">${envHTML()}<div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>cfInputHTML(f)).join('')}`
-      :`<label>تفاصيل البطاقة (الأسماء، التاريخ، المكان…)</label><textarea id="coD" placeholder="مثلاً: حفل زفاف أحمد وسارة — الجمعة 20/3 — صالة الياسمين"></textarea>`}
+      :''}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     
@@ -3705,7 +3705,6 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   let det=F.length?F.filter(f=>vals[f.id]).map(f=>f.label+': '+vals[f.id]).join('\n'):($('coD')?$('coD').value.trim():''); const nt=$('coM').value.trim();
   if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
   if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-dt="${CSS.escape(miss.id)}"] select`)||document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.scrollIntoView&&el.scrollIntoView({block:'center'}); return; } }
-  else if(!det&&!nt){ toast('اكتبي تفاصيل البطاقة'); $('coD').focus(); return; }
   if(pkgT) det=(det?det+'\n':'')+'الباقة: '+pkgT;
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
   const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
