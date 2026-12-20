@@ -1093,13 +1093,21 @@ function queueQty(id,q){
 }
 
 // ---------- form ----------
+// ---------- direct links for Instagram story link stickers ----------
+const RZ_GH='https://rosalinesyria26.github.io/rosaline/';
+function rzCopy(t){ const ok=()=>toast('✓ نُسخ الرابط — الصقه في ملصق «الرابط» بالستوري');
+  const fb=()=>{ cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🔗 رابط الستوري</h3><div class="meta">انسخ الرابط يدوياً:</div><input id="rzLnk" readonly dir="ltr" value="${esc(t)}" style="margin-top:8px">`); setTimeout(()=>{ try{ $('rzLnk').select(); }catch(e){} },50); };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,fb); return; } }catch(e){}
+  try{ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const r=document.execCommand('copy'); a.remove(); if(r){ ok(); return; } }catch(e){} fb(); }
+function storyBtn(anchor,id,url){ let b=$(id); if(!b){ b=document.createElement('button'); b.type='button'; b.id=id; b.className='go'; b.style.cssText='background:#fff;color:var(--brand);border:1.5px solid var(--brand);box-shadow:none'; b.textContent='🔗 نسخ رابط للستوري (يفتح هذا '+(id==='cfStory'?'التصميم':'المنتج')+' مباشرة)'; $(anchor).before(b); }
+  b.hidden=!url; b.onclick=()=>{ if(url) rzCopy(url()); }; }
 function openForm(p){
   editing=p||null; photoData=p?.photo||null;
   $('formTitle').textContent=p?'تعديل المنتج':'منتج جديد';
   $('fName').value=p?.name||''; $('fCode').value=p?.code||''; $('fCat').innerHTML=catOptions(p?.cat||'');
   $('fCost').value=p?.cost??''; $('fPrice').value=p?.price??''; $('fWas').value=p?.was??''; $('fQty').value=p?.qty??0;
   $('fUnit').value=p?.unit||''; $('fMin').value=p?.min??''; $('fNote').value=p?.note||'';
-  $('delBtn').hidden=!p; $('confirmBox').classList.remove('show'); $('fCode').placeholder='يُضاف تلقائياً حسب الفئة';
+  $('delBtn').hidden=!p; $('confirmBox').classList.remove('show'); storyBtn('delBtn','fStory',p?()=>RZ_GH+'app.html#p='+encodeURIComponent(p.id):null); $('fCode').placeholder='يُضاف تلقائياً حسب الفئة';
   FP=[]; MI=-1; FPloaded=!p; FPsids=new Set(); if(p&&p.photo){FP.push({img:p.photo,sid:null}); MI=0;} drawPh(); $('sheetWrap').classList.add('open');
   if(p){ const pid=p.id; spinDocs(pid).then(list=>{ if(!editing||editing.id!==pid)return; list.forEach(x=>{FP.push({img:x.img,sid:x.id}); FPsids.add(x.id);}); FPloaded=true; drawPh(); }); }
 }
@@ -3586,7 +3594,10 @@ async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hi
   if(soon.length) msgs.push(`📅 حفلات خلال أسبوع: ${soon.map(v=>esc(v.title||'')+' ('+new Date(v.at).toLocaleDateString('ar')+')').join('، ')}`);
   const rep=(orders||[]).filter(o=>o.pubReply==='change'&&!o.replySeen); if(rep.length) msgs.push(`✏️ ${rep.length} عميل طلب تعديلاً على المسودة: ${rep.map(o=>o.no).join('، ')}`);
   box.hidden=!msgs.length; box.innerHTML=msgs.join('<br>'); }
-function renderCards(){
+let CDHASH=false;
+function cdHashOpen(){ if(CDHASH)return; const m=/[#&?]d=([A-Za-z0-9_\-]+)/.exec(location.hash+'&'+location.search); if(!m){ CDHASH=true; return; } if(cardOwner()){ CDHASH=true; return; }
+  const id=decodeURIComponent(m[1]), c=CARDS.find(x=>x.id===id||x.code===id); if(!c)return; CDHASH=true; setTimeout(()=>{ try{ openCardOrder(c); }catch(e){ console.warn(e); } },60); }
+function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
   const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
   $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
   renderHero(own); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
@@ -3771,7 +3782,7 @@ async function openCardForm(c){ CFCUR=c||null; CFPH=c&&c.photo||''; CFF=cardFiel
   $('cfType').value=c?c.type:CDTAB; $('cfCanva').value='';
   $('cfPrev').src=CFPH||''; $('cfPrev').style.visibility=CFPH?'':'hidden'; CFVID=null; CFVDEL=false; $('cfVidTag').hidden=!(c&&c.vid); $('cfVidX').hidden=!(window.FBMODE&&c&&c.vid);
   $('cfVidBtn').style.display=window.FBMODE?'':'none'; $('cfVidMsg').textContent=c&&c.vid?'هذا التصميم فيديو ('+(c.vid.size/1048576).toFixed(1)+' ميغا). غلافه هو صورة التصميم، ولتغييره اضغط «📷 صورة التصميم».':(window.FBMODE?'':'إضافة الفيديو متاحة في التطبيق الجديد (Firebase).');
-  $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; cfChkDraw(); $('cfWrap').classList.add('open');
+  $('cfDel').hidden=!c; $('cfDel').textContent='🗑️ حذف التصميم'; storyBtn('cfDel','cfStory',c?()=>RZ_GH+'cards.html#d='+encodeURIComponent(c.id):null); cfChkDraw(); $('cfWrap').classList.add('open');
   $('cfFeat').checked=!!(c&&c.featured); CFTAGS={colors:[...((c&&c.colors)||[])],styles:[...((c&&c.styles)||[])]}; cfTagsDraw(); CFGAL=[]; CFGAL0=c&&c.gal||0; cfGalDraw(); if(c&&c.gal){ cardGal(c).then(g=>{ if(CFCUR===c){ CFGAL=g.slice(); cfGalDraw(); } }); }
   $('cfTid').value=''; if(c){ const pv=await cardPriv(c); if(CFCUR===c){ $('cfCanva').value=pv.canva||''; $('cfTid').value=pv.tid||''; } } }
 $('cdAdd').onclick=()=>openCardForm(null);
