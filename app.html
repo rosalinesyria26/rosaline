@@ -4485,7 +4485,8 @@ render();
   const GOVS=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','درعا','السويداء','القنيطرة','دير الزور','الرقة','الحسكة'];
   let META={}, BANNERS=[], REVIEWS=[];
   const pad2=n=>String(n).padStart(2,'0'), dayId=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
-  const isStaff=()=>!!localStorage.getItem('rz_admin');
+  try{ if(/(^#|[#&])me\b/.test(location.hash)){ localStorage.setItem('rz_me','1'); history.replaceState(null,'',location.pathname+location.search); setTimeout(()=>{ try{ toast('✓ لن تُحسب زياراتك من هذا المتصفح'); }catch(e){} },1500); } if(localStorage.getItem('rz_admin')) localStorage.setItem('rz_me','1'); }catch(e){}
+  const isStaff=()=>{ try{ return !!(localStorage.getItem('rz_admin')||localStorage.getItem('rz_me')); }catch(e){ return false; } };
   // ---------- offers (السعر قبل الخصم) ----------
   window.isDeal=p=>!!p&&Number(p.was)>Number(p.price)&&Number(p.price)>0;
   window.dealPct=p=>Math.round((1-Number(p.price)/Number(p.was))*100);
@@ -4560,7 +4561,7 @@ render();
   window.rzTrack=track;
   // ---------- customer side ----------
   function guest(){
-    track('v');
+    track(window.FORCE_CARDS?'vc':'v');
     FS.collection('reviews').where('status','==','approved').onSnapshot(sn=>{ REVIEWS=sn.docs.map(d=>({id:d.id,...d.data()})); starBadges(); },()=>{});
     // governorate selector in the cart
     const a=$('ctA'); const lab=document.createElement('label'); lab.textContent='المحافظة'; const sel=document.createElement('select'); sel.className='in'; sel.id='ctGov';
@@ -4626,7 +4627,7 @@ render();
     const days=[]; for(let i=dashN-1;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(dayId(d)); }
     const from=days[0], to=days[days.length-1];
     const st=await Promise.all(days.map(id=>FS.doc('stats/'+id).get().then(s=>s.exists?s.data():{}).catch(()=>({}))));
-    const V=st.map(x=>Number(x.v)||0), vis=V.reduce((a,b)=>a+b,0), pv={}, ac={};
+    const V=st.map(x=>Number(x.v)||0), vis=V.reduce((a,b)=>a+b,0), VC=st.map(x=>Number(x.vc)||0), visC=VC.reduce((a,b)=>a+b,0), pv={}, ac={};
     st.forEach(x=>Object.entries(x).forEach(([k,v])=>{ if(k.startsWith('pv_'))pv[k.slice(3)]=(pv[k.slice(3)]||0)+v; if(k.startsWith('ac_'))ac[k.slice(3)]=(ac[k.slice(3)]||0)+v; }));
     const inR=d=>d>=from&&d<=to;
     const so=orders.filter(o=>o.src==='store'&&inR(o.date||'')&&o.status!=='cancelled'), ordered={};
@@ -4634,7 +4635,7 @@ render();
     const sales=docs.sale.filter(i=>i.status!=='cancelled'&&inR(i.date||'')), best={};
     sales.forEach(i=>(i.lines||[]).forEach(l=>{ const b=best[l.pid]??={q:0,rev:0,prof:0,name:l.name}; b.q+=Number(l.qty)||0; b.rev+=Number(l.total)||0; b.prof+=(Number(l.total)||0)-(Number(l.qty)||0)*(Number(l.ucost)||0); }));
     const lastSale={}; docs.sale.filter(i=>i.status!=='cancelled').forEach(i=>(i.lines||[]).forEach(l=>{ if(!lastSale[l.pid]||i.date>lastSale[l.pid]) lastSale[l.pid]=i.date; }));
-    const P=id=>items.find(x=>x.id===id), mx=Math.max(1,...V), rev=sales.reduce((a,i)=>a+(Number(i.total)||0),0);
+    const P=id=>items.find(x=>x.id===id), mx=Math.max(1,...V,...VC), rev=sales.reduce((a,i)=>a+(Number(i.total)||0),0);
     const row=(id,right,sub)=>{ const p=P(id)||{}; return `<div class="fxrow">${p.photo?`<img src="${p.photo}" alt="">`:'<span style="width:46px;height:46px;border-radius:8px;background:#e6eef3;display:grid;place-items:center;flex:none">📦</span>'}<div class="grow"><b>${esc(p.name||best[id]?.name||'منتج محذوف')}</b><div class="meta">${sub||''}</div></div><b style="flex:none;color:#094363">${right}</b></div>`; };
     const topV=Object.entries(pv).sort((a,b)=>b[1]-a[1]).slice(0,8);
     const aban=Object.entries(ac).map(([id,n])=>[id,n-(ordered[id]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -4642,9 +4643,11 @@ render();
     const slow=items.filter(p=>Number(p.qty)>0&&!best[p.id]).map(p=>[p.id,lastSale[p.id]]).sort((a,b)=>(a[1]||'').localeCompare(b[1]||'')).slice(0,10);
     const ago=d=>{ if(!d)return 'لم يُبع أبداً'; const n=Math.round((Date.now()-new Date(d).getTime())/864e5); return 'آخر بيع قبل '+n+' يوم'; };
     body.innerHTML=`<div class="fxk" style="margin-top:6px">
-        <div><b>${vis}</b><span>زيارات المتجر</span></div><div><b>${so.length}</b><span>طلبات من المتجر</span></div>
+        <div><b>${vis}</b><span>🛍️ زيارات صفحة المتجر</span></div><div><b>${visC}</b><span>💌 زيارات صفحة البطاقات</span></div><div><b>${so.length}</b><span>طلبات من المتجر</span></div>
         <div><b>${vis?((so.length/vis)*100).toFixed(1):0}%</b><span>نسبة الطلبات إلى الزيارات</span></div><div><b>${fmtS(rev)}</b><span>المبيعات (ل.س) · ${sales.length} فاتورة</span></div></div>
-      ${dashN>1?`<div class="fxcard"><h3>الزيارات يومياً</h3><div class="fxbars">${V.map((v,i)=>`<i style="height:${Math.round(v/mx*100)}%" data-t="${days[i].slice(5)}: ${v}"></i>`).join('')}</div><div class="fxlbl"><span>${from.slice(5)}</span><span>${to.slice(5)}</span></div></div>`:''}
+      ${dashN>1?`<div class="fxcard"><h3>🛍️ زيارات المتجر يومياً</h3><div class="fxbars">${V.map((v,i)=>`<i style="height:${Math.round(v/mx*100)}%" data-t="${days[i].slice(5)}: ${v}"></i>`).join('')}</div><div class="fxlbl"><span>${from.slice(5)}</span><span>${to.slice(5)}</span></div></div>
+      <div class="fxcard"><h3>💌 زيارات البطاقات يومياً</h3><div class="fxbars">${VC.map((v,i)=>`<i style="height:${Math.round(v/mx*100)}%;background:#c37b93" data-t="${days[i].slice(5)}: ${v}"></i>`).join('')}</div><div class="fxlbl"><span>${from.slice(5)}</span><span>${to.slice(5)}</span></div></div>`:''}
+      <div class="fxcard"><h3>📵 زياراتك لا تُحسب</h3><div class="meta">زياراتك من هذا المتصفح لا تُحسب لأنك داخل الإدارة. لتستثني متصفحاً آخر على هاتفك، مثل متصفح إنستغرام، افتح فيه هذا الرابط مرة واحدة:</div><div style="direction:ltr;text-align:left;font-size:12.5px;background:#f1f3f5;border-radius:10px;padding:8px;margin-top:6px;word-break:break-all">https://rosalinesyria26.github.io/rosaline/cards.html#me</div><button type="button" class="btn" style="margin-top:8px" onclick="navigator.clipboard.writeText('https://rosalinesyria26.github.io/rosaline/cards.html#me').then(()=>toast('تم النسخ ✓'))">📋 نسخ الرابط</button></div>
       <div class="fxcard"><h3>🏆 الأكثر مبيعاً</h3>${bestL.map(([id,b])=>row(id,b.q+' قطعة',`${fmtS(b.rev)}${S} · ربح ${fmtS(b.prof)}${S}`)).join('')||'<div class="meta">لا توجد مبيعات في هذه الفترة.</div>'}</div>
       <div class="fxcard"><h3>🐢 الأقل حركة (متوفرة ولم تُبع في الفترة)</h3>${slow.map(([id,d])=>{const p=P(id); return row(id,(p?p.qty:0)+' متوفر',ago(d));}).join('')||'<div class="meta">كل المنتجات المتوفرة بيعت في هذه الفترة 👏</div>'}</div>
       <div class="fxcard"><h3>👀 الأكثر مشاهدة</h3>${topV.map(([id,n])=>row(id,n+' مشاهدة',ac[id]?`أُضيف للسلة ${ac[id]} مرة`:'')).join('')||'<div class="meta">لا توجد بيانات بعد.</div>'}</div>
