@@ -801,15 +801,19 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button class="ditem" data-go="home">🏠 الشاشة الرئيسية</button>
   <button class="ditem" data-go="cards">💌 البطاقات والدعوات</button>
   <button class="ditem" data-go="customers">👥 العملاء</button>
-  <button class="ditem" data-go="sale">🛍️ المبيعات</button>
   <button class="ditem" data-go="orders">📥 طلبات الشراء<span class="obadge" id="ordBadge" hidden></span></button>
+  <button type="button" class="ditem dgroup" id="finTgl" aria-expanded="false" aria-controls="finGrp"><span>💰 المالية</span><span class="chev" aria-hidden="true">▾</span></button>
+  <div id="finGrp" hidden>
+    <button class="ditem sub" data-go="sale">🛍️ المبيعات (فواتير البيع)</button>
+    <button class="ditem sub" data-go="purchase">🧾 المشتريات</button>
+    <button class="ditem sub" data-go="expenses">💸 المصاريف</button>
+    <button class="ditem sub" data-go="cash">💰 الصندوق (نقدي وشام كاش)</button>
+    <button class="ditem sub" data-go="budget">📈 الميزانية والأرباح</button>
+    <button class="ditem sub" data-go="rate">💱 سعر الصرف ونسبة البيع</button>
+    <button class="ditem sub" data-go="payset">💳 إعدادات الدفع والحسابات</button>
+  </div>
   <button class="ditem" data-go="coupons">🎟️ أكواد الخصم</button>
-  <button class="ditem" data-go="purchase">🧾 المشتريات</button>
-  <button class="ditem" data-go="expenses">💸 المصاريف</button>
-  <button class="ditem" data-go="cash">💰 الصندوق</button>
   <button class="ditem" data-go="stock">📦 المخزن</button>
-  <button class="ditem" data-go="rate">💱 سعر الصرف</button>
-  <button class="ditem" data-go="budget">📈 الميزانية</button>
   <button class="ditem" data-go="backup">💾 نسخة احتياطية</button>
   <button class="ditem" data-go="storefile">📤 ملف المتجر للعملاء</button>
 </nav>
@@ -2894,10 +2898,13 @@ $('caPdf').onclick=()=>{ const acc=CASHACC, C=cashCalc(acc);
   exportPagesPDF([html],`كشف-${acc==='sham'?'شام-كاش':'النقدي'}-${todayStr()}.pdf`); };
 
 // ---------- side menu ----------
-function openMenu(){document.querySelectorAll('.ditem').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(b.dataset.go==='stock'&&view==='prices')));document.body.classList.add('menu');}
+const FIN_VIEWS=['sale','purchase','expenses','cash','budget'];
+function finOpen(o){ $('finGrp').hidden=!o; $('finTgl').setAttribute('aria-expanded',o?'true':'false'); }
+function openMenu(){document.querySelectorAll('.ditem').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(b.dataset.go==='stock'&&view==='prices')));if(FIN_VIEWS.includes(view))finOpen(true);document.body.classList.add('menu');}
 function closeMenu(){document.body.classList.remove('menu');}
 $('menuBtn').onclick=openMenu; $('drawerClose').onclick=closeMenu; $('drawerBg').onclick=closeMenu;
 $('drawer').addEventListener('click',e=>{
+  if(e.target.closest('#finTgl')){ finOpen($('finGrp').hidden); return; }
   const b=e.target.closest('[data-go]'); if(!b)return;
   closeMenu();
   if(b.dataset.go==='home'){view='home';render();window.scrollTo(0,0);return;}
@@ -2906,6 +2913,7 @@ $('drawer').addEventListener('click',e=>{
   if(b.dataset.go==='pubstore'){publishStore();return;}
   if(b.dataset.go==='storefile'){makeStoreFile();return;}
   if(b.dataset.go==='coupons'){openCoupons();return;}
+  if(b.dataset.go==='payset'){openPaySettings();return;}
   if(b.dataset.go==='budget'||b.dataset.go==='cards'||b.dataset.go==='expenses'||b.dataset.go==='cash'||b.dataset.go==='customers'||b.dataset.go==='orders'){view=b.dataset.go;render();window.scrollTo(0,0);return;}
   document.querySelector(`.tab[data-v=${b.dataset.go}]`).click(); window.scrollTo(0,0);
 });
@@ -3804,11 +3812,26 @@ $('cfGalFile').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=
 async function cardsSettings(){ CDCFG=null; const cfg=await cardCfg(); CDCFG=cfg; const pk=(cfg.pkgs&&cfg.pkgs.length?cfg.pkgs:[{name:'صورة رقمية',price:'',desc:'تصميم البطاقة بصيغة صورة'},{name:'صورة + فيديو',price:'',desc:'بطاقة صورة ودعوة فيديو'},{name:'دعوة رقمية + تأكيد حضور',price:'',desc:'رابط دعوة فيه عدّاد وموقع القاعة وتأكيد الحضور'},{name:'مطبوعة مع ظروف',price:'',desc:'طباعة البطاقات مع الظروف'}]);
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">⚙️ إعدادات البطاقات</h3><div class="cdbox" style="padding:0;max-height:none;background:none"><div hidden><b>📦 الباقات</b><div style="font-size:12px;color:var(--muted)">يختار العميل واحدة منها عند الطلب. اترك الاسم فارغاً لحذف الباقة.</div>
     <div id="pkL">${pk.concat([{name:'',price:'',desc:''}]).map((p,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><input data-pn="${i}" placeholder="اسم الباقة" value="${esc(p.name)}"><div style="display:flex;gap:6px;margin-top:6px"><input data-pp="${i}" placeholder="السعر (اختياري)" value="${esc(p.price||'')}" style="flex:1"><input data-pd="${i}" placeholder="وصف قصير" value="${esc(p.desc||'')}" style="flex:2"></div></div>`).join('')}</div></div>
-    <label>💳 حساب شام كاش (يظهر للعملاء عند الدفع)</label><input id="stSham" value="${esc(cfg.sham||'')}" placeholder="رقم الحساب أو الاسم">
+    <div class="meta" style="margin-top:10px">💳 رقم حساب شام كاش وإعدادات الدفع صارت في <b>القائمة ← 💰 المالية ← إعدادات الدفع والحسابات</b>.</div>
     <button type="button" class="go" id="stSave">💾 حفظ الإعدادات</button></div>`);
   $('stSave').onclick=async()=>{ const pkgs=window.RZ_PKGS?[]:((CDCFG&&CDCFG.pkgs)||[]).slice(); /* packages hidden: keep the saved ones as they are */ (window.RZ_PKGS?document.querySelectorAll('#pkL [data-pn]'):[]).forEach(x=>{ const i=x.dataset.pn, n=x.value.trim(); if(n) pkgs.push({name:n.slice(0,60),price:document.querySelector(`#pkL [data-pp="${i}"]`).value.trim().slice(0,40),desc:document.querySelector(`#pkL [data-pd="${i}"]`).value.trim().slice(0,120)}); });
-    const d={kind:'cfg',pvurl:(CDCFG&&CDCFG.pvurl)||'',pkgs,sham:$('stSham').value.trim().slice(0,80),depNote:'',updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
+    const d={kind:'cfg',pvurl:(CDCFG&&CDCFG.pvurl)||'',pkgs,sham:(CDCFG&&CDCFG.sham)||'',depNote:'',updated:Date.now()}; try{ await CDB.doc('appowner/cardcfg').set(d); CDCFG=d; toast('حُفظت الإعدادات ✓'); $('cxWrap').classList.remove('open'); }catch(e){ toast('تعذّر الحفظ'); } }; }
 
+// ---- المالية ← إعدادات الدفع والحسابات ----
+async function openPaySettings(){ const cfg=(typeof cardCfg==='function'?await cardCfg().catch(()=>({})):{})||{};
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">💳 إعدادات الدفع والحسابات</h3>
+    <label>📱 رقم حساب شام كاش</label><input id="psSham" value="${esc(cfg.sham||'')}" placeholder="رقم الحساب أو الاسم" dir="auto">
+    <div class="meta" style="margin-top:4px">يظهر للعملاء مع زر نسخ عند الدفع: في المتجر إذا اختاروا شام كاش، وفي البطاقات بعد استلام التصميم.</div>
+    <div class="fxcard" style="margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px"><b>طرق الدفع</b>
+      <div class="meta" style="margin-top:4px">🛍️ المتجر: يختار العميل 💵 كاش (نقداً عند الاستلام) أو 📱 شام كاش.<br>💌 البطاقات: 📱 شام كاش فقط، بعد استلام التصميم. عند وصول الإيصال تصدر فاتورة البيع ويُغلق الطلب تلقائياً.</div></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">
+      <button type="button" class="btn" id="psAuto">⚙️ الفوترة التلقائية</button>
+      <button type="button" class="btn" id="psShip"${window.FBMODE?'':' hidden'}>🚚 أجور الشحن</button></div>
+    <button type="button" class="go" id="psSave" style="margin-top:12px">💾 حفظ</button>`);
+  $('psAuto').onclick=()=>{ try{ autoInvSettings(); }catch(e){ toast('افتحها من التطبيق الجديد'); } };
+  $('psShip').onclick=()=>{ const m=$('miShip'); $('cxWrap')&&$('cxWrap').classList.remove('open'); if(m) m.click(); };
+  $('psSave').onclick=async()=>{ const v=$('psSham').value.trim().slice(0,80); if(!CDB){ toast('الحفظ متاح من حسابك في التطبيق'); return; }
+    try{ await CDB.doc('appowner/cardcfg').set({kind:'cfg',sham:v,updated:Date.now()},{merge:true}); CDCFG={...(CDCFG||{}),kind:'cfg',sham:v}; toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } }; }
 // ---- cards dashboard ----
 async function cardsDash(){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحضير…</div>'); const days=30, views={};
   if(window.FBMODE&&CDB){ const now=new Date(); await Promise.all(Array.from({length:days},async(_,i)=>{ const d=new Date(now-i*864e5), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); try{ const x=await CDB.doc('stats/'+k).get(); if(x.exists){ for(const [kk,v] of Object.entries(x.data())) if(kk.startsWith('pv_c')) views[kk]=(views[kk]||0)+(Number(v)||0); } }catch(e){} })); }
@@ -4581,7 +4604,8 @@ render();
     const bk=document.querySelector('.ditem[data-go="backup"]'); if(!bk)return;
     const mk=(id,txt,fn)=>{ const b=document.createElement('button'); b.className='ditem'; b.id=id; b.textContent=txt; b.addEventListener('click',e=>{ e.stopPropagation(); closeMenu(); fn(); }); return b; };
     const items_=[mk('miDash','📊 لوحة الإحصائيات',openDash),mk('miPromo','📢 العروض والبنرات',openPromo),mk('miShip','🚚 أجور الشحن',openShip),mk('miRev','⭐ تقييمات العملاء',openRev)];
-    const ord=document.querySelector('.ditem[data-go="orders"]')||bk; let after=ord; items_.forEach(b=>{ after.after(b); after=b; });
+    const ord=document.querySelector('.ditem[data-go="orders"]')||bk; let after=ord; items_.filter(b=>b.id!=='miShip').forEach(b=>{ after.after(b); after=b; });
+    { const fg=document.getElementById('finGrp'), sh=items_.find(b=>b.id==='miShip'); if(fg&&sh){ sh.classList.add('sub'); sh.textContent='🚚 أجور الشحن'; const ps=fg.querySelector('[data-go="payset"]'); ps?ps.before(sh):fg.appendChild(sh); } }
     // customers: top customers + send an offer on WhatsApp
     const _rc=renderCustomers; renderCustomers=function(){ _rc.apply(this,arguments); try{ custExtras(); }catch(e){ console.warn(e); } };
   }
