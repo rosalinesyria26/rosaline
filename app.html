@@ -527,7 +527,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <section id="ordView" hidden>
     <button class="btn primary" style="width:100%;margin-bottom:8px" id="ordPaste">📋 لصق طلب جديد</button>
     <div id="ordKind" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px"><button type="button" data-ok="store" class="okb on">🛍️ المتجر <b></b></button><button type="button" data-ok="card" class="okb">💌 البطاقات <b></b></button><button type="button" id="aiBtn" class="okb" title="الفوترة التلقائية">⚙️</button></div>
-    <div class="chips" id="ordChips"><button class="chip on" data-of="new">قيد الانتظار</button><button class="chip" data-of="done">تحوّلت لفاتورة</button><button class="chip" data-of="cancelled">ملغاة</button><button class="chip" data-of="all">الكل</button></div>
+    <div class="chips" id="ordChips"><button class="chip on" data-of="all">الكل</button><button class="chip" data-of="done">تحوّلت لفاتورة</button><button class="chip" data-of="cancelled">ملغاة</button></div>
     <div class="meta" id="ordSum" style="margin:6px 2px;color:var(--muted);font-size:13px"></div>
     <div id="ordBody"></div>
     <button type="button" id="ordWipe" class="btn" style="width:100%;margin-top:18px;border-color:#e5b4b4;color:#b42318;background:#fff">🧹 حذف جميع طلبات الشراء (التجارب)</button>
@@ -2950,11 +2950,11 @@ $('cpList').addEventListener('click',async e=>{ const t=e.target.closest('[data-
   if(d){ if(!confirmTap(d,'تأكيد؟'))return; try{await cpnCol.doc(d.dataset.cpd).delete();}catch(err){toast('تعذّر الحذف');} } });
 function cpnLookup(code){ const c=coupons.find(x=>normCode(x.code)===normCode(code)); return c||null; }
 // ---------- purchase requests (طلبات الشراء) — owner only ----------
-let orders=[], ordCol=null, ordFilter='new', opLines=[], curOrd=null, convOrd=null, convCpn=null, opRaw='';
+let orders=[], ordCol=null, ordFilter='all', opLines=[], curOrd=null, convOrd=null, convCpn=null, opRaw='';
 const AR_D='٠١٢٣٤٥٦٧٨٩';
 const numOf=x=>{const t=String(x??'').replace(/[٠-٩]/g,d=>AR_D.indexOf(d)).replace(/[٬,\s]/g,'').replace('٫','.'); const n=parseFloat(t); return isNaN(n)?null:n;};
 function ordBadges(){ const n=orders.filter(o=>o.status==='new').length;
-  const b=$('ordBadge'); if(b){b.hidden=!n; b.textContent=n;} const d=$('mDot'); if(d){d.style.display=n?'block':'none'; d.textContent=n;} }
+  const b=$('ordBadge'); if(b){b.hidden=!n; b.textContent=n;} try{ if(/^(\(\d+\) )?روزالين$/.test(document.title)) document.title=(n?'('+n+') ':'')+'روزالين'; }catch(e){} const d=$('mDot'); if(d){d.style.display=n?'block':'none'; d.textContent=n;} }
 function findProd(code,name){
   const c=(code||'').trim().toLowerCase(), n=(name||'').trim();
   if(c){const p=items.find(x=>(x.code||'').trim().toLowerCase()===c); if(p)return p;}
@@ -3045,12 +3045,12 @@ $('opSave').onclick=async()=>{
     const sub=Math.round(ls.reduce((s,l)=>s+l.total,0)*100)/100, pc=opPct(), dAmt=Math.round(sub*pc/100);
     const o={seq,no:'OR-'+pad(seq),date:todayStr(),name:$('opN').value.trim(),phone:$('opP').value.trim(),address:$('opA').value.trim(),note:$('opM').value.trim(),lines:ls,sub,...(pc?{disc:{code:normCode($('opC').value),pct:pc,amt:dAmt}}:{}),total:sub-dAmt,status:'new',created:Date.now(),raw:opRaw.slice(0,4000)};
     await ordCol.doc().set(o); $('opWrap').classList.remove('open'); toast(`تم حفظ طلب الشراء ${o.no} ✓`);
-    if(view!=='orders'){view='orders';render();} ordFilter='new'; renderOrders();
+    if(view!=='orders'){view='orders';render();} ordFilter='all'; renderOrders();
   }catch(e){toast(e?.code==='quota_exceeded'?'المساحة ممتلئة':'تعذّر حفظ الطلب');}
   finally{b.disabled=false;}
 };
-const OST={new:['قيد الانتظار',''],done:['تحوّل لفاتورة','ok'],cancelled:['ملغى','red']};
-function ostBadge(o){const s=OST[o.status]||OST.new; return `<span class="badge ${s[1]}"${s[1]==='ok'?' style="background:#e6f4ec;color:#1f7a45"':''}>${s[0]}</span>`;}
+const OST={new:['طلب جديد 🆕',''],done:['تحوّل لفاتورة','ok'],cancelled:['ملغى','red']};
+function ostBadge(o){const s=o.status==='new'&&o.stage&&o.stage!=='new'&&window.stageLabel?[stageLabel(o),'']:(OST[o.status]||OST.new); return `<span class="badge ${s[1]}"${s[1]==='ok'?' style="background:#e6f4ec;color:#1f7a45"':''}>${s[0]}</span>`;}
 let ordKind='store';
 function renderOrders(){
   document.querySelectorAll('#ordChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.of===ordFilter));
@@ -3058,7 +3058,7 @@ function renderOrders(){
   const K2=orders.filter(o=>(isCardOrder(o)?'card':'store')===ordKind);
   const L=K2.filter(o=>ordFilter==='all'||o.status===ordFilter);
   const open=K2.filter(o=>o.status==='new');
-  $('ordSum').textContent=orders.length?`${open.length} طلب قيد الانتظار · قيمتها ${fmtS(open.reduce((s,o)=>s+(Number(o.total)||0),0))}${S}`:'';
+  $('ordSum').textContent=orders.length?`${open.length} طلب لم يكتمل بعد · قيمتها ${fmtS(open.reduce((s,o)=>s+(Number(o.total)||0),0))}${S}`:'';
   $('ordBody').innerHTML=L.length?L.map(o=>`<div class="inv ${o.status==='cancelled'?'cx':''}" data-ord="${o.id}">
       <div style="flex:1;min-width:0"><div><span class="no">${esc(o.no)}</span> ${ostBadge(o)}</div>
       <div class="meta">${fdt(o.date,o.created)}${o.name?' · '+esc(o.name):''}${o.phone?' · '+esc(o.phone):''}</div>
@@ -3468,7 +3468,7 @@ $('msActs').addEventListener('click',async e=>{ const b=e.target.closest('button
       for(const i of list) await cols[k].doc(i.id).delete();
       done(`حُذفت ${list.length} فاتورة`+(live.length?' وأُعيدت الكميات للمخزن':'')); return; }
     if(b.id==='msDelE'){ if(!msArm(b,`تأكيد حذف ${ids.length} مصروف؟`))return; b.disabled=true; for(const id of ids) await expCol.doc(id).delete(); done(`حُذف ${ids.length} مصروف`); return; }
-    if(b.id==='msCxO'){ const list=orders.filter(o=>ids.includes(o.id)&&o.status==='new'); if(!list.length){toast('لا توجد طلبات قيد الانتظار في التحديد');return;}
+    if(b.id==='msCxO'){ const list=orders.filter(o=>ids.includes(o.id)&&o.status==='new'); if(!list.length){toast('لا توجد طلبات مفتوحة في التحديد');return;}
       if(!msArm(b,`تأكيد إلغاء ${list.length} طلب؟`))return; b.disabled=true; for(const o of list){ await releaseHold(o); await ordCol.doc(o.id).update({status:'cancelled',held:false}); } done(`أُلغي ${list.length} طلب`); return; }
     if(b.id==='msDelO'){ if(!msArm(b,`تأكيد حذف ${ids.length} طلب؟`))return; b.disabled=true; for(const id of ids){ const o=orders.find(x=>x.id===id); if(o&&o.status==='new') await releaseHold(o); await ordCol.doc(id).delete(); } done(`حُذف ${ids.length} طلب`); return; }
   }catch(err){ console.warn(err); toast('تعذّر تنفيذ العملية على بعض العناصر'); b.disabled=false; }
