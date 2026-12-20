@@ -1598,6 +1598,7 @@ $('invForm').onsubmit=async e=>{
       if(k==='purchase') await linkShip(old.ship?.expId,shipInv?.expId,old.id,inv.no);
       closeInvForm(); toast(`تم حفظ تعديل ${inv.no} وتحديث المخزن ✓`); return;
     }
+    if(k==='sale'&&convOrd) inv.ordId=convOrd;
     const nref=cols[k].doc(); await nref.set(inv);
     if(shipInv) await linkShip('',shipInv.expId,nref.id,inv.no);
     if(k==='sale'&&convOrd&&ordCol){ window.__heldMap=heldMap(); try{ await ordCol.doc(convOrd).update({status:'done',held:false,saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){} convOrd=null; }
@@ -3121,6 +3122,16 @@ async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||AUTOBUSY.has(
   catch(e){ console.warn(e); toast('تعذّرت الفوترة التلقائية للطلب '+o.no); }
   finally{ setTimeout(()=>AUTOBUSY.delete(o.id),15000); } }
 window.autoInvCheck=autoInvCheck;
+// ---------- an order that already has a sale invoice must not stay «قيد الانتظار» ----------
+const ORDFIX=new Set();
+async function ordReconcile(){ if(!ordCol||!Array.isArray(orders)||!orders.length||!docs.sale||!docs.sale.length)return; const fixed=[], now=Date.now();
+  for(const o of orders){ if(o.status!=='new'||ORDFIX.has(o.id)||AUTOBUSY.has(o.id)||o.id===convOrd)continue;
+    const no=String(o.no||''), re=no?new RegExp('^طلب (بطاقة )?'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w-])'):null;
+    const inv=docs.sale.find(i=>i.status!=='cancelled'&&(i.ordId===o.id||(o.saleId&&i.id===o.saleId)||(!i.ordId&&re&&re.test(i.note||''))));
+    if(!inv||now-(Number(inv.created)||0)<20000)continue; ORDFIX.add(o.id);
+    try{ await ordCol.doc(o.id).update({status:'done',held:false,saleId:inv.id,saleNo:inv.no,doneAt:o.doneAt||now,...(o.stage&&o.stage!=='new'?{}:{stage:'delivered'})}); o.status='done'; o.held=false; o.saleId=inv.id; o.saleNo=inv.no; fixed.push(no); }catch(e){ ORDFIX.delete(o.id); } }
+  if(fixed.length){ toast('✓ صُحّحت حالة '+fixed.length+' طلب لها فاتورة بيع: '+fixed.join('، ')); try{ ordBadges(); if(view==='orders')renderOrders(); }catch(e){} } }
+window.ordReconcile=ordReconcile; setInterval(()=>{ ordReconcile().catch(()=>{}); },6000);
 // ---------- a card order paid by Sham Cash is closed: read-only, ending with the receipt ----------
 function ordLockApply(){ const o=orders.find(x=>x.id===curOrd); const lock=!!(o&&isCardOrder(o)&&o.receipt); $('ordWrap').classList.toggle('odlock',lock); if(!lock)return;
   const det=$('ordDet'); det.querySelectorAll('[data-stg]').forEach(b=>{ const bx=b.closest('.fxcard'); if(bx)bx.remove(); });
@@ -3156,7 +3167,7 @@ async function cardSaleIssue(o,amts,pay,name,date){ const L=o.lines||[];
       const total=Math.round(outLines.reduce((a,l)=>a+l.total,0)*100)/100;
       const nm=name||(o.name!=='عميل البطاقات'?o.name:'')||o.name||'';
       const inv={seq,no:c.prefix+pad(seq),entryNo:c.entry+pad(seq),date:date||todayStr(),supplier:nm,ref:o.phone||'',pay,note:('طلب بطاقة '+o.no).slice(0,200),lines:outLines,total,status:'posted',created:now,cogs:0,cur:'SYP',rate:RATE||0,service:true};
-      const nref=cols.sale.doc(); await nref.set(inv);
+      inv.ordId=o.id; const nref=cols.sale.doc(); await nref.set(inv);
       try{ await ordCol.doc(o.id).update({status:'done',saleId:nref.id,saleNo:inv.no,doneAt:now}); }catch(e){}
       o.status='done'; o.saleId=nref.id; o.saleNo=inv.no; return inv; } }
 // ---------- public catalog for shared viewers (owner keeps it in sync) ----------
