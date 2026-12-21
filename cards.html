@@ -23,8 +23,10 @@ html.rzb-out body{visibility:visible}html.rzb-out::before,html.rzb-out::after{op
 #fbLogin .x{background:none;color:#5f7180;font-weight:400;margin-top:6px}
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
-window.FB_VER='14.0'; (function(){ try{ const cards=!!window.FORCE_CARDS, h=document.head; const l=document.createElement('link'); l.rel='manifest'; l.href=cards?'manifest-cards.json':'manifest-store.json'; h.appendChild(l);
-  const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-192.png'; h.appendChild(ai); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#ffffff'; h.appendChild(tc);
+window.FB_VER='14.0'; (function(){ try{ const cards=!!window.FORCE_CARDS, h=document.head; const q=location.search, adm=/(^|[?&])admin/.test(q)||/admin/.test(location.hash);
+  const kind=cards?'cards':(adm?'admin':'store'); window.RZ_APPKIND=kind; const l=document.createElement('link'); l.rel='manifest'; l.href='manifest-'+kind+'.json'; h.appendChild(l);
+  const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-'+kind+'-180.png'; h.appendChild(ai);
+  const at=document.createElement('meta'); at.name='apple-mobile-web-app-title'; at.content={store:'روزالين',cards:'بطاقات روزالين',admin:'إدارة روزالين'}[kind]; h.appendChild(at); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#ffffff'; h.appendChild(tc);
   const am=document.createElement('meta'); am.name='apple-mobile-web-app-capable'; am.content='yes'; h.appendChild(am); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} })(); window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
 window.FB_ADMINURL=/(^|[?&])admin/.test(location.search)||/admin/.test(location.hash);
 window.FB_PREVIEW=/(^|[?&])store(=|&|$)/.test(location.search)||(!!localStorage.getItem('rz_admin')&&!window.FB_ADMINURL);
@@ -817,6 +819,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button class="ditem" data-go="stock">📦 المخزن</button>
   <button class="ditem" data-go="backup">💾 نسخة احتياطية</button>
   <button class="ditem" data-go="storefile">📤 ملف المتجر للعملاء</button>
+  <button class="ditem" data-go="install">📲 تثبيت التطبيقات على الهاتف</button>
 </nav>
 <div id="rateWrap">
   <div class="sheet">
@@ -2923,6 +2926,7 @@ $('drawer').addEventListener('click',e=>{
   if(b.dataset.go==='pubstore'){publishStore();return;}
   if(b.dataset.go==='storefile'){makeStoreFile();return;}
   if(b.dataset.go==='coupons'){openCoupons();return;}
+  if(b.dataset.go==='install'){rzInstallSheet(true);return;}
   if(b.dataset.go==='payset'){openPaySettings();return;}
   if(b.dataset.go==='budget'||b.dataset.go==='cards'||b.dataset.go==='expenses'||b.dataset.go==='cash'||b.dataset.go==='customers'||b.dataset.go==='orders'){view=b.dataset.go;render();window.scrollTo(0,0);return;}
   document.querySelector(`.tab[data-v=${b.dataset.go}]`).click(); window.scrollTo(0,0);
@@ -3130,6 +3134,12 @@ async function autoInvCheck(o){ if(!o||o.saleId||o.status!=='new'||AUTOBUSY.has(
   catch(e){ console.warn(e); toast('تعذّرت الفوترة التلقائية للطلب '+o.no); }
   finally{ setTimeout(()=>AUTOBUSY.delete(o.id),15000); } }
 window.autoInvCheck=autoInvCheck;
+setTimeout(()=>{ try{ if(!window.FBMODE||!window.STOREFILE||rzStandalone()||rzInApp()||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+  if(localStorage.getItem('rz_inst')||Number(localStorage.getItem('rz_instx')||0)>Date.now()) return;
+  const d=document.createElement('div'); d.id='rzInstBar'; d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:45;background:#fff;border:1px solid #e8e1d4;border-radius:18px;box-shadow:0 10px 30px rgba(9,67,99,.18);padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:14px';
+  d.innerHTML=`<span style="font-size:22px">📲</span><span style="flex:1">ثبّتي <b>${window.FORCE_CARDS?'بطاقات روزالين':'روزالين'}</b> على هاتفك</span><button type="button" class="btn" id="rzInstGo" style="background:var(--brand);color:#fff;border:0">تثبيت</button><button type="button" class="btn" id="rzInstX" aria-label="إغلاق">✕</button>`;
+  document.body.appendChild(d); $('rzInstGo').onclick=()=>{ d.remove(); if(RZ_BIP){ RZ_BIP.prompt(); RZ_BIP.userChoice.then(r=>{ if(r&&r.outcome==='accepted') localStorage.setItem('rz_inst','1'); }).catch(()=>{}); RZ_BIP=null; } else rzInstallSheet(false); };
+  $('rzInstX').onclick=()=>{ d.remove(); try{ localStorage.setItem('rz_instx',String(Date.now()+14*864e5)); }catch(e){} }; }catch(e){} },9000);
 // ---------- an order that already has a sale invoice must not stay «قيد الانتظار» ----------
 const ORDFIX=new Set();
 async function ordReconcile(){ if(!ordCol||!Array.isArray(orders)||!orders.length||!docs.sale||!docs.sale.length)return; const fixed=[], now=Date.now();
@@ -3577,6 +3587,23 @@ $('cdTools').onclick=async e=>{ const b=e.target.closest('button'); if(!b)return
   else if(id==='tFavSh'){ const u=CARDS_LINK+'&f='+cfavGet().join(','); const t='💌 هذه التصاميم التي أعجبتني من روزالين، شو رأيك؟\n'+u; if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(err){ if(err&&err.name==='AbortError')return; } } if(await copyText(t)) toast('نُسخ الرابط ✓ — أرسليه لمن تريدين'); } };
 $('cdPick').onclick=e=>{ if(e.target.closest('button')){ CDPICKS=null; CDFAV=false; renderCards(); } };
 $('cxX').onclick=()=>$('cxWrap').classList.remove('open'); $('cxWrap').onclick=e=>{ if(e.target===$('cxWrap'))$('cxWrap').classList.remove('open'); };
+// ---------- three phone apps: store, cards, admin (installed from the browser) ----------
+let RZ_BIP=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); RZ_BIP=e; });
+const rzIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent), rzInApp=()=>/Instagram|FBAN|FBAV|FB_IAB|WhatsApp/i.test(navigator.userAgent);
+const rzStandalone=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };
+function rzInstallSheet(admin){ const GH='https://rosalinesyria26.github.io/rosaline/';
+  const how=rzIOS()?`<ol style="margin:6px 18px 0;line-height:1.9"><li>افتح الرابط في <b>Safari</b>.</li><li>اضغط زر المشاركة <b>⬆️</b> أسفل الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b>.</li></ol>`
+    :`<ol style="margin:6px 18px 0;line-height:1.9"><li>افتح الرابط في <b>Chrome</b>.</li><li>اضغط <b>⋮</b> أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`;
+  const apps=admin?[['🛍️','روزالين (المتجر)',GH+'app.html'],['💌','بطاقات روزالين',GH+'cards.html'],['🔐','إدارة روزالين',GH+'app.html?admin']]:[];
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">📲 ${admin?'تثبيت التطبيقات على الهاتف':'ثبّتي تطبيق روزالين'}</h3>
+    ${RZ_BIP&&!rzStandalone()?`<button type="button" class="go" id="rzBip">📲 تثبيت ${window.RZ_APPKIND==='cards'?'تطبيق البطاقات':window.RZ_APPKIND==='admin'?'تطبيق الإدارة':'التطبيق'} الآن</button>`:''}
+    ${rzInApp()?'<div class="meta" style="margin:6px 0">أنت داخل متصفح إنستغرام أو واتساب — افتح الرابط أولاً في المتصفح (⋯ ثم «فتح في المتصفح»).</div>':''}
+    <div class="meta" style="margin-top:6px">${admin?'كل رابط يُثبَّت تطبيقاً مستقلاً بأيقونته. افتح الرابط على الهاتف ثم:':'لتصلي للمتجر بضغطة من شاشة هاتفك:'}</div>${how}
+    ${apps.map(a=>`<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:8px"><span style="font-size:22px">${a[0]}</span><b style="flex:1">${a[1]}</b><button type="button" class="btn" data-cp="${a[2]}">📋 نسخ</button><a class="btn" style="text-decoration:none" href="${a[2]}" target="_blank" rel="noopener">فتح</a></div>`).join('')}
+    ${admin?'<div class="meta" style="margin-top:8px">على الآيفون: تطبيق الإدارة له ذاكرته الخاصة، فسجّل دخولك فيه مرة واحدة بعد التثبيت.</div>':''}`);
+  const bb=$('rzBip'); if(bb) bb.onclick=async()=>{ try{ RZ_BIP.prompt(); const r=await RZ_BIP.userChoice; if(r&&r.outcome==='accepted'){ toast('✓ تم التثبيت'); $('cxWrap').classList.remove('open'); try{localStorage.setItem('rz_inst','1');}catch(e){} } RZ_BIP=null; }catch(e){} };
+  $('cxBody').querySelectorAll('[data-cp]').forEach(x=>x.onclick=()=>{ try{ navigator.clipboard.writeText(x.dataset.cp).then(()=>toast('✓ نُسخ الرابط'),()=>toast(x.dataset.cp)); }catch(e){ toast(x.dataset.cp); } }); }
+window.rzInstallSheet=rzInstallSheet;
 function cxOpen(h){ $('cxBody').innerHTML=h; $('cxWrap').classList.add('open'); }
 
 // ---- owner: keep order counts on the designs (for «most requested» badge) ----
