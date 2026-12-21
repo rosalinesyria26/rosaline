@@ -4002,7 +4002,7 @@ async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), 
 const hostLink=(id,hk)=>'https://rosalinesyria26.github.io/rosaline/app.html?inv='+id+'&host='+hk;
 async function hostKey(o){ if(o.invHk) return o.invHk; const hk=Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
   await CDB.doc('invsec/'+o.inv).set({hk,order:o.no||'',created:Date.now()}); o.invHk=hk; try{ await ordCol.doc(o.id).update({invHk:hk}); }catch(e){} return hk; }
-async function sendHostLink(o){ let hk; try{ hk=await hostKey(o); }catch(e){ console.warn(e); toast('تعذّر — أضف قواعد invsec في Firebase'); return; }
+async function sendHostLink(o){ let hk; try{ hk=await hostKey(o); }catch(e){ console.warn(e); toast('تعذّر حفظ الرمز ('+((e&&e.code)||'error')+') — تأكد من قسم invsec في قواعد Firebase'); return; }
   const link=hostLink(o.inv,hk), msg='👥 قائمة الحضور الخاصة بمناسبتكم (لكم فقط، لا ترسلوها للضيوف):\n'+link;
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🔗 قائمة الحضور لصاحب المناسبة</h3><div class="meta">رابط خاص يرى فيه صاحب المناسبة الردود مباشرة وتتحدّث تلقائياً. لا يُرسل للضيوف.</div>
     <div dir="ltr" style="word-break:break-all;font-size:12px;margin:10px 0;padding:10px;border-radius:12px;background:#f5efe3">${esc(link)}</div>
@@ -4015,7 +4015,7 @@ async function openHostList(id,hk){ const v=$('ivPage'); v.hidden=false; documen
   const fail=t=>{ v.innerHTML=`<div class="in" style="padding-top:110px;line-height:1.9">${t}</div>`; };
   try{ const fa=firebase.apps.find(a=>a.name==='rzhost')||firebase.initializeApp(firebase.app().options,'rzhost'); const au=fa.auth();
     if(!au.currentUser) await au.signInAnonymously(); const db=fa.firestore();
-    await db.doc('invites/'+id+'/hosts/'+au.currentUser.uid).set({hk,at:Date.now()});
+    try{ await db.doc('invites/'+id+'/hosts/'+au.currentUser.uid).set({hk,at:Date.now()}); }catch(e){ e.code=(e.code||'error')+' (hosts)'; throw e; }
     let d={}; try{ const x=await db.doc('invites/'+id).get(); if(x.exists) d=x.data(); }catch(e){}
     db.collection('invites/'+id+'/rsvp').onSnapshot(sn=>{ const L=sn.docs.map(x=>x.data()).sort((a,b)=>(b.created||0)-(a.created||0));
       const yes=L.filter(r=>r.status==='yes'), no=L.filter(r=>r.status==='no'), ppl=yes.reduce((s,r)=>s+(Number(r.count)||1),0);
@@ -4026,8 +4026,8 @@ async function openHostList(id,hk){ const v=$('ivPage'); v.hidden=false; documen
         <div class="acts" style="margin-top:14px"><button type="button" id="hlSh">📤 مشاركة القائمة</button><a href="${location.pathname}?inv=${id}">💌 عرض الدعوة</a></div>
         <div class="foot">صُممت بحب من <a href="${CARDS_LINK}">روزالين 💌</a></div></div>`;
       $('hlSh').onclick=async()=>{ if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); };
-    }, e=>{ console.warn(e); fail('🔒 هذا الرابط غير صالح أو انتهت صلاحيته.<br>اطلب الرابط الصحيح من روزالين 💌'); });
-  }catch(e){ console.warn(e); fail(e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'⚙️ الخدمة غير مفعّلة بعد — أخبر روزالين.':'🔒 تعذّر فتح القائمة — تأكد من الرابط أو حاول لاحقاً.'); } }
+    }, e=>{ console.warn(e); fail('🔒 تعذّر قراءة الردود.<br>اطلب الرابط الصحيح من روزالين 💌<div style="font-size:12px;color:#999;margin-top:8px" dir="ltr">'+esc((e&&e.code)||String(e))+' (rsvp)</div>'); });
+  }catch(e){ console.warn(e); fail((e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'⚙️ الخدمة غير مفعّلة بعد (Anonymous) — أخبر روزالين.':'🔒 تعذّر فتح القائمة — تأكد من الرابط أو حاول لاحقاً.')+'<div style="font-size:12px;color:#999;margin-top:8px" dir="ltr">'+esc((e&&e.code)||String(e))+'</div>'); } }
 async function openRsvpList(o){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحميل…</div>'); let L=[]; try{ const sn=await CDB.collection('invites/'+o.inv+'/rsvp').get(); L=sn.docs.map(d=>d.data()).sort((a,b)=>(b.created||0)-(a.created||0)); }catch(e){ cxOpen('<div style="padding:20px">تعذّر التحميل — تأكد من تحديث قواعد Firebase</div>'); return; }
   const yes=L.filter(r=>r.status==='yes'), no=L.filter(r=>r.status==='no'), ppl=yes.reduce((s,r)=>s+(Number(r.count)||1),0);
   const txt='👥 قائمة الحضور ('+(o.no||'')+')\nسيحضر: '+ppl+' شخص ('+yes.length+' ردّ)\nاعتذر: '+no.length+'\n\n'+L.map(r=>(r.status==='yes'?'✅ ':'❌ ')+r.name+(r.status==='yes'?' ×'+(r.count||1):'')+(r.note?' — '+r.note:'')).join('\n');
