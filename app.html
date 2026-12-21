@@ -23,7 +23,7 @@ html.rzb-out body{visibility:visible}html.rzb-out::before,html.rzb-out::after{op
 #fbLogin .err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}</style>
 <script>
 window.FB_VER='14.0'; (function(){ try{ const cards=!!window.FORCE_CARDS, h=document.head; const q=location.search, adm=/(^|[?&])admin/.test(q)||/admin/.test(location.hash);
-  const kind=cards?'cards':(adm?'admin':'store'); window.RZ_APPKIND=kind; const l=document.createElement('link'); l.rel='manifest'; l.href='manifest-'+kind+'.json'; h.appendChild(l);
+  const kind=cards?'cards':(adm?'admin':'store'); window.RZ_APPKIND=kind; const l=document.createElement('link'); l.rel='manifest'; l.href='manifest-'+kind+'.json'+(kind==='cards'?'?v=2':''); h.appendChild(l);
   const ai=document.createElement('link'); ai.rel='apple-touch-icon'; ai.href='icon-'+kind+'-180.png'; h.appendChild(ai);
   const at=document.createElement('meta'); at.name='apple-mobile-web-app-title'; at.content={store:'روزالين',cards:'بطاقات روزالين',admin:'إدارة روزالين'}[kind]; h.appendChild(at); const tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#ffffff'; h.appendChild(tc);
   const am=document.createElement('meta'); am.name='apple-mobile-web-app-capable'; am.content='yes'; h.appendChild(am); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} })(); window.FBMODE=true; window.FB_ADMIN="rosaline.syria26@gmail.com";
