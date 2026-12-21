@@ -3152,7 +3152,7 @@ window.ordReconcile=ordReconcile; setInterval(()=>{ ordReconcile().catch(()=>{})
 // ---------- a card order paid by Sham Cash is closed: read-only, ending with the receipt ----------
 function ordLockApply(){ const o=orders.find(x=>x.id===curOrd); const lock=!!(o&&isCardOrder(o)&&o.receipt); $('ordWrap').classList.toggle('odlock',lock); if(!lock)return;
   const det=$('ordDet'); det.querySelectorAll('[data-stg]').forEach(b=>{ const bx=b.closest('.fxcard'); if(bx)bx.remove(); });
-  det.querySelectorAll('[data-fn],[data-dr],[data-inv],[data-rsvp],[data-auto],.ordmsg').forEach(e=>e.remove()); det.querySelectorAll('[data-rc]').forEach(e=>{ const w=e.parentElement; if(w&&w.id!=='odLockB'&&!w.closest('#odLockB'))w.remove(); });
+  det.querySelectorAll('[data-fn],[data-dr],[data-auto],.ordmsg').forEach(e=>e.remove()); det.querySelectorAll('[data-rc]').forEach(e=>{ const w=e.parentElement; if(w&&w.id!=='odLockB'&&!w.closest('#odLockB'))w.remove(); });
   let lb=$('odLockB'); if(!lb){ lb=document.createElement('div'); lb.id='odLockB'; lb.className='fxcard'; lb.style.cssText='margin-top:12px;border:1.5px solid #bfe3cc;background:#f3fbf6;border-radius:14px;padding:12px';
     lb.innerHTML=`<h3 style="margin:0 0 4px;color:#1f7a45">🔒 الطلب مغلق — تم الدفع</h3><div class="meta">دُفع عبر 📱 شام كاش${o.saleNo?' · فاتورة البيع <b>'+esc(o.saleNo)+'</b>':''}. لا يمكن تعديل الطلب بعد الدفع.</div><div style="font-weight:700;margin-top:8px">💳 إيصال الدفع</div><img class="rcprev" src="${o.receipt}" alt="إيصال الدفع"><div class="rchint">اضغط على الصورة لعرض الإيصال كاملاً</div>`;
     lb.querySelector('img').onclick=()=>openViewer({photo:o.receipt,name:'إيصال الدفع'}); }
@@ -3925,7 +3925,7 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
   ex.innerHTML=`${o.pubReply?`<div style="padding:8px 10px;border-radius:10px;margin-bottom:8px;${o.pubReply==='ok'?'background:#e6f4ec;color:#1f7a45':'background:#fff4e5;color:#8a5300'}"><b>${o.pubReply==='ok'?'✅ العميل وافق على المسودة':'✏️ العميل طلب تعديلاً'}</b>${o.pubReplyNote?`<div>${esc(o.pubReplyNote)}</div>`:''}</div>`:''}
     ${o.receipt?`<div style="margin-bottom:8px"><b>💳 إيصال الدفع:</b><img src="${o.receipt}" style="width:100%;max-width:260px;border-radius:10px;display:block;margin-top:4px;cursor:zoom-in" data-rc></div>`:''}
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" class="go" data-fn style="margin:0;font-size:12.5px;padding:10px 4px;background:#1f7a45">✅ رفع التصميم (صورة أو فيديو)${o.finalAt?' ✓':''}</button><button type="button" class="go" data-inv style="margin:0;font-size:12.5px;padding:10px 4px;background:#7a5a1e">💌 ${o.inv?'تعديل الدعوة':'دعوة رقمية'}</button></div>
-    ${o.inv?'<button type="button" class="go" data-rsvp style="margin-top:6px;font-size:13px;padding:10px;background:#094363">👥 قائمة الحضور</button>':''}
+    ${o.inv?'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px"><button type="button" class="go" data-rsvp style="margin:0;font-size:12.5px;padding:10px 4px;background:#094363">👥 قائمة الحضور</button><button type="button" class="go" data-host style="margin:0;font-size:12.5px;padding:10px 4px;background:#b8955a">🔗 قائمة الحضور لصاحب المناسبة</button></div>':''}
     ${o.inv?`<div style="font-size:12px;margin-top:6px;word-break:break-all" dir="ltr">${esc(invLink(o.inv))}</div>`:''}`;
   box.appendChild(ex); if(o.pubReply&&!o.replySeen){ o.replySeen=true; ordCol.doc(o.id).update({replySeen:true}).catch(()=>{}); }
   ex.onclick=async e=>{ const t=e.target;
@@ -3939,7 +3939,8 @@ function ordCardExtras(o,box){ if(!window.FBMODE||!o.pubId)return; const ex=docu
       const now=Date.now(), stage=fin?'delivered':'shipping', upd=fin?{final:img,finalAt:now,stage,status:'done',finalHi:hi}:{draft:img,draftAt:now,reply:'',replyNote:'',stage};
       if(await pubUpd(o,upd)){ await ordCol.doc(o.id).update(fin?{finalAt:now,stage,stageAt:now}:{draftAt:now,stage,stageAt:now,pubReply:'',pubReplyNote:''}); toast(fin?'وصل التصميم للعميل ✓ وانتقل الطلب إلى «تم التسليم»':'وصلت المسودة للعميل ✓'); } renderOrdDet(); return; }
     if(t.hasAttribute('data-inv')) return openInviteEditor(o);
-    if(t.hasAttribute('data-rsvp')) return openRsvpList(o); };
+    if(t.hasAttribute('data-rsvp')) return openRsvpList(o);
+    if(t.hasAttribute('data-host')) return sendHostLink(o); };
   // message to the customer: lives in the «order stage» box, above the stage buttons
   const ms=document.createElement('div'); ms.className='ordmsg';
   ms.innerHTML=`<h3 style="margin:0 0 6px">💬 رسالة للعميل</h3><div class="meta" style="margin-bottom:6px">تظهر للعميل في «طلباتي».</div><select data-tp data-title="💬 ردود جاهزة للعميل" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);font-family:inherit;background:#fff"><option value="">— اختر رداً جاهزاً —</option>${MSG_TPL.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>
@@ -3955,9 +3956,10 @@ window.onPubOrders=docs=>{ if(!Array.isArray(orders)||!ordCol)return; for(const 
     if(Object.keys(up).length){ Object.assign(o,up); ordCol.doc(o.id).update(up).catch(()=>{}); try{ beep(); }catch(e){} autoInvCheck(o); } } };
 // customer side inside «طلباتي»
 window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test(l.name||'')); if(!isCard){ const cf=await cardCfg(); if(!cf.sham||x.status==='cancelled'||x.pay==='cash')return; } const host=el.firstElementChild||el; let box=host.querySelector('.myx');
-  const sig=[x.msgAt,x.draftAt,x.finalAt,x.reply,x.receiptAt].join('|'); if(box&&box.dataset.sig===sig)return; if(!box){ box=document.createElement('div'); box.className='myx'; host.appendChild(box); } box.dataset.sig=sig;
+  const sig=[x.msgAt,x.draftAt,x.finalAt,x.reply,x.receiptAt,x.hostLink].join('|'); if(box&&box.dataset.sig===sig)return; if(!box){ box=document.createElement('div'); box.className='myx'; host.appendChild(box); } box.dataset.sig=sig;
   const cfg=await cardCfg(); const parts=[];
-  if(x.msg) parts.push(`<div class="mx-msg">💬 <b>رسالة من روزالين:</b> ${esc(x.msg)}</div>`);
+  if(x.msg) parts.push(`<div class="mx-msg">💬 <b>رسالة من روزالين:</b> ${esc(x.msg).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" dir="ltr" style="word-break:break-all">$1</a>')}</div>`);
+  if(x.hostLink) parts.push(`<a class="mx-msg" href="${esc(x.hostLink)}" target="_blank" rel="noopener" style="display:block;text-align:center;font-weight:700;text-decoration:none;background:#094363;color:#fff;border-radius:12px;padding:12px">👥 قائمة الحضور الخاصة بكم</a>`);
   if(x.final) parts.push(`<div class="mx-fin" style="margin-top:8px"><b>✅ وصل تصميمك</b>${x.finalHi&&/^video\//.test(x.finalHi.type||'')?`<div data-pv style="position:relative;cursor:pointer"><img src="${x.final}"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:64px;height:64px;border-radius:50%;background:rgba(9,67,99,.75);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px">▶</span></span></div>`:`<img src="${x.final}">`}<div class="row"><button type="button" data-dl>⬇️ تحميل</button><button type="button" data-sh>↗️ مشاركة</button></div></div>`);
   else if(false&&x.draft){ parts.push(`<div style="margin-top:8px"><b>👀 المسودة جاهزة — راجعيها</b><img src="${x.draft}">${x.reply==='ok'?'<div style="margin-top:6px;color:#1f7a45;font-weight:700">✅ وافقتِ على المسودة، نجهّز التصميم النهائي</div>':x.reply==='change'?'<div style="margin-top:6px;color:#8a5300;font-weight:700">✏️ أرسلتِ طلب تعديل، سنرسل مسودة جديدة</div>':`<div class="row"><button type="button" class="ok" data-ok>✅ موافقة</button><button type="button" data-ch>✏️ أريد تعديل</button></div><div data-chb hidden><textarea placeholder="اكتبي التعديل المطلوب"></textarea><button type="button" class="bt" data-chs style="width:100%;margin-top:6px">إرسال التعديل</button></div>`}</div>`); }
   if(cfg.sham&&(isCard?!!x.final:!x.final)){ const w='المبلغ'; parts.push(x.receipt?`<div class="mx-pay" style="margin-top:8px"><div style="color:#1f7a45;font-weight:700">🔒 تم الدفع واكتمل طلبك ✓ شكراً لك</div><div style="font-size:12.5px;color:var(--muted);margin-top:4px">💳 إيصال الدفع المرفق:</div><img class="rcprev" data-rcv src="${x.receipt}" alt="إيصال الدفع"><div class="rchint">اضغطي على الصورة لعرض الإيصال كاملاً</div></div>`:`<div class="mx-pay" style="margin-top:8px">💳 <b>الدفع عبر شام كاش:</b> ${esc('يمكنك تحويل '+w)} عبر شام كاش إلى: <b dir="ltr">${esc(cfg.sham)}</b> <button type="button" class="paycp" data-cp="${esc(cfg.sham)}">📋 نسخ</button> ثم ارفعي صورة الإيصال<div class="row"><button type="button" data-rc>📎 رفع صورة الإيصال</button></div></div>`); }
@@ -3995,6 +3997,36 @@ async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), 
     try{ await CDB.doc('invites/'+id).set(d); if(!o.inv){ o.inv=id; await ordCol.doc(o.id).update({inv:id}); } INVLIST=null;
       const link=invLink(id); $('ivOut').innerHTML=`<div style="margin-top:10px;padding:10px;border-radius:12px;background:#e6f4ec"><b>✅ جاهزة</b><div dir="ltr" style="word-break:break-all;font-size:12px;margin:6px 0">${esc(link)}</div><div style="display:flex;gap:6px"><button type="button" class="go" id="ivCp" style="margin:0;padding:10px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent('💌 دعوتكم الرقمية: '+link)}" target="_blank" style="margin:0;padding:10px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 إرسال</a></div></div>`;
       $('ivCp').onclick=async()=>{ if(await copyText(link)) toast('نُسخ الرابط ✓'); }; if(o.pubId) pubUpd(o,{msg:'دعوتك الرقمية جاهزة 💌 '+link,msgAt:Date.now()}); renderOrdDet(); }catch(e){ console.warn(e); toast('تعذّر الحفظ — تأكد من تحديث قواعد Firebase'); } }; }
+// ---------- the event owner's own attendance list (private link with a secret key) ----------
+const hostLink=(id,hk)=>'https://rosalinesyria26.github.io/rosaline/app.html?inv='+id+'&host='+hk;
+async function hostKey(o){ if(o.invHk) return o.invHk; const hk=Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
+  await CDB.doc('invsec/'+o.inv).set({hk,order:o.no||'',created:Date.now()}); o.invHk=hk; try{ await ordCol.doc(o.id).update({invHk:hk}); }catch(e){} return hk; }
+async function sendHostLink(o){ let hk; try{ hk=await hostKey(o); }catch(e){ console.warn(e); toast('تعذّر — أضف قواعد invsec في Firebase'); return; }
+  const link=hostLink(o.inv,hk), msg='👥 قائمة الحضور الخاصة بمناسبتكم (لكم فقط، لا ترسلوها للضيوف):\n'+link;
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🔗 قائمة الحضور لصاحب المناسبة</h3><div class="meta">رابط خاص يرى فيه صاحب المناسبة الردود مباشرة وتتحدّث تلقائياً. لا يُرسل للضيوف.</div>
+    <div dir="ltr" style="word-break:break-all;font-size:12px;margin:10px 0;padding:10px;border-radius:12px;background:#f5efe3">${esc(link)}</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" class="go" id="hlCp" style="margin:0;padding:11px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="margin:0;padding:11px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 واتساب</a></div>
+    ${o.pubId?'<button type="button" class="go" id="hlMine" style="margin-top:8px;padding:11px;font-size:13px;background:#094363">📩 إرساله للعميل في «طلباتي»</button>':''}`);
+  $('hlCp').onclick=async()=>{ if(await copyText(link)) toast('نُسخ الرابط ✓'); };
+  if($('hlMine')) $('hlMine').onclick=()=>{ pubUpd(o,{hostLink:link,msg:'👥 قائمة الحضور الخاصة بكم (لكم فقط): '+link,msgAt:Date.now()}); toast('✓ وصل للعميل في طلباتي'); }; }
+function wantHost(){ const m=(location.search+'&').match(/[?&]host=([A-Za-z0-9]+)/); return m?m[1]:''; }
+async function openHostList(id,hk){ const v=$('ivPage'); v.hidden=false; document.body.style.overflow='hidden'; v.innerHTML='<div class="in" style="padding-top:120px;color:#8a7650">👥 جاري فتح قائمة الحضور…</div>';
+  const fail=t=>{ v.innerHTML=`<div class="in" style="padding-top:110px;line-height:1.9">${t}</div>`; };
+  try{ const fa=firebase.apps.find(a=>a.name==='rzhost')||firebase.initializeApp(firebase.app().options,'rzhost'); const au=fa.auth();
+    if(!au.currentUser) await au.signInAnonymously(); const db=fa.firestore();
+    await db.doc('invites/'+id+'/hosts/'+au.currentUser.uid).set({hk,at:Date.now()});
+    let d={}; try{ const x=await db.doc('invites/'+id).get(); if(x.exists) d=x.data(); }catch(e){}
+    db.collection('invites/'+id+'/rsvp').onSnapshot(sn=>{ const L=sn.docs.map(x=>x.data()).sort((a,b)=>(b.created||0)-(a.created||0));
+      const yes=L.filter(r=>r.status==='yes'), no=L.filter(r=>r.status==='no'), ppl=yes.reduce((s,r)=>s+(Number(r.count)||1),0);
+      const txt='👥 قائمة الحضور — '+(d.title||'')+'\nسيحضر: '+ppl+' شخص ('+yes.length+' ردّ)\nاعتذر: '+no.length+'\n\n'+L.map(r=>(r.status==='yes'?'✅ ':'❌ ')+r.name+(r.status==='yes'?' ×'+(r.count||1):'')+(r.note?' — '+r.note:'')).join('\n');
+      v.innerHTML=`<div class="in" style="text-align:right"><h1 style="text-align:center">${esc(d.title||'قائمة الحضور')}</h1><div class="sub" style="text-align:center">👥 قائمة الحضور — تتحدّث تلقائياً</div>
+        <div class="cxkpi"><div><b>${ppl}</b><span>شخص سيحضر</span></div><div><b>${yes.length}</b><span>ردّ بالحضور</span></div><div><b>${no.length}</b><span>اعتذار</span></div></div>
+        <table class="cxtbl" style="background:#fff;border-radius:12px"><tr><th>الاسم</th><th>الرد</th><th>العدد</th><th>كلمة</th></tr>${L.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.status==='yes'?'✅':'❌'}</td><td>${r.status==='yes'?(r.count||1):'—'}</td><td>${esc(r.note||'')}</td></tr>`).join('')||'<tr><td colspan="4" style="color:#8a7650;text-align:center">لا توجد ردود بعد</td></tr>'}</table>
+        <div class="acts" style="margin-top:14px"><button type="button" id="hlSh">📤 مشاركة القائمة</button><a href="${location.pathname}?inv=${id}">💌 عرض الدعوة</a></div>
+        <div class="foot">صُممت بحب من <a href="${CARDS_LINK}">روزالين 💌</a></div></div>`;
+      $('hlSh').onclick=async()=>{ if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); };
+    }, e=>{ console.warn(e); fail('🔒 هذا الرابط غير صالح أو انتهت صلاحيته.<br>اطلب الرابط الصحيح من روزالين 💌'); });
+  }catch(e){ console.warn(e); fail(e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'⚙️ الخدمة غير مفعّلة بعد — أخبر روزالين.':'🔒 تعذّر فتح القائمة — تأكد من الرابط أو حاول لاحقاً.'); } }
 async function openRsvpList(o){ cxOpen('<div style="text-align:center;padding:30px;color:var(--muted)">جاري التحميل…</div>'); let L=[]; try{ const sn=await CDB.collection('invites/'+o.inv+'/rsvp').get(); L=sn.docs.map(d=>d.data()).sort((a,b)=>(b.created||0)-(a.created||0)); }catch(e){ cxOpen('<div style="padding:20px">تعذّر التحميل — تأكد من تحديث قواعد Firebase</div>'); return; }
   const yes=L.filter(r=>r.status==='yes'), no=L.filter(r=>r.status==='no'), ppl=yes.reduce((s,r)=>s+(Number(r.count)||1),0);
   const txt='👥 قائمة الحضور ('+(o.no||'')+')\nسيحضر: '+ppl+' شخص ('+yes.length+' ردّ)\nاعتذر: '+no.length+'\n\n'+L.map(r=>(r.status==='yes'?'✅ ':'❌ ')+r.name+(r.status==='yes'?' ×'+(r.count||1):'')+(r.note?' — '+r.note:'')).join('\n');
@@ -4188,7 +4220,7 @@ render();
 (async()=>{
   const timer=setTimeout(()=>setStatus('تعذّر الوصول إلى البيانات حالياً… تحقق من الاتصال'),10000);
   const [d,user,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
-  downloads=dl; cardsBoot(d); if(wantInvite()) openInvite(wantInvite());
+  downloads=dl; cardsBoot(d); if(wantInvite()) (wantHost()?openHostList(wantInvite(),wantHost()):openInvite(wantInvite()));
   const uid=user?await user.id():null;
   if(!d||!uid){clearTimeout(timer);
     if(SNAP&&Array.isArray(SNAP.items)){ CATMODE=true; view=wantCards()?'cards':'home'; items=applyHolds(SNAP.items.slice()); setStatus(''); $('sub').textContent=''; render(); return; }
