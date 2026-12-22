@@ -3743,12 +3743,16 @@ function openCardOrder(c){ CDCUR=c;
   try{ window.rzTrack&&rzTrack('pv_c'+String(c.id).replace(/[^A-Za-z0-9]/g,'')); }catch(e){}
   $('cdBody').innerHTML=`<div class="envwrap">${envHTML()}<div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
+    <div style="margin-top:12px;font-weight:700">ماذا تريدين؟</div>
+    <div class="cdpkgs" id="coMode"><label class="on"><input type="radio" name="coMode" value="file" checked><span><b>${c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة'}</b><small>${c.vid?'فيديو':'صورة'} بأسمائكم بدقة عالية، ترسلونه لمعازيمكم بأنفسكم</small></span></label><label><input type="radio" name="coMode" value="einv"><span><b>🌐 دعوة إلكترونية</b><small>رابط فخم يفتحه كل ضيف: ${c.vid?'الفيديو':'التصميم'} مع عدّاد للحفل وموقع القاعة وتأكيد الحضور، وقائمة الحضور لكم</small></span></label></div>
+    <div id="coMapW" hidden><label>📍 رابط موقع الحفل على الخريطة (اختياري)</label><input id="coMap" dir="ltr" inputmode="url" placeholder="الصقي رابط الموقع من خرائط جوجل"></div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>cfInputHTML(f)).join('')}`
       :''}
     <div id="coPk"></div>
     <label>ملاحظات (عبارات أخرى تريدين كتابتها في التصميم)</label><textarea id="coM" placeholder="مثلاً: آية قرآنية، بيت شعر، أو عبارة ترحيب خاصة"></textarea>
     
     <div id="coPay"></div><button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
+  $('coMode').onchange=()=>{ $('coMode').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); $('coMapW').hidden=!(document.querySelector('#coMode input:checked').value==='einv'&&!F.some(f=>f.kind==='loc')); };
   $('coGo').onclick=cardOrderGo; cardCfg().then(cfg=>{ if($('coPay')) $('coPay').innerHTML=shamBox(cfg.sham,true); }); if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
   cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
     const gal=$('coGal'), dots=$('coDots'); dots.innerHTML=[0,...g].map((x,i)=>`<i class="${i?'':'on'}"></i>`).join(''); gal.onscroll=()=>{ const k=Math.round(Math.abs(gal.scrollLeft)/gal.clientWidth); [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k)); }; });
@@ -3762,10 +3766,13 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   if(F.length&&!Object.keys(vals).length){ toast('اكتبي بيانات البطاقة'); const el=document.querySelector('#cdBody [data-cf]'); el&&el.focus(); return; }
   if(P.length){ const miss=P.find(f=>!vals[f.id]); if(miss){ toast('اكتبي «'+miss.label+'»'); const el=document.querySelector(`#cdBody [data-dt="${CSS.escape(miss.id)}"] select`)||document.querySelector(`#cdBody [data-cf="${CSS.escape(miss.id)}"]`); el&&el.scrollIntoView&&el.scrollIntoView({block:'center'}); return; } }
   if(pkgT) det=(det?det+'\n':'')+'الباقة: '+pkgT;
+  const mode=(document.querySelector('#cdBody input[name=coMode]:checked')||{}).value==='einv'?'einv':'file', modeT=mode==='einv'?'🌐 دعوة إلكترونية':(c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة');
+  const mp=mode==='einv'&&$('coMap')?$('coMap').value.trim().slice(0,300):''; if(mp) vals['📍 رابط موقع الحفل']=mp;
+  det='نوع الطلب: '+modeT+(det?'\n'+det:'');
   const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
-  const waTxt=no=>`💌 طلب بطاقة${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
+  const waTxt=no=>`💌 طلب ${mode==='einv'?'دعوة إلكترونية':'بطاقة'}${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
-    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals,pkg:pkgT});
+    try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals,pkg:pkgT,mode});
       $('cdBody').innerHTML=`<div style="text-align:center;padding:30px 6px"><div style="font-size:52px">✅</div><h3 style="color:var(--brand);margin:6px 0">تم استلام طلبك</h3><div style="color:var(--muted)">رقم الطلب</div><div dir="ltr" style="font-size:20px;font-weight:700;margin:2px 0 10px">${esc(no)}</div><div>شكراً لك 🌸<br>أرسلي رقم الطلب على واتساب لنتواصل معك ونؤكد التصميم.</div>${shamBox((CDCFG&&CDCFG.sham)||'',true)}<button type="button" class="go wa" id="coWa">💬 إرسال رقم الطلب على واتساب</button><button type="button" class="go" id="coDone" style="background:#fff;color:var(--ink);border:1px solid var(--line)">تم</button></div>`;
       $('coWa').onclick=()=>window.open('https://wa.me/'+STORE_WA_NO+'?text='+encodeURIComponent(waTxt(no)),'_blank');
       $('coDone').onclick=()=>$('cdWrap').classList.remove('open');
@@ -4187,7 +4194,7 @@ const _rodCards=renderOrdDet; renderOrdDet=function(){ _rodCards.apply(this,argu
     const list=CF.filter(f=>v[f.id]).map(f=>[f.label,v[f.id]]).concat(Object.entries(l.vals||{}).filter(([k])=>!CF.some(f=>f.id===k)).map(([k,x])=>[k,x]));
     const note=(o.note||'').split(/\s+—\s+/).filter(t=>/^ملاحظات\s*:/.test(t)).map(t=>t.replace(/^ملاحظات\s*:\s*/,'')).join('\n');
     const box=document.createElement('div'); box.className='cdcard-ord';
-    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c.photo?`<img src="${c.photo}" alt="" data-big style="width:84px;border-radius:10px;flex:none;cursor:zoom-in">`:''}<div style="flex:1;min-width:0"><b>💌 ${esc(c.name||c.type)}</b>${c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}
+    box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start">${c.photo?`<img src="${c.photo}" alt="" data-big style="width:84px;border-radius:10px;flex:none;cursor:zoom-in">`:''}<div style="flex:1;min-width:0">${(l.mode==='einv'||/🌐 دعوة إلكترونية/.test(l.name||''))?'<div style="display:inline-block;background:#094363;color:#fff;border-radius:20px;padding:3px 12px;font-size:12.5px;font-weight:700;margin-bottom:4px">🌐 دعوة إلكترونية</div>':`<div style="display:inline-block;background:#f3ead8;color:#7a5a1e;border-radius:20px;padding:3px 12px;font-size:12.5px;font-weight:700;margin-bottom:4px">${c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة'}</div>`}<br><b>💌 ${esc(c.name||c.type)}</b>${c.code?` <span dir="ltr" style="color:var(--muted);font-size:12px">${esc(c.code)}</span>`:''}
       <div class="kv">${list.map(([k,x],i)=>`<b>${esc(k)}</b><span>${esc(x)}</span>`).join('')||'<span style="grid-column:1/-1;color:var(--muted)">لا توجد بيانات</span>'}</div>
       ${note?`<div style="font-size:13px"><b style="color:var(--muted)">ملاحظات:</b> ${esc(note)}</div>`:''}</div></div>
       <div class="ordacts" style="display:grid;grid-template-columns:repeat(${window.FBMODE?3:2},minmax(0,1fr));gap:6px;margin-top:10px">
@@ -4821,9 +4828,9 @@ render();
 // ---------- greeting cards: place the order directly in the app (Firebase) ----------
 (function(){
   const FS=FB.fs;
-  window.cardOrderSubmit=async function(c,{det,nt,pr,vals,pkg}){
+  window.cardOrderSubmit=async function(c,{det,nt,pr,vals,pkg,mode}){
     const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
-    const line={pid:'',name:('💌 '+c.type+(c.code?' — '+c.code:'')).slice(0,120),code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{},...(pkg?{pkg:String(pkg).slice(0,80)}:{}),lv:Object.fromEntries((Array.isArray(c.fields)?c.fields:[]).filter(f=>vals&&vals[f.id]).map(f=>[String(f.label).slice(0,40),vals[f.id]]))};
+    const line={pid:'',name:((mode==='einv'?'💌 🌐 دعوة إلكترونية · ':'💌 ')+c.type+(c.code?' — '+c.code:'')).slice(0,120),mode:mode==='einv'?'einv':'file',code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{},...(pkg?{pkg:String(pkg).slice(0,80)}:{}),lv:Object.fromEntries((Array.isArray(c.fields)?c.fields:[]).filter(f=>vals&&vals[f.id]).map(f=>[String(f.label).slice(0,40),vals[f.id]]))};
     const note=[det?(vals&&Object.keys(vals).length?det.replace(/\n/g,' — '):'التفاصيل: '+det):'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
     const o={no,name:'عميل البطاقات',phone:'',address:'',note,lines:[line],items:{},sub:0,total:0,pay:'sham',status:'new',created:Date.now()};
     try{ await ref.set(o); }catch(e){ if(!/permission/i.test(String(e&&(e.code||e.message))))throw e; delete o.pay; o.note=('الدفع: شام كاش — '+o.note).slice(0,900); await ref.set(o); }
