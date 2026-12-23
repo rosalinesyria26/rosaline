@@ -292,6 +292,15 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 @keyframes cardUp{from{transform:translateY(30%) scale(.92);opacity:.2}to{transform:none;opacity:1}}
 .envwrap .gal>div{flex:0 0 100%;scroll-snap-align:center}.envwrap .gal img.big,.envwrap .gal video.big{width:100%;display:block;border-radius:14px}
 .galdots{display:flex;justify-content:center;gap:5px;margin-top:6px}.galdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.galdots i.on{background:var(--gold);width:16px;border-radius:3px}
+.cdprices{margin:6px 0 14px}.cdprices .pr3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cdprices .pc{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 6px 12px;text-align:center;box-shadow:0 4px 14px rgba(122,90,30,.06)}
+.cdprices .pc i{font-style:normal;font-size:24px;display:block}.cdprices .pc b{display:block;font-size:13.5px;margin:4px 0 6px;color:var(--ink)}
+.cdprices .pc .v{font-size:19px;font-weight:800;color:var(--brand)}.cdprices .pc .v small{font-size:11px;font-weight:600;color:var(--muted)}
+.cdprices .pc.lux{background:linear-gradient(160deg,#0e5479,#083a55);border-color:#e2c48c;box-shadow:0 8px 22px rgba(9,67,99,.28)}
+.cdprices .pc.lux b,.cdprices .pc.lux .v{color:#f6e3b4}.cdprices .pc.lux .v small{color:#e2c48c}
+.cdprices .pc .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#e2c48c,#c9a45c);color:#3b2a08;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;box-shadow:0 3px 8px rgba(122,90,30,.3)}
+.cdprices .pn{text-align:center;font-size:12.5px;color:var(--muted);margin-top:9px}.cdprices .pn b{color:var(--brand)}
+.cdpkgs .mp{float:left;font-weight:800;color:var(--brand)}
 .cdpkgs{display:grid;gap:8px;margin-top:6px}.cdpkgs label{display:flex!important;gap:10px;align-items:flex-start;margin:0!important;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)!important;cursor:pointer}
 .cdpkgs label.on{border-color:var(--gold);background:#fdf7ea}.cdpkgs input{width:auto!important;margin-top:4px}.cdpkgs b{display:block}.cdpkgs small{color:var(--muted)}
 .cfgal{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cfgal div{position:relative}.cfgal img{width:60px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.cfgal button{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#b42318;color:#fff;font-size:12px;cursor:pointer}
@@ -623,6 +632,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="cdtools" id="cdTools"></div>
   <div class="cdremind" id="cdRemind" hidden></div>
   <div class="cdhero" id="cdHero" hidden></div>
+  <div class="cdprices" id="cdPrices" hidden></div>
   <div class="cdtabs" id="cdTabs"></div>
   <div class="cdfilt" id="cdFilt" hidden></div>
   <div class="cdpick" id="cdPick" hidden></div>
@@ -812,6 +822,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
     <button class="ditem sub" data-go="cash">💰 الصندوق (نقدي وشام كاش)</button>
     <button class="ditem sub" data-go="budget">📈 الميزانية والأرباح</button>
     <button class="ditem sub" data-go="rate">💱 سعر الصرف ونسبة البيع</button>
+    <button class="ditem sub" data-go="cprices">🏷️ أسعار البطاقات والدعوات</button>
     <button class="ditem sub" data-go="payset">💳 إعدادات الدفع والحسابات</button>
   </div>
   <button class="ditem" data-go="coupons">🎟️ أكواد الخصم</button>
@@ -2927,6 +2938,7 @@ $('drawer').addEventListener('click',e=>{
   if(b.dataset.go==='coupons'){openCoupons();return;}
   if(b.dataset.go==='install'){rzInstallSheet(true);return;}
   if(b.dataset.go==='payset'){openPaySettings();return;}
+  if(b.dataset.go==='cprices'){ if(window.openCardPrices) openCardPrices(); else toast('متاح في تطبيق الإدارة على GitHub'); return; }
   if(b.dataset.go==='budget'||b.dataset.go==='cards'||b.dataset.go==='expenses'||b.dataset.go==='cash'||b.dataset.go==='customers'||b.dataset.go==='orders'){view=b.dataset.go;render();window.scrollTo(0,0);return;}
   document.querySelector(`.tab[data-v=${b.dataset.go}]`).click(); window.scrollTo(0,0);
 });
@@ -3558,7 +3570,22 @@ const cfavGet=()=>{ try{ return JSON.parse(localStorage.getItem('rz_cfav')||'[]'
 const cfavSet=a=>{ try{ localStorage.setItem('rz_cfav',JSON.stringify(a.slice(0,60))); }catch(e){} };
 const isNewCard=c=>Date.now()-(c.created||0)<14*864e5;
 function topOrdered(){ return CARDS.filter(c=>(c.orders||0)>0).sort((a,b)=>(b.orders||0)-(a.orders||0)).slice(0,3).map(c=>c.id); }
-async function cardCfg(){ if(CDCFG)return CDCFG; CDCFG={pkgs:[],sham:'',depNote:''}; try{ if(CDB){ const x=await CDB.doc('appowner/cardcfg').get(); if(x.exists) CDCFG={...CDCFG,...x.data()}; } }catch(e){} return CDCFG; }
+const CPR_DEF={img:200,vid:300,einv:500};
+function cardPrices(){ const p=(CDCFG&&CDCFG.prices)||{}; const n=(v,d)=>{ const x=Number(v); return x>0?x:d; }; return {img:n(p.img,CPR_DEF.img),vid:n(p.vid,CPR_DEF.vid),einv:n(p.einv,CPR_DEF.einv)}; }
+function priceForMode(c,mode){ const P=cardPrices(); return mode==='einv'?P.einv:(c&&c.vid?P.vid:P.img); }
+function renderPrices(){ const box=$('cdPrices'); if(!box)return; cardCfg().then(()=>{ const P=cardPrices();
+  box.innerHTML=`<div class="pr3"><div class="pc"><i>🖼️</i><b>تصميم صورة</b><div class="v">${fmtS(P.img)}<small>${S}</small></div></div><div class="pc"><i>🎬</i><b>تصميم فيديو</b><div class="v">${fmtS(P.vid)}<small>${S}</small></div></div><div class="pc lux"><span class="tag">✨ الأكثر فخامة</span><i>🌐</i><b>دعوة إلكترونية</b><div class="v">${fmtS(P.einv)}<small>${S}</small></div></div></div><div class="pn">💳 <b>الدفع بعد استلام التصميم</b></div>`; box.hidden=false; }); }
+async function openCardPrices(){ CDCFG=null; await cardCfg(); const P=cardPrices();
+  cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🏷️ أسعار البطاقات والدعوات</h3><div class="meta">تظهر للعملاء أعلى صفحة البطاقات، وتُحسب تلقائياً في كل طلب حسب النوع الذي تختاره العميلة.</div>
+    <label>🖼️ تصميم صورة (${S.trim()})</label><input id="cpImg" type="number" inputmode="numeric" min="0" value="${P.img}">
+    <label>🎬 تصميم فيديو (${S.trim()})</label><input id="cpVid" type="number" inputmode="numeric" min="0" value="${P.vid}">
+    <label>🌐 دعوة إلكترونية (${S.trim()}) — تظهر بشارة «✨ الأكثر فخامة»</label><input id="cpEin" type="number" inputmode="numeric" min="0" value="${P.einv}">
+    <button type="button" class="go" id="cpSave" style="margin-top:12px">💾 حفظ الأسعار</button>`);
+  $('cpSave').onclick=async()=>{ const v=id=>Math.max(0,Math.round(Number($(id).value)||0)); const prices={img:v('cpImg'),vid:v('cpVid'),einv:v('cpEin')};
+    if(!prices.img||!prices.vid||!prices.einv){ toast('اكتب الأسعار الثلاثة'); return; }
+    try{ await CDB.doc('appowner/cardcfg').set({kind:'cfg',prices,updated:Date.now()},{merge:true}); CDCFG={...(CDCFG||{}),prices}; toast('حُفظت الأسعار ✓'); $('cxWrap').classList.remove('open'); try{ if(view==='cards') renderCards(); }catch(e){} }catch(e){ console.warn(e); toast('تعذّر الحفظ'); } }; }
+window.openCardPrices=openCardPrices;
+async function cardCfg(){ if(CDCFG)return CDCFG; if(!CDB) return {pkgs:[],sham:'',depNote:''}; CDCFG={pkgs:[],sham:'',depNote:''}; try{ if(CDB){ const x=await CDB.doc('appowner/cardcfg').get(); if(x.exists) CDCFG={...CDCFG,...x.data()}; } }catch(e){} return CDCFG; }
 async function cardGal(c){ if(!c||!c.gal||!CDB)return []; if(c.__gal)return c.__gal; const out=[]; for(let i=0;i<c.gal;i++){ try{ const x=await CDB.doc('appowner/cg_'+c.id+'_'+i).get(); if(x.exists&&x.data().img) out.push(x.data().img); }catch(e){} } c.__gal=out; return out; }
 function cardsToolsHTML(own){ if(own) return `<button type="button" id="tAdd">➕ إضافة تصميم</button><button type="button" id="tDash">📊 لوحة البطاقات</button><button type="button" id="tWeek">🖼️ بوست الأسبوع</button><button type="button" id="tSet">⚙️ إعدادات البطاقات</button>${window.FBMODE?'<button type="button" id="tCv">🔗 ربط Canva</button>':''}`;
   const n=cfavGet().length; return CDFAV&&n?'<button type="button" id="tFavSh">📤 مشاركة المفضلة</button>':''; }
@@ -3627,7 +3654,7 @@ function cdHashOpen(){ if(CDHASH)return; const m=/[#&?]d=([A-Za-z0-9_\-]+)/.exec
 function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
   const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
   $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
-  renderHero(own); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
+  renderHero(own); renderPrices(); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
   const pickMode=!!CDPICKS||CDFAV; $('cdTabs').style.opacity=pickMode?.45:1;
   $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB&&!pickMode?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   $('cdPick').hidden=!pickMode; if(pickMode) $('cdPick').innerHTML=CDPICKS?'<span>💌 تصاميم مختارة لك</span><button type="button">عرض كل التصاميم</button>':'<span>♡ تصاميمك المفضلة</span><button type="button">رجوع للأقسام</button>';
@@ -3744,7 +3771,7 @@ function openCardOrder(c){ CDCUR=c;
   $('cdBody').innerHTML=`<div class="envwrap">${envHTML()}<div class="gal" id="coGal"><div>${c.vid?`<div id="coVid"><div style="position:relative">${c.photo?`<img class="big" src="${c.photo}" alt="">`:''}<div id="coVidP" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.25);border-radius:14px">جاري تحميل الفيديو…</div></div></div>`:(c.photo?`<img class="big" src="${c.photo}" alt="">`:'')}</div></div></div><div class="galdots" id="coDots"></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">${esc(c.type)}${c.code?' · <span dir="ltr">'+esc(c.code)+'</span>':''}</div>
     <div style="margin-top:12px;font-weight:700">ماذا تريدين؟</div>
-    <div class="cdpkgs" id="coMode"><label class="on"><input type="radio" name="coMode" value="file" checked><span><b>${c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة'}</b><small>${c.vid?'فيديو':'صورة'} بأسمائكم بدقة عالية، ترسلونه لمعازيمكم بأنفسكم</small></span></label><label><input type="radio" name="coMode" value="einv"><span><b>🌐 دعوة إلكترونية</b><small>رابط فخم يفتحه كل ضيف: ${c.vid?'الفيديو':'التصميم'} مع عدّاد للحفل وموقع القاعة وتأكيد الحضور، وقائمة الحضور لكم</small></span></label></div>
+    <div class="cdpkgs" id="coMode"><label class="on"><input type="radio" name="coMode" value="file" checked><span><b>${c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة'}<span class="mp" data-mp="file"></span></b><small>${c.vid?'فيديو':'صورة'} بأسمائكم بدقة عالية، ترسلونه لمعازيمكم بأنفسكم</small></span></label><label><input type="radio" name="coMode" value="einv"><span><b>🌐 دعوة إلكترونية ✨<span class="mp" data-mp="einv"></span></b><small>رابط فخم يفتحه كل ضيف: ${c.vid?'الفيديو':'التصميم'} مع عدّاد للحفل وموقع القاعة وتأكيد الحضور، وقائمة الحضور لكم</small></span></label></div>
     <div id="coMapW" hidden><label>📍 رابط موقع الحفل على الخريطة (اختياري)</label><input id="coMap" dir="ltr" inputmode="url" placeholder="الصقي رابط الموقع من خرائط جوجل"></div>
     ${F.length?`<div style="margin-top:12px;font-weight:700">البيانات المطلوبة في هذا التصميم</div>${F.map(f=>cfInputHTML(f)).join('')}`
       :''}
@@ -3753,6 +3780,7 @@ function openCardOrder(c){ CDCUR=c;
     
     <div id="coPay"></div><button type="button" class="go" id="coGo">✅ تأكيد الطلب</button>`;
   $('coMode').onchange=()=>{ $('coMode').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); $('coMapW').hidden=!(document.querySelector('#coMode input:checked').value==='einv'&&!F.some(f=>f.kind==='loc')); };
+  cardCfg().then(()=>{ if(CDCUR!==c)return; document.querySelectorAll('#coMode [data-mp]').forEach(x=>x.textContent=fmtS(priceForMode(c,x.dataset.mp))+S); });
   $('coGo').onclick=cardOrderGo; cardCfg().then(cfg=>{ if($('coPay')) $('coPay').innerHTML=shamBox(cfg.sham,true); }); if($('coPv')) $('coPv').onclick=()=>cardPreview(c); $('cdWrap').classList.add('open');
   cardGal(c).then(g=>{ if(CDCUR!==c||!g.length||!$('coGal'))return; $('coGal').insertAdjacentHTML('beforeend',g.map(u=>`<div><img class="big" src="${u}" alt=""></div>`).join(''));
     const gal=$('coGal'), dots=$('coDots'); dots.innerHTML=[0,...g].map((x,i)=>`<i class="${i?'':'on'}"></i>`).join(''); gal.onscroll=()=>{ const k=Math.round(Math.abs(gal.scrollLeft)/gal.clientWidth); [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k)); }; });
@@ -3769,7 +3797,7 @@ async function cardOrderGo(){ const c=CDCUR; if(!c)return; const F=custFields(c)
   const mode=(document.querySelector('#cdBody input[name=coMode]:checked')||{}).value==='einv'?'einv':'file', modeT=mode==='einv'?'🌐 دعوة إلكترونية':(c.vid?'🎬 تصميم فيديو':'🖼️ تصميم صورة');
   const mp=mode==='einv'&&$('coMap')?$('coMap').value.trim().slice(0,300):''; if(mp) vals['📍 رابط موقع الحفل']=mp;
   det='نوع الطلب: '+modeT+(det?'\n'+det:'');
-  const hasP=c.price!==''&&c.price!=null, pr=hasP?Number(c.price):null;
+  const pr=priceForMode(c,mode);
   const waTxt=no=>`💌 طلب ${mode==='einv'?'دعوة إلكترونية':'بطاقة'}${no?' رقم '+no:''} — ${c.type}${c.code?'\nالتصميم: '+c.code:''}${det?`\n${F.length?'':'التفاصيل: '}${det}`:''}${nt?`\nملاحظات: ${nt}`:''}`;
   if(typeof window.cardOrderSubmit==='function'){ const b=$('coGo'); b.disabled=true; b.textContent='جاري إرسال الطلب…';
     try{ const no=await window.cardOrderSubmit(c,{det,nt,pr,vals,pkg:pkgT,mode});
@@ -4830,7 +4858,7 @@ render();
   const FS=FB.fs;
   window.cardOrderSubmit=async function(c,{det,nt,pr,vals,pkg,mode}){
     const ref=FS.collection('pubOrders').doc(), id=ref.id, no=orderNo();
-    const line={pid:'',name:((mode==='einv'?'💌 🌐 دعوة إلكترونية · ':'💌 ')+c.type+(c.code?' — '+c.code:'')).slice(0,120),mode:mode==='einv'?'einv':'file',code:c.code||'',qty:1,price:null,total:0,cid:c.id,vals:vals||{},...(pkg?{pkg:String(pkg).slice(0,80)}:{}),lv:Object.fromEntries((Array.isArray(c.fields)?c.fields:[]).filter(f=>vals&&vals[f.id]).map(f=>[String(f.label).slice(0,40),vals[f.id]]))};
+    const line={pid:'',price:Number(pr)>0?Number(pr):null,name:((mode==='einv'?'💌 🌐 دعوة إلكترونية · ':'💌 ')+c.type+(c.code?' — '+c.code:'')).slice(0,120),mode:mode==='einv'?'einv':'file',code:c.code||'',qty:1,total:0,cid:c.id,vals:vals||{},...(pkg?{pkg:String(pkg).slice(0,80)}:{}),lv:Object.fromEntries((Array.isArray(c.fields)?c.fields:[]).filter(f=>vals&&vals[f.id]).map(f=>[String(f.label).slice(0,40),vals[f.id]]))};
     const note=[det?(vals&&Object.keys(vals).length?det.replace(/\n/g,' — '):'التفاصيل: '+det):'',nt?'ملاحظات: '+nt:'',pr!=null?'سعر البطاقة: '+fmtS(pr)+S:''].filter(Boolean).join(' — ').slice(0,900);
     const o={no,name:'عميل البطاقات',phone:'',address:'',note,lines:[line],items:{},sub:0,total:0,pay:'sham',status:'new',created:Date.now()};
     try{ await ref.set(o); }catch(e){ if(!/permission/i.test(String(e&&(e.code||e.message))))throw e; delete o.pay; o.note=('الدفع: شام كاش — '+o.note).slice(0,900); await ref.set(o); }
