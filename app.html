@@ -352,6 +352,10 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .cdhead h2{margin:0;font-size:18px;color:var(--brand);flex:1 1 auto;min-width:0}
 .cdhead a,.cdhead button{flex:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.cdsecbar{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:10px;background:var(--bg,#fbf8f3);padding:10px 0 10px;margin:-4px 0 8px;border-bottom:1px solid var(--line)}
+.cdsecbar button{height:42px;border-radius:21px;border:1px solid var(--line);background:#fff;color:var(--brand);font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer;flex:none}
+.cdsecbar b{font-size:19px;color:var(--brand)}.cdsecbar small{color:var(--muted);font-size:12px;margin-right:auto}
+#cardsView.home .cdtabs{grid-template-columns:repeat(2,1fr)}#cardsView.home .cdtabs button{min-height:86px;font-size:15px}
 .cdtabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;margin:0 0 14px}
 .cdtabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;line-height:1.3;text-align:center}
 .cdtabs .cti{width:22px;height:22px;flex:none;color:#b08a3e}.cdtabs button.on .cti{color:#f3d58a}
@@ -634,6 +638,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <div class="cdhero" id="cdHero" hidden></div>
   <div class="cdprices" id="cdPrices" hidden></div>
   <div class="cdtabs" id="cdTabs"></div>
+  <div class="cdsecbar" id="cdSecBar" hidden><button type="button" id="cdBack">‹ رجوع للرئيسية</button><b id="cdSecT"></b><small id="cdSecN"></small></div>
   <div class="cdfilt" id="cdFilt" hidden></div>
   <div class="cdpick" id="cdPick" hidden></div>
   <div class="cdgrid" id="cdGrid"></div>
@@ -3564,7 +3569,7 @@ const ENV_FL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABdCAYAAABafGNL
 const envHTML=()=>`<div class="env"><div class="bk" style="background-image:url(${ENV_WM}),linear-gradient(160deg,#fbf8f1,#f3eee3)"><img class="lg" src="${LOGO}" alt=""></div><div class="fl" style="background-image:url(${ENV_WM}),linear-gradient(#f6f1e6,#ece5d6)"></div><div class="sl"><img src="${ENV_FL}" alt=""></div></div>`;
 // ======================= cards: extras (look, gallery, filters, favourites, hero, badges) =======================
 const CARD_COLORS=['ذهبي','وردي','أبيض','كحلي','أخضر','بنفسجي','أسود','فضي'], CARD_STYLES=['كلاسيكي','عصري','إسلامي','زهور','فاخر','بسيط'];
-let CDCOL='', CDSTY='', CDFAV=false, CDPICKS=null, CDCFG=null, CFGAL=[], CFGAL0=0, CFTAGS={colors:[],styles:[]};
+let CDSEC=false, CDCOL='', CDSTY='', CDFAV=false, CDPICKS=null, CDCFG=null, CFGAL=[], CFGAL0=0, CFTAGS={colors:[],styles:[]};
 try{ const m=(location.search+'&'+location.hash).match(/[?&#]f=([A-Za-z0-9_,]+)/); if(m) CDPICKS=m[1].split(',').filter(Boolean).slice(0,30); }catch(e){}
 const cfavGet=()=>{ try{ return JSON.parse(localStorage.getItem('rz_cfav')||'[]')||[]; }catch(e){ return []; } };
 const cfavSet=a=>{ try{ localStorage.setItem('rz_cfav',JSON.stringify(a.slice(0,60))); }catch(e){} };
@@ -3656,16 +3661,23 @@ function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
   $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
   renderHero(own); renderPrices(); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
   const pickMode=!!CDPICKS||CDFAV; $('cdTabs').style.opacity=pickMode?.45:1;
-  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="${t===CDTAB&&!pickMode?'on':''}">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
+  $('cdTabs').innerHTML=CARD_TYPES.map(t=>{ const n=CARDS.filter(c=>c.type===t).length; return `<button type="button" data-ct="${esc(t)}" class="">${ctIcon(t)}<span>${esc(t)}${own?`<small>${n} تصميم</small>`:''}</span></button>`; }).join('');
   $('cdPick').hidden=!pickMode; if(pickMode) $('cdPick').innerHTML=CDPICKS?'<span>💌 تصاميم مختارة لك</span><button type="button">عرض كل التصاميم</button>':'<span>♡ تصاميمك المفضلة</span><button type="button">رجوع للأقسام</button>';
   renderFilters();
-  const L=cardsListFor(own), fav=cfavGet(), top=topOrdered();
+  const inSec=CDSEC||pickMode; $('cardsView').classList.toggle('home',!inSec);
+  $('cdSecBar').hidden=!inSec; $('cdTabs').hidden=inSec; $('cdHero').hidden=true; if($('cdPrices')) $('cdPrices').style.display=inSec?'none':'';
+  if(inSec){ $('cdSecT').textContent=CDFAV?'♡ المفضلة':(CDPICKS?'💌 تصاميم مختارة لك':CDTAB); $('cdPick').hidden=true; } else { $('cdFilt').hidden=true; }
+  const L=inSec?cardsListFor(own):[], fav=cfavGet(), top=topOrdered(); if(inSec) $('cdSecN').textContent=L.length+' تصميم';
   $('cdGrid').innerHTML=L.map((c,k)=>`<button type="button" class="cdcard" data-cd="${c.id}" style="animation-delay:${Math.min(k,12)*45}ms"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}
     <div class="bdg">${c.featured?'<span>⭐ مميز</span>':''}${top.includes(c.id)?'<span>🔥 الأكثر طلباً</span>':''}${isNewCard(c)?'<span>✨ جديد</span>':''}${c.vid?'<span class="vd">▶ فيديو</span>':''}${c.gal?'<span class="vd">🖼️ '+(c.gal+1)+'</span>':''}</div>
     ${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':`<span class="fav" data-fav="1" role="button">${fav.includes(c.id)?'♥':'♡'}</span>`}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
-  $('cdEmpty').hidden=L.length>0; $('cdEmpty').textContent=CDFAV?'لم تضيفي تصاميم للمفضلة بعد — اضغطي ♡ على أي تصميم.':(own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم هنا حالياً، تواصلي معنا لطلب تصميم خاص 🌸');
+  $('cdEmpty').hidden=!inSec||L.length>0; $('cdEmpty').textContent=CDFAV?'لم تضيفي تصاميم للمفضلة بعد — اضغطي ♡ على أي تصميم.':(own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم هنا حالياً، تواصلي معنا لطلب تصميم خاص 🌸');
 }
-$('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; renderCards(); };
+function cdOpenSec(){ if(!CDSEC){ CDSEC=true; try{ history.pushState({cdsec:1},''); }catch(e){} } renderCards(); window.scrollTo(0,0); }
+function cdHome(){ CDSEC=false; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; renderCards(); window.scrollTo(0,0); }
+$('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; cdOpenSec(); };
+$('cdBack').onclick=()=>{ if(history.state&&history.state.cdsec){ try{ history.back(); return; }catch(e){} } cdHome(); };
+window.addEventListener('popstate',()=>{ if(CDSEC||CDFAV||CDPICKS){ if($('cdWrap')&&$('cdWrap').classList.contains('open')) return; cdHome(); } });
 $('cdGrid').onclick=e=>{ const b=e.target.closest('[data-cd]'); if(!b)return; const c=CARDS.find(x=>x.id===b.dataset.cd); if(!c)return; if(cardOwner()&&e.target.closest('[data-igp]')){ e.stopPropagation(); cardIgPost(c); return; }
   if(!cardOwner()&&e.target.closest('[data-fav]')){ e.stopPropagation(); let f=cfavGet(); f=f.includes(c.id)?f.filter(x=>x!==c.id):[c.id,...f]; cfavSet(f); if(!f.includes(c.id)&&CDFAV){ renderCards(); return; } e.target.closest('[data-fav]').textContent=f.includes(c.id)?'♥':'♡'; $('cdTools').innerHTML=cardsToolsHTML(false); $('cdTools').hidden=!$('cdTools').innerHTML; custMenuSync(); toast(f.includes(c.id)?'أُضيف للمفضلة ♥':'أُزيل من المفضلة'); return; } if(cardOwner()) openCardForm(c); else openCardOrder(c); };
 // ---------- Instagram post from a design ----------
