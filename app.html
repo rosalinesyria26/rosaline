@@ -4840,6 +4840,16 @@ render();
 })();
 
 ;(function(){ const _r=renderOrdDet; renderOrdDet=function(){ _r.apply(this,arguments); try{ ordLockApply(); setTimeout(ordLockApply,0); setTimeout(ordLockApply,500); }catch(e){ console.warn(e); } }; })();
+
+// ---------- lists (day / month / year / time) open only on a deliberate tap, never while scrolling ----------
+;(function(){ let sx=0,sy=0,mv=false,tgt=null,lastScroll=0;
+  const pick=el=>el&&el.closest&&el.closest('select,input[type=date],input[type=time],input[type=month],input[type=datetime-local]');
+  document.addEventListener('scroll',()=>{ lastScroll=Date.now(); },true);
+  document.addEventListener('touchstart',e=>{ tgt=pick(e.target); if(!tgt)return; const t=e.touches[0]; sx=t.clientX; sy=t.clientY; mv=(Date.now()-lastScroll)<400; },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{ if(!tgt)return; const t=e.touches[0]; if(Math.abs(t.clientX-sx)>8||Math.abs(t.clientY-sy)>8) mv=true; },{capture:true,passive:true});
+  document.addEventListener('touchend',e=>{ if(!tgt)return; if(mv||(Date.now()-lastScroll)<150){ e.preventDefault(); try{ tgt.blur(); }catch(_){} } tgt=null; },{capture:true,passive:false});
+  document.addEventListener('touchcancel',()=>{ tgt=null; },{capture:true,passive:true});
+})();
 </script>
 </body>
 </html>
