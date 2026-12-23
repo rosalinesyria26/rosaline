@@ -354,6 +354,19 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdsecbar{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:10px;background:var(--bg,#fbf8f3);padding:10px 0 10px;margin:-4px 0 8px;border-bottom:1px solid var(--line)}
 .cdsecbar button{height:42px;border-radius:21px;border:1px solid var(--line);background:#fff;color:var(--brand);font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer;flex:none}
 .cdsecbar b{font-size:19px;color:var(--brand)}.cdsecbar small{color:var(--muted);font-size:12px;margin-right:auto}
+html.cdfit,html.cdfit body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.cdfit #cardsView{position:fixed;left:0;right:0;top:var(--cdtop,110px);bottom:0;display:flex;flex-direction:column;padding:6px 12px calc(10px + env(safe-area-inset-bottom));margin:0 auto;max-width:900px;overflow:hidden;touch-action:manipulation;box-sizing:border-box}
+html.cdfit .cdhead{flex:none;margin:0 0 6px}html.cdfit .cdhead h2{font-size:clamp(15px,4.6vw,20px);margin:0}
+html.cdfit .cdhero{flex:1 1 0;min-height:84px;margin:0 0 8px;display:flex}
+html.cdfit .cdhero .trk{flex:1;min-height:0}
+html.cdfit .cdhero .sl{height:100%;padding:clamp(6px,2vh,16px)}
+html.cdfit .cdhero .sl img{height:100%;width:auto;max-width:40%;max-height:min(100%,calc(min(40vw,360px) * 4 / 3));aspect-ratio:3/4;object-fit:cover}
+html.cdfit #rzVer{display:none}
+html.cdfit .cdprices{flex:none;margin:0 0 8px}
+html.cdfit .cdtabs{flex:0 1 calc(var(--cdrows,4) * 52px + (var(--cdrows,4) - 1) * 8px);min-height:0;margin:0;grid-template-rows:repeat(var(--cdrows,4),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+html.cdfit .cdtabs button{min-height:0;height:100%;max-height:56px;padding:4px 5px;font-size:clamp(11px,3.3vw,13.5px)}
+html.cdfit .cdtabs .cti{width:clamp(16px,4.6vw,22px);height:clamp(16px,4.6vw,22px)}
+html.cdfit .cdremind,html.cdfit .cdtools{display:none!important}
 .cdtabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;margin:0 0 14px}
 .cdtabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;line-height:1.3;text-align:center}
 .cdtabs .cti{width:22px;height:22px;flex:none;color:#b08a3e}.cdtabs button.on .cti{color:#f3d58a}
@@ -3665,12 +3678,19 @@ function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
   const inSec=CDSEC||pickMode; $('cardsView').classList.toggle('home',!inSec);
   $('cdSecBar').hidden=!inSec; $('cdTabs').hidden=inSec; if(inSec) $('cdHero').hidden=true; if($('cdPrices')) $('cdPrices').style.display=inSec?'none':'';
   if(inSec){ $('cdSecT').textContent=CDFAV?'♡ المفضلة':(CDPICKS?'💌 تصاميم مختارة لك':CDTAB); $('cdPick').hidden=true; } else { $('cdFilt').hidden=true; }
+  try{ cdFit(!inSec&&!own); }catch(e){}
   const L=inSec?cardsListFor(own):[], fav=cfavGet(), top=topOrdered(); if(inSec) $('cdSecN').textContent=L.length+' تصميم';
   $('cdGrid').innerHTML=L.map((c,k)=>`<button type="button" class="cdcard" data-cd="${c.id}" style="animation-delay:${Math.min(k,12)*45}ms"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}
     <div class="bdg">${c.featured?'<span>⭐ مميز</span>':''}${top.includes(c.id)?'<span>🔥 الأكثر طلباً</span>':''}${isNewCard(c)?'<span>✨ جديد</span>':''}${c.vid?'<span class="vd">▶ فيديو</span>':''}${c.gal?'<span class="vd">🖼️ '+(c.gal+1)+'</span>':''}</div>
     ${own?'<span class="igp" data-igp="1" role="button">📸 بوست إنستغرام</span>':`<span class="fav" data-fav="1" role="button">${fav.includes(c.id)?'♥':'♡'}</span>`}</div>${own?'<span class="ed">✏️ تعديل</span>':''}${c.code?`<div class="tx" style="text-align:center"><div class="nm" dir="ltr">${esc(c.code)}</div></div>`:''}</button>`).join('');
   $('cdEmpty').hidden=!inSec||L.length>0; $('cdEmpty').textContent=CDFAV?'لم تضيفي تصاميم للمفضلة بعد — اضغطي ♡ على أي تصميم.':(own?'لا توجد تصاميم في «'+CDTAB+'» بعد — اضغط «➕ إضافة تصميم».':'لا توجد تصاميم هنا حالياً، تواصلي معنا لطلب تصميم خاص 🌸');
 }
+// the cards home always fits the screen exactly: nothing to scroll, nothing moves when dragged
+function cdFit(on){ const H=document.documentElement; if(!on||$('cardsView').hidden){ H.classList.remove('cdfit'); return; }
+  H.classList.remove('cdfit'); window.scrollTo(0,0); const top=Math.max(0,Math.round($('cardsView').getBoundingClientRect().top));
+  H.style.setProperty('--cdtop',top+'px'); H.style.setProperty('--cdrows',Math.ceil(($('cdTabs').children.length||1)/3)); H.classList.add('cdfit'); }
+window.addEventListener('resize',()=>{ if(document.documentElement.classList.contains('cdfit')) cdFit(true); });
+new MutationObserver(()=>{ if($('cardsView').hidden) document.documentElement.classList.remove('cdfit'); }).observe($('cardsView'),{attributes:true,attributeFilter:['hidden']});
 function cdOpenSec(){ if(!CDSEC){ CDSEC=true; try{ history.pushState({cdsec:1},''); }catch(e){} } renderCards(); window.scrollTo(0,0); }
 function cdHome(){ CDSEC=false; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; renderCards(); window.scrollTo(0,0); }
 $('cdTabs').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(!b)return; CDTAB=b.dataset.ct; CDFAV=false; CDPICKS=null; CDCOL=CDSTY=''; cdOpenSec(); };
@@ -4327,7 +4347,7 @@ render();
   const showLogin=()=>{ L.classList.add('open'); setTimeout(()=>document.getElementById('fbEmail').focus(),50); };
   const wantAdmin=()=>/admin/.test(location.hash)||/(^|[?&])admin/.test(location.search);
   FB.authReady.then(u=>{ if(!u&&wantAdmin()) showLogin(); });
-  { const v=document.createElement('div'); v.textContent='إصدار '+window.FB_VER; v.style.cssText='text-align:center;font-size:11px;color:#9aa7b2;padding:18px 0 90px'; document.body.appendChild(v); }
+  { const v=document.createElement('div'); v.id='rzVer'; v.textContent='إصدار '+window.FB_VER; v.style.cssText='text-align:center;font-size:11px;color:#9aa7b2;padding:18px 0 90px'; document.body.appendChild(v); }
   window.addEventListener('hashchange',()=>{ if(/admin/.test(location.hash)&&!FB.auth.currentUser) showLogin(); });
   document.getElementById('fbCancel').onclick=()=>{ L.classList.remove('open'); history.replaceState(null,'',location.pathname); };
   document.getElementById('fbLoginF').onsubmit=async e=>{ e.preventDefault(); const b=document.getElementById('fbGo'), er=document.getElementById('fbErr');
