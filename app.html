@@ -292,14 +292,13 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 @keyframes cardUp{from{transform:translateY(30%) scale(.92);opacity:.2}to{transform:none;opacity:1}}
 .envwrap .gal>div{flex:0 0 100%;scroll-snap-align:center}.envwrap .gal img.big,.envwrap .gal video.big{width:100%;display:block;border-radius:14px}
 .galdots{display:flex;justify-content:center;gap:5px;margin-top:6px}.galdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.galdots i.on{background:var(--gold);width:16px;border-radius:3px}
-.cdprices{margin:6px 0 14px}.cdprices .pr3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.cdprices .pc{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 6px 12px;text-align:center;box-shadow:0 4px 14px rgba(122,90,30,.06)}
-.cdprices .pc i{font-style:normal;font-size:24px;display:block}.cdprices .pc b{display:block;font-size:13.5px;margin:4px 0 6px;color:var(--ink)}
-.cdprices .pc .v{font-size:19px;font-weight:800;color:var(--brand)}.cdprices .pc .v small{font-size:11px;font-weight:600;color:var(--muted)}
-.cdprices .pc.lux{background:linear-gradient(160deg,#0e5479,#083a55);border-color:#e2c48c;box-shadow:0 8px 22px rgba(9,67,99,.28)}
-.cdprices .pc.lux b,.cdprices .pc.lux .v{color:#f6e3b4}.cdprices .pc.lux .v small{color:#e2c48c}
+.cdprices{margin:2px 0 12px}.cdprices .pr3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cdprices .pc{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:9px 4px 7px;text-align:center;box-shadow:0 4px 14px rgba(122,90,30,.06)}
+.cdprices .pc i{font-style:normal;font-size:15px;margin-left:4px}.cdprices .pc b{display:block;font-size:12.5px;margin:0 0 2px;color:var(--ink);white-space:nowrap}
+.cdprices .pc .v{font-size:17px;font-weight:800;color:var(--brand)}.cdprices .pc .v small{font-size:11px;font-weight:600;color:var(--muted)}
+.cdprices .pc.lux{border-color:#e2c48c}
 .cdprices .pc .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#e2c48c,#c9a45c);color:#3b2a08;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;box-shadow:0 3px 8px rgba(122,90,30,.3)}
-.cdprices .pn{text-align:center;font-size:12.5px;color:var(--muted);margin-top:9px}.cdprices .pn b{color:var(--brand)}
+.cdprices .pn{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}.cdprices .pn b{color:var(--brand)}
 .cdpkgs .mp{float:left;font-weight:800;color:var(--brand)}
 .cdpkgs{display:grid;gap:8px;margin-top:6px}.cdpkgs label{display:flex!important;gap:10px;align-items:flex-start;margin:0!important;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)!important;cursor:pointer}
 .cdpkgs label.on{border-color:var(--gold);background:#fdf7ea}.cdpkgs input{width:auto!important;margin-top:4px}.cdpkgs b{display:block}.cdpkgs small{color:var(--muted)}
@@ -355,7 +354,6 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 .cdsecbar{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:10px;background:var(--bg,#fbf8f3);padding:10px 0 10px;margin:-4px 0 8px;border-bottom:1px solid var(--line)}
 .cdsecbar button{height:42px;border-radius:21px;border:1px solid var(--line);background:#fff;color:var(--brand);font:inherit;font-weight:700;font-size:14px;padding:0 16px;cursor:pointer;flex:none}
 .cdsecbar b{font-size:19px;color:var(--brand)}.cdsecbar small{color:var(--muted);font-size:12px;margin-right:auto}
-#cardsView.home .cdtabs{grid-template-columns:repeat(2,1fr)}#cardsView.home .cdtabs button{min-height:86px;font-size:15px}
 .cdtabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;margin:0 0 14px}
 .cdtabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;line-height:1.3;text-align:center}
 .cdtabs .cti{width:22px;height:22px;flex:none;color:#b08a3e}.cdtabs button.on .cti{color:#f3d58a}
@@ -3579,7 +3577,7 @@ const CPR_DEF={img:200,vid:300,einv:500};
 function cardPrices(){ const p=(CDCFG&&CDCFG.prices)||{}; const n=(v,d)=>{ const x=Number(v); return x>0?x:d; }; return {img:n(p.img,CPR_DEF.img),vid:n(p.vid,CPR_DEF.vid),einv:n(p.einv,CPR_DEF.einv)}; }
 function priceForMode(c,mode){ const P=cardPrices(); return mode==='einv'?P.einv:(c&&c.vid?P.vid:P.img); }
 function renderPrices(){ const box=$('cdPrices'); if(!box)return; cardCfg().then(()=>{ const P=cardPrices();
-  box.innerHTML=`<div class="pr3"><div class="pc"><i>🖼️</i><b>تصميم صورة</b><div class="v">${fmtS(P.img)}<small>${S}</small></div></div><div class="pc"><i>🎬</i><b>تصميم فيديو</b><div class="v">${fmtS(P.vid)}<small>${S}</small></div></div><div class="pc lux"><span class="tag">✨ الأكثر فخامة</span><i>🌐</i><b>دعوة إلكترونية</b><div class="v">${fmtS(P.einv)}<small>${S}</small></div></div></div><div class="pn">💳 <b>الدفع بعد استلام التصميم</b></div>`; box.hidden=false; }); }
+  box.innerHTML=`<div class="pr3"><div class="pc"><b><i>🖼️</i>تصميم صورة</b><div class="v">${fmtS(P.img)}<small>${S}</small></div></div><div class="pc"><b><i>🎬</i>تصميم فيديو</b><div class="v">${fmtS(P.vid)}<small>${S}</small></div></div><div class="pc lux"><span class="tag">✨ الأكثر فخامة</span><b><i>🌐</i>دعوة إلكترونية</b><div class="v">${fmtS(P.einv)}<small>${S}</small></div></div></div><div class="pn">💳 <b>الدفع بعد استلام التصميم</b></div>`; box.hidden=false; }); }
 async function openCardPrices(){ CDCFG=null; await cardCfg(); const P=cardPrices();
   cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">🏷️ أسعار البطاقات والدعوات</h3><div class="meta">تظهر للعملاء أعلى صفحة البطاقات، وتُحسب تلقائياً في كل طلب حسب النوع الذي تختاره العميلة.</div>
     <label>🖼️ تصميم صورة (${S.trim()})</label><input id="cpImg" type="number" inputmode="numeric" min="0" value="${P.img}">
@@ -3665,7 +3663,7 @@ function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
   $('cdPick').hidden=!pickMode; if(pickMode) $('cdPick').innerHTML=CDPICKS?'<span>💌 تصاميم مختارة لك</span><button type="button">عرض كل التصاميم</button>':'<span>♡ تصاميمك المفضلة</span><button type="button">رجوع للأقسام</button>';
   renderFilters();
   const inSec=CDSEC||pickMode; $('cardsView').classList.toggle('home',!inSec);
-  $('cdSecBar').hidden=!inSec; $('cdTabs').hidden=inSec; $('cdHero').hidden=true; if($('cdPrices')) $('cdPrices').style.display=inSec?'none':'';
+  $('cdSecBar').hidden=!inSec; $('cdTabs').hidden=inSec; if(inSec) $('cdHero').hidden=true; if($('cdPrices')) $('cdPrices').style.display=inSec?'none':'';
   if(inSec){ $('cdSecT').textContent=CDFAV?'♡ المفضلة':(CDPICKS?'💌 تصاميم مختارة لك':CDTAB); $('cdPick').hidden=true; } else { $('cdFilt').hidden=true; }
   const L=inSec?cardsListFor(own):[], fav=cfavGet(), top=topOrdered(); if(inSec) $('cdSecN').textContent=L.length+' تصميم';
   $('cdGrid').innerHTML=L.map((c,k)=>`<button type="button" class="cdcard" data-cd="${c.id}" style="animation-delay:${Math.min(k,12)*45}ms"><div class="ph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.photo?'':'بدون صورة'}
