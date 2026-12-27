@@ -326,6 +326,14 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #rzSplash img{width:170px;mix-blend-mode:multiply;animation:spIn 1s ease both}#rzSplash div{color:var(--brand);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
 @keyframes spIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 /* digital invitation page */
+#ivQ{position:fixed;inset:0;z-index:70;background:rgba(9,30,45,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#ivQ .qcard{width:100%;max-width:420px;background:#fffdf9;border-radius:24px;padding:20px 18px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px;text-align:center}
+#ivQ .qh{display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;color:#094363}#ivQ .qic{font-size:26px}
+#ivQ input,#ivQ select,#ivQ textarea{width:100%;box-sizing:border-box;border:1px solid #e5dccd;border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;background:#fff;text-align:right}
+#ivQ .ivqb{display:block;border:0;border-radius:16px;padding:14px;font:inherit;font-size:16px;font-weight:700;text-decoration:none;background:#094363;color:#fff}
+#ivQ .ivqg{background:#1f8a4c}#ivQ .qlink{border:0;background:none;color:#8a7650;font:inherit;font-size:14px;padding:8px;text-decoration:underline}
+#ivQ .qok{display:flex;flex-direction:column;gap:4px;color:#094363}#ivQ .qok i{font-style:normal;font-size:46px}#ivQ .qok b{font-size:21px}#ivQ .qok span{color:#8a7650;font-size:14px}
+#ivQ .qinfo{background:#f6efe2;border-radius:16px;padding:12px;font-size:16px;line-height:1.9;color:#4a3d28}
 #ivPage{position:fixed;inset:0;z-index:80;overflow:auto;background:radial-gradient(circle at 50% 0,#ffffff,#f8f6f2);color:#3d2f1d;text-align:center}
 #ivPage .in{max-width:480px;margin:0 auto;padding:22px 18px 40px}
 #ivPage h1{font-family:"Aref Ruqaa","El Messiri",serif;font-size:40px;margin:14px 0 4px;color:#7a5a1e;line-height:1.3}
@@ -4047,6 +4055,11 @@ window.myExtra=async(el,x,id)=>{ const isCard=(x.lines||[]).some(l=>/^💌/.test
 
 // ======================= digital invitation + RSVP =======================
 const invLink=id=>'https://rosalinesyria26.github.io/rosaline/app.html?inv='+id;
+async function invShareText(id,d){ let w=''; try{ const c=await cardCfg(); w=(c&&c.wurl)||''; }catch(e){}
+  const L=r=>w?w.replace(/\/+$/,'')+'/i/'+id+'?r='+r:invLink(id)+'&r='+r;
+  const info=[d.dateText?'📅 '+d.dateText:'',d.hall?'📍 '+d.hall:''].filter(Boolean).join('  ·  ');
+  return ('💌 *'+(d.title||'دعوة')+'*'+(d.sub?'\n'+d.sub:'')+(info?'\n'+info:'')+'\n\n✅ *تأكيد الحضور*\n'+L('yes')+'\n\n❎ *الاعتذار عن الحضور*\n'+L('no')); }
+async function wurlSync(){ try{ const st=await cvSettings(); if(!st||!st.url||!CDB)return; const c=await cardCfg(); if(c.wurl!==st.url){ await CDB.doc('appowner/cardcfg').set({kind:'cfg',wurl:st.url},{merge:true}); CDCFG={...(CDCFG||{}),wurl:st.url}; } }catch(e){} }
 async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), c=l&&lineCard(l), v=l?{...(l.vals||{}),...lineVals(o,l,c)}:{}; let cur={};
   if(o.inv){ try{ const d=await CDB.doc('invites/'+o.inv).get(); if(d.exists) cur=d.data(); }catch(e){} }
   let img=cur.img||(c&&c.photo)||'';
@@ -4063,8 +4076,8 @@ async function openInviteEditor(o){ const l=(o.lines||[]).find(q=>lineCard(q)), 
   $('ivPick').onclick=async()=>{ const u=await pickImage(1300); if(u){ img=u; $('ivImg').src=u; } };
   $('ivSave').onclick=async()=>{ const id=o.inv||(Date.now().toString(36)+Math.random().toString(36).slice(2,8)); const d={title:$('ivT').value.trim().slice(0,80),sub:$('ivS').value.trim().slice(0,120),dateText:$('ivD').value.trim().slice(0,80),at:$('ivAt').value,hall:$('ivH').value.trim().slice(0,80),map:$('ivM').value.trim().slice(0,400),rsvp:$('ivR').checked,img,order:o.no||'',created:cur.created||Date.now(),updated:Date.now()};
     try{ await CDB.doc('invites/'+id).set(d); if(!o.inv){ o.inv=id; await ordCol.doc(o.id).update({inv:id}); } INVLIST=null;
-      const link=invLink(id); $('ivOut').innerHTML=`<div style="margin-top:10px;padding:10px;border-radius:12px;background:#e6f4ec"><b>✅ جاهزة</b><div dir="ltr" style="word-break:break-all;font-size:12px;margin:6px 0">${esc(link)}</div><div style="display:flex;gap:6px"><button type="button" class="go" id="ivCp" style="margin:0;padding:10px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent('💌 دعوتكم الرقمية: '+link)}" target="_blank" style="margin:0;padding:10px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 إرسال</a></div></div>`;
-      $('ivCp').onclick=async()=>{ if(await copyText(link)) toast('نُسخ الرابط ✓'); }; if(o.pubId) pubUpd(o,{msg:'دعوتك الرقمية جاهزة 💌 '+link,msgAt:Date.now()}); renderOrdDet(); }catch(e){ console.warn(e); toast('تعذّر الحفظ — تأكد من تحديث قواعد Firebase'); } }; }
+      await wurlSync(); const link=invLink(id), wtxt=await invShareText(id,d); $('ivOut').innerHTML=`<div style="margin-top:10px;padding:10px;border-radius:12px;background:#e6f4ec"><b>✅ جاهزة</b><div dir="ltr" style="word-break:break-all;font-size:12px;margin:6px 0">${esc(link)}</div><div style="display:flex;gap:6px"><button type="button" class="go" id="ivCp" style="margin:0;padding:10px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent(wtxt)}" target="_blank" style="margin:0;padding:10px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 إرسال الدعوة للضيوف</a></div><div class="meta" style="margin-top:6px">رسالة الواتساب: صورة الدعوة مع التفاصيل، وتحتها ✅ تأكيد الحضور و❎ الاعتذار.</div></div>`;
+      $('ivCp').onclick=async()=>{ if(await copyText(wtxt)) toast('نُسخت رسالة الدعوة ✓'); }; if(o.pubId) pubUpd(o,{msg:'دعوتك الرقمية جاهزة 💌 '+link,invMsg:wtxt,msgAt:Date.now()}); renderOrdDet(); }catch(e){ console.warn(e); toast('تعذّر الحفظ — تأكد من تحديث قواعد Firebase'); } }; }
 // ---------- the event owner's own attendance list (private link with a secret key) ----------
 const hostLink=(id,hk)=>'https://rosalinesyria26.github.io/rosaline/app.html?inv='+id+'&host='+hk;
 async function hostKey(o){ if(o.invHk) return o.invHk; const hk=Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
@@ -4115,10 +4128,32 @@ async function openInvite(id){ const v=$('ivPage'); v.hidden=false; document.bod
     ${d.rsvp!==false?`<div class="rsvp" id="ivR">${done?`<div style="text-align:center;font-weight:700;color:#094363">${done==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`:`<b>هل ستشاركوننا الفرحة؟</b><input id="rvN" placeholder="الاسم"><select id="rvC">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} ${n===1?'شخص':'أشخاص'}</option>`).join('')}</select><textarea id="rvM" placeholder="كلمة للعروسين (اختياري)" style="min-height:60px"></textarea><div class="yn"><button type="button" data-rv="yes" style="background:#094363;color:#fff">✅ سأحضر</button><button type="button" data-rv="no" style="background:#f1e6d3;color:#6d5b3e">🙏 أعتذر</button></div>`}</div>`:''}
     <div class="foot">صُممت بحب من <a href="${CARDS_LINK}">روزالين 💌</a> — صمّمي دعوتك الآن</div></div>`;
   if($('ivCd')){ const tick=()=>{ const ms=at-new Date(); if(ms<=0){ $('ivCd')&&($('ivCd').innerHTML='<div><b>🎉</b><span>اليوم</span></div>'); return; } const dd=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s2=Math.floor(ms%6e4/1e3); if($('ivCd')) $('ivCd').innerHTML=`<div><b>${dd}</b><span>يوم</span></div><div><b>${h}</b><span>ساعة</span></div><div><b>${m}</b><span>دقيقة</span></div><div><b>${s2}</b><span>ثانية</span></div>`; }; tick(); setInterval(tick,1000); }
-  $('ivShare').onclick=async()=>{ const t='💌 '+(d.title||'')+' '+(d.sub||'')+'\n'+location.href; if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
+  $('ivShare').onclick=async()=>{ const t=await invShareText(id,d); if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e&&e.name==='AbortError')return; } } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); };
   if($('ivR')) $('ivR').onclick=async e=>{ const b=e.target.closest('[data-rv]'); if(!b)return; const n=$('rvN').value.trim(); if(!n){ toast('اكتب الاسم'); $('rvN').focus(); return; } b.disabled=true;
     try{ await CDB.collection('invites/'+id+'/rsvp').doc().set({name:n.slice(0,60),count:b.dataset.rv==='yes'?Number($('rvC').value):0,status:b.dataset.rv,note:$('rvM').value.trim().slice(0,200),created:Date.now()}); try{ localStorage.setItem('rz_rsvp_'+id,b.dataset.rv); }catch(err){}
-      $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#094363">${b.dataset.rv==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`; }catch(err){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } }; }
+      $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#094363">${b.dataset.rv==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`; }catch(err){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } };
+  const rq=(location.search+'&').match(/[?&]r=(yes|no)&/); if(rq&&d.rsvp!==false) invQuick(id,d,rq[1]); }
+function invQuick(id,d,mode){ const old=$('ivQ'); if(old) old.remove(); const at=d.at?new Date(d.at):null;
+  const tm=at&&!isNaN(at)?at.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}):'';
+  const yesDone=()=>`<div class="qok"><i>🎉</i><b>تم تأكيد حضوركم</b><span>بانتظاركم بكل حب</span></div>
+    <div class="qinfo">${d.dateText?`<div>📅 ${esc(d.dateText)}</div>`:''}${tm?`<div>🕰️ الساعة ${esc(tm)}</div>`:''}${d.hall?`<div>📍 ${esc(d.hall)}</div>`:''}</div>
+    ${d.map?`<a class="ivqb" href="${esc(d.map)}" target="_blank" rel="noopener">📍 موقع الحفل على الخريطة</a>`:''}`;
+  const noDone=()=>`<div class="qok"><i>🌸</i><b>وصلت رسالتكم</b><span>شكراً لردّكم، ونتمنى لكم كل الخير</span></div>`;
+  const done=(()=>{ try{ return localStorage.getItem('rz_rsvp_'+id)||''; }catch(e){ return ''; } })();
+  const q=document.createElement('div'); q.id='ivQ'; q.innerHTML=`<div class="qcard">${done==='yes'?yesDone():done==='no'?noDone():mode==='yes'?`
+    <div class="qh"><span class="qic">✅</span><b>تأكيد الحضور</b></div><input id="qN" placeholder="الاسم" autocomplete="name">
+    <select id="qC">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} ${n===1?'شخص':'أشخاص'}</option>`).join('')}</select>
+    <button type="button" class="ivqb ivqg" id="qGo">✅ تأكيد</button>`:`
+    <div class="qh"><span class="qic">❎</span><b>الاعتذار عن الحضور</b></div><input id="qN" placeholder="الاسم" autocomplete="name">
+    <textarea id="qM" rows="3" maxlength="200" placeholder="اكتبوا تهنئتكم أو سبب الاعتذار"></textarea>
+    <button type="button" class="ivqb ivqg" id="qGo">إرسال</button>`}
+    <button type="button" class="qlink" id="qX">عرض الدعوة كاملة</button></div>`;
+  $('ivPage').appendChild(q); $('qX').onclick=()=>q.remove();
+  if($('qGo')) $('qGo').onclick=async()=>{ const n=$('qN').value.trim(); if(!n){ toast('اكتب الاسم'); $('qN').focus(); return; } const b=$('qGo'); b.disabled=true;
+    try{ await CDB.collection('invites/'+id+'/rsvp').doc().set({name:n.slice(0,60),count:mode==='yes'?Number($('qC').value):0,status:mode,note:mode==='no'?$('qM').value.trim().slice(0,200):'',created:Date.now()}); try{ localStorage.setItem('rz_rsvp_'+id,mode); }catch(e){}
+      q.querySelector('.qcard').innerHTML=(mode==='yes'?yesDone():noDone())+'<button type="button" class="qlink" id="qX2">عرض الدعوة كاملة</button>'; $('qX2').onclick=()=>q.remove();
+      if($('ivR')) $('ivR').innerHTML=`<div style="text-align:center;font-weight:700;color:#094363">${mode==='yes'?'🎉 شكراً! سجّلنا حضورك':'🌸 شكراً لردّك، نتمنى لكم الخير'}</div>`;
+    }catch(e){ b.disabled=false; toast('تعذّر الإرسال، حاول مجدداً'); } }; }
 function fmtCal(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00'; }
 // splash for customers
 (function(){ try{ if(window.FBMODE||!window.STOREFILE&&!window.FB_PREVIEW||sessionStorage.getItem('rz_sp')||wantInvite())return; sessionStorage.setItem('rz_sp','1'); const sp=document.createElement('div'); sp.id='rzSplash'; sp.innerHTML=`<img src="${LOGO}" alt="روزالين"><div>${wantCards()?'نصمم لك بطاقات أفراحك بكل جمال وحب':'روزالين ستور'}</div>`; document.body.appendChild(sp); setTimeout(()=>{ sp.style.opacity='0'; setTimeout(()=>sp.remove(),600); },1500); }catch(e){} })();
@@ -4225,7 +4260,7 @@ $('cvUrl').oninput=cvLoginHref; $('cvKey').oninput=cvLoginHref;
 async function cvTest(){ const u=cvBase($('cvUrl').value), k=$('cvKey').value.trim(); if(!u||!k){ $('cvMsg').textContent='اكتب الرابط والمفتاح'; return; } $('cvMsg').textContent='جاري الاختبار…';
   try{ const r=await fetch(u+'/status?key='+encodeURIComponent(k)); const d=await r.json(); $('cvMsg').innerHTML=d.ok?(d.connected?'<b style="color:#1f7a45">✅ الخادم يعمل وحساب Canva مربوط</b>':'<b style="color:#8a5300">⚠️ الخادم يعمل لكن Canva غير مربوط — اضغط «ربط حساب Canva»</b>'):'<b style="color:#b42318">❌ المفتاح غير صحيح</b>'; }
   catch(e){ $('cvMsg').innerHTML='<b style="color:#b42318">❌ تعذّر الوصول إلى الخادم — تحقق من الرابط</b>'; } }
-$('cvSave').onclick=async()=>{ const d={url:cvBase($('cvUrl').value),key:$('cvKey').value.trim(),updated:Date.now()}; try{ await tplRef('_canva').set(d); CVSET=d; toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } cvTest(); try{ const cfg=await cardCfg(); const nd={...cfg,kind:'cfg',pvurl:d.url}; await CDB.doc('appowner/cardcfg').set(nd); CDCFG=nd; PVSYNC=0; pvSyncAll(); }catch(e){ console.warn(e); } };
+$('cvSave').onclick=async()=>{ const d={url:cvBase($('cvUrl').value),key:$('cvKey').value.trim(),updated:Date.now()}; try{ await tplRef('_canva').set(d); CVSET=d; wurlSync(); toast('حُفظ ✓'); }catch(e){ toast('تعذّر الحفظ'); } cvTest(); try{ const cfg=await cardCfg(); const nd={...cfg,kind:'cfg',pvurl:d.url}; await CDB.doc('appowner/cardcfg').set(nd); CDCFG=nd; PVSYNC=0; pvSyncAll(); }catch(e){ console.warn(e); } };
 async function cardAutofill(o,l,c,list){ const st=await cvSettings(), pv=await cardPriv(c);
   if(!st.url||!st.key){ toast('اربط Canva أولاً من زر «⚙️ ربط Canva» في صفحة البطاقات'); return; }
   if(!pv.tid){ toast('أضف «رقم قالب Canva» لهذا التصميم من صفحة البطاقات'); return; }

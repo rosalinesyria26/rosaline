@@ -104,11 +104,36 @@ async function qrAsset(env, text) {
 const okHost = h => /(^|\.)canva(-[a-z]+)?\.com$|amazonaws\.com$|cloudfront\.net$/.test(h);
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
 
+
+// ---------- WhatsApp preview for e-invitations: /i/<id> (card + redirect) and /i/<id>.jpg (the picture) ----------
+const FS = 'https://firestore.googleapis.com/v1/projects/rosalinestore-sy/databases/(default)/documents/invites/';
+const SITE = 'https://rosalinesyria26.github.io/rosaline/app.html';
+const escH = t => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function invDoc(id) { const r = await fetch(FS + id); if (!r.ok) return null; const d = await r.json(); const f = d.fields || {}; const g = k => (f[k] && (f[k].stringValue ?? f[k].integerValue)) || ''; return { title: g('title'), sub: g('sub'), dateText: g('dateText'), hall: g('hall'), img: g('img'), upd: d.updateTime || '' }; }
+async function invite(url, id, pic) {
+  if (!/^[A-Za-z0-9]{6,40}$/.test(id)) return new Response('not found', { status: 404 });
+  const d = await invDoc(id); if (!d) return new Response('not found', { status: 404 });
+  if (pic) { const m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(d.img || ''); if (!m) return new Response('no image', { status: 404 });
+    const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); return new Response(bin, { headers: { 'Content-Type': m[1], 'Cache-Control': 'public, max-age=86400' } }); }
+  const r = url.searchParams.get('r') === 'no' ? 'no' : (url.searchParams.get('r') === 'yes' ? 'yes' : '');
+  const to = SITE + '?inv=' + id + (r ? '&r=' + r : '');
+  const desc = [d.dateText && '📅 ' + d.dateText, d.hall && '📍 ' + d.hall].filter(Boolean).join(' · ') || d.sub || 'دعوة من روزالين';
+  const img = url.origin + '/i/' + id + '.jpg?v=' + encodeURIComponent(d.upd.slice(0, 19));
+  const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escH(d.title || 'دعوة')}</title><meta property="og:type" content="website"><meta property="og:site_name" content="روزالين">
+<meta property="og:title" content="${escH('💌 ' + (d.title || 'دعوة'))}"><meta property="og:description" content="${escH(desc)}">
+<meta property="og:image" content="${escH(img)}"><meta property="og:image:alt" content="${escH(d.title)}"><meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${escH(to)}"></head><body style="font-family:sans-serif;text-align:center;padding:40px">
+<script>location.replace(${JSON.stringify(to)})</script><a href="${escH(to)}">فتح الدعوة 💌</a></body></html>`;
+  return new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     try {
+      { const m = /^\/i\/([A-Za-z0-9]+)(\.jpg)?$/.exec(p); if (m && req.method === 'GET') return await invite(url, m[1], !!m[2]); }
       if (p === '/login') {
         if (url.searchParams.get('key') !== env.APP_KEY) return html('المفتاح غير صحيح', 403);
         const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
