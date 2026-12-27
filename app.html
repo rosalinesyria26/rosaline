@@ -3553,8 +3553,8 @@ function tkFill(one){ const t=$('tkTrack'); if(!t)return;
 function tkSync(){ const one=view==='cards'?TK_CARDS:window.__tkStore; if(one===TKCUR)return; TKCUR=one; tkFill(one); }
 tkSync();
 // ---------- greeting cards & invitations (separate page: ?cards) ----------
-const CARD_TYPES=['دعوة زفاف','تهنئة زواج','دعوة عقد قران','تهنئة عقد قران','دعوة تخرج','تهنئة تخرج','تهنئة مولود','دعوة مناسبة رسمية','تهنئة عيد','تهنئة معايدة'];
-const CARD_ALIAS={'دعوة خطوبة':'دعوة مناسبة رسمية','دعوة مناسبة':'دعوة مناسبة رسمية','تهنئة التخرج':'تهنئة تخرج','تهنئة نجاح':'تهنئة تخرج'};
+const CARD_TYPES=['دعوة زفاف','تهنئة زواج','دعوة عقد قران','تهنئة عقد قران','دعوة تخرج','تهنئة تخرج','تهنئة مولود','دعوة مناسبة رسمية','تهنئة عيد'];
+const CARD_ALIAS={'دعوة خطوبة':'دعوة مناسبة رسمية','دعوة مناسبة':'دعوة مناسبة رسمية','تهنئة التخرج':'تهنئة تخرج','تهنئة نجاح':'تهنئة تخرج','تهنئة معايدة':'تهنئة عيد'};
 const normCT=t=>CARD_ALIAS[t]||(CARD_TYPES.includes(t)?t:'دعوة مناسبة رسمية');
 const CT_ICON={
  'دعوة زفاف':'<circle cx="12" cy="15" r="6"/><path d="M9.5 7.5 12 4.5l2.5 3L12 10z"/>',
@@ -3565,8 +3565,7 @@ const CT_ICON={
  'دعوة عقد قران':'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/><path d="M12 17.2s-2.4-1.4-2.4-2.9a1.3 1.3 0 0 1 2.4-.7 1.3 1.3 0 0 1 2.4.7c0 1.5-2.4 2.9-2.4 2.9z"/>',
  'دعوة تخرج':'<rect x="3" y="10" width="18" height="11" rx="2"/><path d="m3.5 11.5 8.5 5 8.5-5"/><path d="M6 6 12 3.5 18 6l-6 2.5z"/>',
  'دعوة مناسبة رسمية':'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/>',
- 'تهنئة عيد':'<path d="M14.5 4a8 8 0 1 0 6 12.5A6.5 6.5 0 1 1 14.5 4z"/><path d="m18 6 .6 1.3 1.4.2-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.2z"/>',
- 'تهنئة معايدة':'<rect x="4" y="10" width="16" height="10" rx="1.5"/><rect x="3" y="7" width="18" height="3" rx="1"/><path d="M12 7v13M12 7c-1.5-3.5-5.5-3-4 0M12 7c1.5-3.5 5.5-3 4 0"/>'};
+ 'تهنئة عيد':'<path d="M14.5 4a8 8 0 1 0 6 12.5A6.5 6.5 0 1 1 14.5 4z"/><path d="m18 6 .6 1.3 1.4.2-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.2z"/>'};
 const ctIcon=t=>`<svg class="cti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CT_ICON[t]||''}</svg>`;
 let CARDS=[], CDTAB=CARD_TYPES[0], CDB=null, CARDS_OK=false;
 function wantCards(){ try{ return !!window.FORCE_CARDS; }catch(e){ return false; } }
@@ -3859,8 +3858,7 @@ const TYPE_FIELDS={'دعوة زفاف':WED_F,'تهنئة عقد قران':WED_F,
   'دعوة عقد قران':WED_F,
   'دعوة تخرج':['grad','family','major','school','day','date','time','hall','addr','loc','phrase'],
   'دعوة مناسبة رسمية':['occasion','host','day','date','time','hall','addr','loc','phrase'],
-  'تهنئة عيد':['eid','to','from','family','phrase'],
-  'تهنئة معايدة':['occasion','to','from','family','phrase']};
+  'تهنئة عيد':['eid','to','from','family','phrase']};
 const typeFields=t=>TYPE_FIELDS[t]||FIELD_SET.filter(p=>p.k!=='other').map(p=>p.k);
 const tplRef=id=>db.doc('data/users/'+UID+'/meta').collection('cardtpl').doc(id);
 async function cardTpl(c){ if(!c)return ''; if(c.__tpl!==undefined)return c.__tpl; let t=''; try{ if(UID&&db){ const d=await tplRef(c.id).get(); t=d.exists&&d.data().tpl||''; } }catch(e){} c.__tpl=t; return t; }
