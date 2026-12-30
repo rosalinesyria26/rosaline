@@ -3688,9 +3688,9 @@ async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hi
   const rep=(orders||[]).filter(o=>o.pubReply==='change'&&!o.replySeen); if(rep.length) msgs.push(`✏️ ${rep.length} عميل طلب تعديلاً على المسودة: ${rep.map(o=>o.no).join('، ')}`);
   box.hidden=!msgs.length; box.innerHTML=msgs.join('<br>'); }
 // ---------- media page: a private link for the content team to download designs for Instagram ----------
-const MEDIA_LINK='https://rosalinesyria26.github.io/rosaline/cards.html?media=1';
+const MEDIA_LINK='https://rosalinesyria26.github.io/rosaline/media.html';
 let MDOPEN=false, MDTYPE='';
-const wantMedia=()=>/[?&]media=1/.test(location.search)||/(^#|&)media\b/.test(location.hash);
+const wantMedia=()=>!!window.FORCE_MEDIA||/[?&]media=1/.test(location.search)||/(^#|&)media\b/.test(location.hash);
 function mdName(c,ext){ return ('روزالين-'+(c.type||'تصميم')+'-'+(c.code||c.id.slice(-5))).replace(/[\\/:*?"<>|\s]+/g,'-')+'.'+ext; }
 async function mdSave(blob,name){ try{ const f=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(e){ if(e&&e.name==='AbortError')return; }
   const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); toast('✓ تم التحميل'); }
@@ -3702,6 +3702,7 @@ function renderMedia(){ const v=$('mdPage'); if(!v)return; const types=CARD_TYPE
       <div class="mdin"><b>${esc(c.type)}</b>${c.code?`<span dir="ltr">${esc(c.code)}</span>`:''}</div>
       <div class="mdbt">${c.photo?`<button type="button" data-mi="${c.id}">⬇️ الصورة</button>`:''}${c.vid?`<button type="button" data-mv="${c.id}">⬇️ الفيديو</button>`:''}</div></div>`).join('')||'<div style="padding:30px;text-align:center;color:var(--muted)">لا توجد تصاميم</div>'}</div>
     <div class="mdnote">على الآيفون يظهر خيار «حفظ الصورة / حفظ الفيديو» أو المشاركة مباشرة لإنستغرام.</div>`; }
+if(window.FORCE_MEDIA){ document.addEventListener('DOMContentLoaded',()=>{ if(!$('mdPage')){ const v=document.createElement('div'); v.id='mdPage'; v.innerHTML='<div class="mdbar"><b>📥 تصاميم روزالين للنشر</b><small>جاري التحميل…</small></div>'; document.body.appendChild(v); } }); }
 async function openMedia(){ if(MDOPEN)return; MDOPEN=true; try{ localStorage.setItem('rz_me','1'); }catch(e){} let v=$('mdPage'); if(!v){ v=document.createElement('div'); v.id='mdPage'; document.body.appendChild(v); } document.documentElement.classList.remove('cdfit'); document.body.style.overflow='hidden'; renderMedia();
   v.onclick=async e=>{ const ch=e.target.closest('[data-mt]'); if(ch){ MDTYPE=ch.dataset.mt; renderMedia(); v.scrollTo(0,0); return; }
     const bi=e.target.closest('[data-mi]'), bv=e.target.closest('[data-mv]'); const id=(bi||bv)&&(bi||bv).dataset[bi?'mi':'mv']; if(!id)return; const c=CARDS.find(x=>x.id===id); if(!c)return; const b=bi||bv; const t0=b.textContent; b.disabled=true;
