@@ -325,6 +325,17 @@ body.menu .drawer{transform:none} body.menu .drawer-bg{display:block}
 #rzSplash img{width:170px;mix-blend-mode:multiply;animation:spIn 1s ease both}#rzSplash div{color:var(--brand);font-family:"El Messiri",sans-serif;font-size:16px;letter-spacing:1px;animation:spIn 1s .3s ease both}
 @keyframes spIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 /* digital invitation page */
+ #mdPage{position:fixed;inset:0;z-index:75;overflow:auto;background:#fbf8f3;padding:0 12px 30px;-webkit-overflow-scrolling:touch}
+#mdPage .mdbar{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:#fbf8f3;padding:16px 4px 10px;border-bottom:1px solid var(--line)}
+#mdPage .mdbar b{font-size:19px;color:var(--brand)}#mdPage .mdbar small{color:var(--muted)}
+#mdPage .mdchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}#mdPage .mdchips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font:inherit;font-size:13px;color:var(--brand)}
+#mdPage .mdchips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#mdPage .mdgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:700px){#mdPage .mdgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#mdPage .mdit{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+#mdPage .mdph{position:relative;aspect-ratio:3/4;background:#f3ece0 center/cover no-repeat}#mdPage .mdv{position:absolute;top:8px;left:8px;background:rgba(9,67,99,.85);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px}
+#mdPage .mdin{display:flex;justify-content:space-between;gap:6px;padding:8px 10px 4px;font-size:12.5px}#mdPage .mdin span{color:var(--muted)}
+#mdPage .mdbt{display:grid;grid-auto-flow:column;gap:6px;padding:6px 8px 10px}#mdPage .mdbt button{border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:10px 4px}
+#mdPage .mdbt button[data-mv]{background:#b8955a}#mdPage .mdnote{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
 #ivQ{position:fixed;inset:0;z-index:70;background:rgba(9,30,45,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 #ivQ .qcard{width:100%;max-width:420px;background:#fffdf9;border-radius:24px;padding:20px 18px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px;text-align:center}
 #ivQ .qh{display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;color:#094363}#ivQ .qic{font-size:26px}
@@ -856,6 +867,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   <button class="ditem" data-go="backup">💾 نسخة احتياطية</button>
   <button class="ditem" data-go="storefile">📤 ملف المتجر للعملاء</button>
   <button class="ditem" data-go="install">📲 تثبيت التطبيقات على الهاتف</button>
+  <button class="ditem" data-go="media">📥 رابط تحميل التصاميم (لفريق النشر)</button>
 </nav>
 <div id="rateWrap">
   <div class="sheet">
@@ -2963,6 +2975,7 @@ $('drawer').addEventListener('click',e=>{
   if(b.dataset.go==='storefile'){makeStoreFile();return;}
   if(b.dataset.go==='coupons'){openCoupons();return;}
   if(b.dataset.go==='install'){rzInstallSheet(true);return;}
+  if(b.dataset.go==='media'){ cxOpen(`<h3 style="margin:2px 0 8px;color:var(--brand)">📥 رابط تحميل التصاميم</h3><div class="meta">لمن ينشر لك على إنستغرام: يفتح صفحة فيها كل تصاميم البطاقات (صور وفيديو) مع زر تحميل لكل تصميم. لا يرى الطلبات ولا العملاء ولا الحسابات، ولا يستطيع تعديل أي شيء.</div><div dir="ltr" style="word-break:break-all;font-size:12px;margin:10px 0;padding:10px;border-radius:12px;background:#f5efe3">${MEDIA_LINK}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" class="go" id="mdCp" style="margin:0;padding:11px;font-size:13px">📋 نسخ</button><a class="go wa" href="https://wa.me/?text=${encodeURIComponent('📥 رابط تحميل تصاميم روزالين للنشر:\n'+MEDIA_LINK)}" target="_blank" rel="noopener" style="margin:0;padding:11px;font-size:13px;display:block;text-align:center;text-decoration:none">💬 واتساب</a></div>`); $('mdCp').onclick=async()=>{ if(await copyText(MEDIA_LINK)) toast('نُسخ الرابط ✓'); }; return; }
   if(b.dataset.go==='payset'){openPaySettings();return;}
   if(b.dataset.go==='cprices'){ if(window.openCardPrices) openCardPrices(); else toast('متاح في تطبيق الإدارة على GitHub'); return; }
   if(b.dataset.go==='budget'||b.dataset.go==='cards'||b.dataset.go==='expenses'||b.dataset.go==='cash'||b.dataset.go==='customers'||b.dataset.go==='orders'){view=b.dataset.go;render();window.scrollTo(0,0);return;}
@@ -3674,10 +3687,31 @@ async function renderRemind(){ const box=$('cdRemind'); if(!cardOwner()){ box.hi
   if(soon.length) msgs.push(`📅 حفلات خلال أسبوع: ${soon.map(v=>esc(v.title||'')+' ('+new Date(v.at).toLocaleDateString('ar')+')').join('، ')}`);
   const rep=(orders||[]).filter(o=>o.pubReply==='change'&&!o.replySeen); if(rep.length) msgs.push(`✏️ ${rep.length} عميل طلب تعديلاً على المسودة: ${rep.map(o=>o.no).join('، ')}`);
   box.hidden=!msgs.length; box.innerHTML=msgs.join('<br>'); }
+// ---------- media page: a private link for the content team to download designs for Instagram ----------
+const MEDIA_LINK='https://rosalinesyria26.github.io/rosaline/cards.html?media=1';
+let MDOPEN=false, MDTYPE='';
+const wantMedia=()=>/[?&]media=1/.test(location.search)||/(^#|&)media\b/.test(location.hash);
+function mdName(c,ext){ return ('روزالين-'+(c.type||'تصميم')+'-'+(c.code||c.id.slice(-5))).replace(/[\\/:*?"<>|\s]+/g,'-')+'.'+ext; }
+async function mdSave(blob,name){ try{ const f=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(e){ if(e&&e.name==='AbortError')return; }
+  const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); toast('✓ تم التحميل'); }
+function renderMedia(){ const v=$('mdPage'); if(!v)return; const types=CARD_TYPES.filter(t=>CARDS.some(c=>c.type===t&&(c.photo||c.vid)));
+  const L=CARDS.filter(c=>(c.photo||c.vid)&&(!MDTYPE||c.type===MDTYPE));
+  v.innerHTML=`<div class="mdbar"><b>📥 تصاميم روزالين للنشر</b><small>${L.length} تصميم</small></div>
+    <div class="mdchips"><button type="button" data-mt="" class="${MDTYPE?'':'on'}">الكل</button>${types.map(t=>`<button type="button" data-mt="${esc(t)}" class="${MDTYPE===t?'on':''}">${esc(t)}</button>`).join('')}</div>
+    <div class="mdgrid">${L.map(c=>`<div class="mdit"><div class="mdph" style="${c.photo?`background-image:url('${c.photo}')`:''}">${c.vid?'<span class="mdv">▶ فيديو</span>':''}</div>
+      <div class="mdin"><b>${esc(c.type)}</b>${c.code?`<span dir="ltr">${esc(c.code)}</span>`:''}</div>
+      <div class="mdbt">${c.photo?`<button type="button" data-mi="${c.id}">⬇️ الصورة</button>`:''}${c.vid?`<button type="button" data-mv="${c.id}">⬇️ الفيديو</button>`:''}</div></div>`).join('')||'<div style="padding:30px;text-align:center;color:var(--muted)">لا توجد تصاميم</div>'}</div>
+    <div class="mdnote">على الآيفون يظهر خيار «حفظ الصورة / حفظ الفيديو» أو المشاركة مباشرة لإنستغرام.</div>`; }
+async function openMedia(){ if(MDOPEN)return; MDOPEN=true; try{ localStorage.setItem('rz_me','1'); }catch(e){} let v=$('mdPage'); if(!v){ v=document.createElement('div'); v.id='mdPage'; document.body.appendChild(v); } document.documentElement.classList.remove('cdfit'); document.body.style.overflow='hidden'; renderMedia();
+  v.onclick=async e=>{ const ch=e.target.closest('[data-mt]'); if(ch){ MDTYPE=ch.dataset.mt; renderMedia(); v.scrollTo(0,0); return; }
+    const bi=e.target.closest('[data-mi]'), bv=e.target.closest('[data-mv]'); const id=(bi||bv)&&(bi||bv).dataset[bi?'mi':'mv']; if(!id)return; const c=CARDS.find(x=>x.id===id); if(!c)return; const b=bi||bv; const t0=b.textContent; b.disabled=true;
+    try{ if(bi){ const bl=await (await fetch(c.photo)).blob(); await mdSave(bl,mdName(c,(bl.type.split('/')[1]||'jpg').replace('jpeg','jpg'))); }
+      else { const bl=await cardVideo(c,p=>{ b.textContent='⏳ '+Math.round(p*100)+'%'; }); if(!bl) throw new Error('no video'); await mdSave(bl,mdName(c,(c.vid.type||'video/mp4').includes('quicktime')?'mov':'mp4')); } }
+    catch(err){ console.warn(err); toast('تعذّر التحميل، حاول مجدداً'); } b.disabled=false; b.textContent=t0; }; }
 let CDHASH=false;
 function cdHashOpen(){ if(CDHASH)return; const m=/[#&?]d=([A-Za-z0-9_\-]+)/.exec(location.hash+'&'+location.search); if(!m){ CDHASH=true; return; } if(cardOwner()){ CDHASH=true; return; }
   const id=decodeURIComponent(m[1]), c=CARDS.find(x=>x.id===id||x.code===id); if(!c)return; CDHASH=true; setTimeout(()=>{ try{ openCardOrder(c); }catch(e){ console.warn(e); } },60); }
-function renderCards(){ setTimeout(()=>{ try{ cdHashOpen(); }catch(e){} },0);
+function renderCards(){ setTimeout(()=>{ try{ if(wantMedia()&&CARDS.length) openMedia(); else cdHashOpen(); }catch(e){} },0); if(MDOPEN) renderMedia();
   const own=cardOwner(); $('cdAdd').hidden=true; $('cdCv').hidden=true;
   $('cdTools').innerHTML=cardsToolsHTML(own); $('cdTools').hidden=!$('cdTools').innerHTML; try{ custMenuSync(); }catch(e){}
   renderHero(own); renderPrices(); if(own){ syncCardCounts(); renderRemind(); pvSyncAll(); } else $('cdRemind').hidden=true;
